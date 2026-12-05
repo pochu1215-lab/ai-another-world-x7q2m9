@@ -1176,10 +1176,8 @@ function draw(){
   for(let i=0;i<6;i++){ const bx=i*640-(camX*0.55%640); hill(bx-100, 440, 360, 110); }
   ctx.save(); ctx.translate(-camX+sx, sy);
   for(const pl of platforms){
-    ctx.fillStyle = pl.y>=GROUND_Y? TH.gd : TH.pd;
-    ctx.fillRect(pl.x,pl.y,pl.w,pl.h);
-    ctx.fillStyle = pl.y>=GROUND_Y? TH.gt : TH.pt;
-    ctx.fillRect(pl.x,pl.y,pl.w,5);
+    if(pl.x+pl.w<camX-40||pl.x>camX+W+40) continue;
+    drawTiles(pl,TH);
   }
   for(const tr of traps){
     if(tr.x<camX-100||tr.x>camX+W+100) continue;
@@ -1289,6 +1287,44 @@ const THEMES={
   store:{sky:['#1e1a28','#332a44','#4a3f5c'],hill1:'#282234',hill2:'#342c44',gd:'#3e3644',gt:'#8a7a9a',pd:'#484058',pt:'#9a8aaa'},
   lab:{sky:['#1a1428','#2e2246','#4a3266'],hill1:'#221a30',hill2:'#2e2440',gd:'#3a3244',gt:'#b48ae0',pd:'#463a54',pt:'#c89af0'},
 };
+const TILEKIND={town:'dirt',grass:'dirt',valley:'dirt',forest:'dirt',med:'dirt',cave:'stone',ridge:'stone',pass:'stone',hall:'stone',train:'brick',store:'brick',lab:'brick'};
+const _tp={};
+function shade(hex,f){ const n=parseInt(hex.slice(1),16); let r=(n>>16)&255,g=(n>>8)&255,b=n&255; r=Math.max(0,Math.min(255,Math.round(r*f))); g=Math.max(0,Math.min(255,Math.round(g*f))); b=Math.max(0,Math.min(255,Math.round(b*f))); return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1); }
+function tilePattern(kind,base){
+  const key=kind+base; if(_tp[key]!==undefined) return _tp[key];
+  let pat=null;
+  try{
+    const c=document.createElement('canvas'); c.width=48; c.height=32; const x=c.getContext('2d');
+    x.fillStyle=base; x.fillRect(0,0,48,32);
+    if(kind==='brick'){
+      x.fillStyle=shade(base,1.12); for(let r=0;r<2;r++){ for(let k=0;k<2;k++){ const ox=(r%2)*12+k*24; x.fillRect(ox+1,r*16+1,22,6); } }
+      x.strokeStyle=shade(base,.55); x.lineWidth=2;
+      for(let r=0;r<2;r++){ x.beginPath(); x.moveTo(0,r*16+16); x.lineTo(48,r*16+16); x.stroke(); for(let k=0;k<3;k++){ const ox=(r%2)*12+k*24; x.beginPath(); x.moveTo(ox,r*16); x.lineTo(ox,r*16+16); x.stroke(); } }
+    } else if(kind==='stone'){
+      x.strokeStyle=shade(base,.55); x.lineWidth=2; x.strokeRect(1,1,46,30);
+      x.fillStyle=shade(base,1.15); x.fillRect(3,3,42,2); x.fillRect(3,3,2,26);
+      x.fillStyle=shade(base,.8); x.fillRect(5,28,42,2); x.fillRect(45,5,2,24);
+      x.fillStyle=shade(base,.7); x.fillRect(14,14,2,2); x.fillRect(32,20,3,2);
+    } else {
+      x.fillStyle=shade(base,.8); for(let i=0;i<9;i++) x.fillRect((i*17)%46,(i*11)%30,3,2);
+      x.fillStyle=shade(base,1.18); for(let i=0;i<7;i++) x.fillRect((i*23+7)%46,(i*13+5)%30,2,2);
+    }
+    pat=ctx.createPattern(c,'repeat');
+  }catch(e){ pat=null; }
+  _tp[key]=pat; return pat;
+}
+function drawTiles(pl,TH){
+  const g=pl.y>=GROUND_Y, base=g?TH.gd:TH.pd, top=g?TH.gt:TH.pt, kind=TILEKIND[MAP.theme]||'dirt';
+  const pat=tilePattern(kind,base);
+  ctx.fillStyle=pat||base; ctx.fillRect(pl.x,pl.y,pl.w,pl.h);
+  ctx.fillStyle='rgba(0,0,0,.28)'; ctx.fillRect(pl.x,pl.y+pl.h-6,pl.w,6);
+  if(g&&pl.h>40){ ctx.fillStyle='rgba(0,0,0,.18)'; ctx.fillRect(pl.x,pl.y+30,pl.w,pl.h-30); }
+  ctx.fillStyle=top; ctx.fillRect(pl.x,pl.y,pl.w,6);
+  ctx.fillStyle=shade(top,1.25); ctx.fillRect(pl.x,pl.y,pl.w,2);
+  if(kind==='dirt'){ ctx.fillStyle=top; for(let gx=pl.x+4;gx<pl.x+pl.w-3;gx+=9){ ctx.fillRect(gx,pl.y+6,3,3+((gx*7)%4)); } }
+  else { ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(pl.x,pl.y+6,pl.w,2); }
+  ctx.fillStyle='rgba(0,0,0,.3)'; ctx.fillRect(pl.x,pl.y,2,pl.h); ctx.fillRect(pl.x+pl.w-2,pl.y,2,pl.h);
+}
 function drawScenery(TH){
   if(MAP.theme==='med'&&P.inMed){ ctx.fillStyle='rgba(111,194,160,.18)'; for(let i=0;i<6;i++){ const x=200+i*110; ctx.beginPath(); ctx.arc(x,GROUND_Y-40-Math.sin(time*1.5+i)*14,7,0,7); ctx.fill(); } }
   if(MAP.id===9&&P.guild.train&&!P.guild.train1){ ctx.fillStyle='#ffb86b'; ctx.font='bold 14px system-ui'; ctx.textAlign='center'; ctx.fillText('練功房未開放等級:去錢莊解鎖(第一級 '+GUILD_PRICE.train1+' 金)',MAP.w/2,140); ctx.textAlign='left'; }
@@ -1538,4 +1574,4 @@ function loop(now){
 requestAnimationFrame(loop);
 </script>
 </body>
-  </html>
+      </html>
