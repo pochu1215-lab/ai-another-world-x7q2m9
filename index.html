@@ -13,7 +13,7 @@
 </head>
 <body>
 <div id="wrap"><canvas id="c" width="960" height="540"></canvas></div>
-<div id="hint">鍵盤:A/D移動 · 空白跳 · J攻擊 · K技能 · E商店 · Q/R食藥 · C轉職 · 手機:左搖桿+右按鈕</div>
+<div id="hint">鍵盤:A/D移動 · Z跳 · 空白攻擊 · X魔法 · C技能狀態 · E用道具/開店 · Q/R食藥 · I狀態 · T轉職 · 手機:左搖桿+右按鈕</div>
 <button id="lsw" style="position:fixed;top:6px;right:6px;z-index:5;background:rgba(20,26,38,.7);color:#9ab;border:1px solid #445;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer">切換帳號</button>
 <div id="login" style="position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:10">
 <div style="background:#141a26;border:2px solid #445577;border-radius:10px;padding:22px;width:280px;color:#dde;text-align:center">
@@ -49,7 +49,7 @@ const BALANCE = {
   DEATH_STAT_LOSS: 2,
   SKILL_MP_COST: 15,
   MONSTERS_ON_MAP: 9,
-  MON_XP: m => Math.round(10 * Math.pow(m.tier, 1.2)),
+  MON_XP: m => m.tier===0? 2 : Math.round(10 * Math.pow(m.tier, 1.2)),
   TOWN_END: 650,                      // 主城安全區右界
   RESPAWN_X: 300, RESPAWN_INVULN: 3,
   SHOP_X: 300,
@@ -68,7 +68,7 @@ function resize(){
 }
 addEventListener('resize', resize); resize();
 
-const WORLD_W = 3400, GROUND_Y = 470;
+const WORLD_W = 12000, GROUND_Y = 470;
 const platforms = [
   {x:0,y:GROUND_Y,w:WORLD_W,h:70},
   {x:420,y:380,w:180,h:18},{x:760,y:310,w:160,h:18},{x:1150,y:360,w:200,h:18},
@@ -79,9 +79,9 @@ const platforms = [
 const ZONES = [
   {x:320, name:'晨曦鎮(安全區)'},
   {x:1000, name:'微風草原 · 草靈'},
-  {x:1800, name:'露珠谷 · 史萊姆'},
-  {x:2450, name:'夜翼林 · 蝙蝠'},
-  {x:3050, name:'鏽劍嶺 · 劍兵'},
+  {x:5000, name:'露珠谷 · 史萊姆'},
+  {x:8000, name:'夜翼林 · 蝙蝠'},
+  {x:10500, name:'鏽劍嶺 · 劍兵'},
 ];
 const ri = (a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -212,15 +212,18 @@ function usePotion(kind){
 /* ---------------- Enemies ---------------- */
 /* touch=碰撞傷害, atk=主動攻擊力(兩個獨立的數) */
 const ETYPES = [
-  {key:'sprout',name:'草靈',      tier:0, hp:60, touch:1, atk:0,  spd:0.5, w:26,h:30, color:'#a3e635', fly:false, chase:false, regen:4, def:6,  zone:[700,1400],  gold:0},
-  {key:'blob',  name:'露珠史萊姆', tier:1, hp:22, touch:3, atk:6,  spd:1.1, w:30,h:24, color:'#67e8f9', fly:false, chase:true,  regen:0, def:0,  zone:[1400,2200], gold:1},
-  {key:'bat',   name:'夜翼蝠',    tier:2, hp:16, touch:4, atk:8,  spd:2.2, w:26,h:18, color:'#c084fc', fly:true,  chase:true,  regen:0, def:0,  zone:[2000,2800], gold:1},
-  {key:'skel',  name:'鏽劍衛兵',  tier:3, hp:42, touch:5, atk:12, spd:1.4, w:26,h:42, color:'#e2e8f0', fly:false, chase:true,  regen:0, def:1,  zone:[2600,3340], gold:2},
+  {key:'sprout',name:'草靈',      tier:0, hp:12, touch:1, atk:0,  spd:0.5, w:26,h:30, color:'#a3e635', fly:false, chase:false, regen:0, def:0,  zone:[700,4500],  gold:0},
+  {key:'blob',  name:'露珠史萊姆', tier:1, hp:22, touch:3, atk:6,  spd:1.1, w:30,h:24, color:'#67e8f9', fly:false, chase:true,  regen:0, def:0,  zone:[4500,7500], gold:1},
+  {key:'bat',   name:'夜翼蝠',    tier:2, hp:16, touch:4, atk:8,  spd:2.2, w:26,h:18, color:'#c084fc', fly:true,  chase:true,  regen:0, def:0,  zone:[7500,10000], gold:1},
+  {key:'skel',  name:'鏽劍衛兵',  tier:3, hp:42, touch:5, atk:12, spd:1.4, w:26,h:42, color:'#e2e8f0', fly:false, chase:true,  regen:0, def:1,  zone:[10000,11500], gold:2},
 ];
 const enemies=[], projectiles=[], allies=[], floats=[], rings=[], orbs=[];
 function spawnEnemy(){
-  const r=Math.random();
-  const t = r<0.3?ETYPES[0] : r<0.6?ETYPES[1] : r<0.8?ETYPES[2] : ETYPES[3];
+  const eff=P.level+P.changes*BALANCE.CLASS_CHANGE_LEVEL;
+  const gates=[1,3,6,10], wts=[44,30,18,8];
+  const avail=ETYPES.map((t,i)=>({t,w:eff>=gates[i]?wts[i]:0})).filter(o=>o.w>0);
+  let sum=avail.reduce((a,o)=>a+o.w,0), r=Math.random()*sum, t=avail[0].t;
+  for(const o of avail){ r-=o.w; if(r<0){ t=o.t; break; } }
   const x = ri(t.zone[0], t.zone[1]);
   enemies.push({t, x, y: t.fly? GROUND_Y-140-Math.random()*80 : GROUND_Y-t.h,
     w:t.w,h:t.h, vx:0,vy:0, hp:t.hp, maxhp:t.hp, face:-1,
@@ -268,13 +271,20 @@ addEventListener('keydown', e=>{
     if(e.code==='Escape') showClassMenu=false;
     return;
   }
-  if(e.code==='KeyJ'||e.code==='KeyZ') doAttack();
-  if(e.code==='KeyK'||e.code==='KeyX') doSkill();
+  if(showStatus){
+    if(e.code==='KeyS'){ statusTab='skill'; }
+    if(e.code==='KeyI'||e.code==='Escape'||e.code==='KeyC'){ showStatus=false; }
+    return;
+  }
+  if(e.code==='KeyI'){ showStatus=true; statusTab='basic'; return; }
+  if(e.code==='KeyC'){ showStatus=true; statusTab='skill'; return; }
+  if(e.code==='Space'||e.code==='KeyJ') doAttack();
+  if(e.code==='KeyX'||e.code==='KeyK') doSkill();
   if(e.code==='KeyQ') usePotion('hp');
   if(e.code==='KeyR') usePotion('mp');
-  if(e.code==='KeyE' && Math.abs(P.x-BALANCE.SHOP_X)<90) showShop=true;
-  if(e.code==='KeyC' && P.level>=BALANCE.CLASS_CHANGE_LEVEL){ showClassMenu=true; classNotice=false; }
-  if((e.code==='Space'||e.code==='KeyW'||e.code==='ArrowUp')) doJump();
+  if(e.code==='KeyE'){ if(Math.abs(P.x-BALANCE.SHOP_X)<90) showShop=true; else usePotion('hp'); }
+  if(e.code==='KeyT' && P.level>=BALANCE.CLASS_CHANGE_LEVEL){ showClassMenu=true; classNotice=false; }
+  if(e.code==='KeyZ'||e.code==='KeyW'||e.code==='ArrowUp') doJump();
 });
 addEventListener('keyup', e=>keys[e.code]=false);
 
@@ -358,6 +368,7 @@ function doSkill(){
 let swing=0, swingCombo=1, camX=0, time=0;
 function update(dt){
   time+=dt;
+  if(!P.dead){ P.hp=Math.min(maxHP(),P.hp+P.skills.life*0.5*dt); P.mp=Math.min(maxMP(),P.mp+P.skills.mana*0.5*dt); }
   if(hitstop>0){ hitstop--; return; }
   if(P.dead){ P.deadT-=dt; if(P.deadT<=0) respawn(); return; }
   let mv=0;
@@ -452,6 +463,32 @@ function hurtPlayer(dmg){
   if(P.hp<=0){ P.hp=0; die(); }
 }
 
+
+let showStatus=false, statusTab='basic';
+function drawStatus(){
+  if(!showStatus) return;
+  ctx.fillStyle='rgba(6,10,20,.9)'; ctx.fillRect(W/2-250,64,500,320);
+  ctx.strokeStyle='#8ecaff'; ctx.strokeRect(W/2-250.5,64.5,500,320);
+  ctx.textAlign='center'; ctx.fillStyle='#ffe066'; ctx.font='bold 18px system-ui';
+  ctx.fillText(statusTab==='basic'?'狀態 (I/Esc 關閉 · S 技能)':'技能狀態 (I/Esc 關閉)', W/2, 96);
+  ctx.textAlign='left';
+  if(statusTab==='basic'){
+    ctx.font='14px system-ui';
+    const rows=[['職業',CLASSES[P.cls].name],['等級','Lv'+P.level+'  經驗 '+P.xp+'/'+xpNext()],['HP',Math.ceil(P.hp)+' / '+maxHP()],['MP',Math.floor(P.mp)+' / '+maxMP()],['攻擊',ATK()],['防禦',DEF()],['金幣',P.gold],['擊殺',P.kills],['藥水','HP×'+P.pots.hp+'  MP×'+P.pots.mp],['轉職次數',P.changes]];
+    rows.forEach((r,i)=>{ ctx.fillStyle='#9ab'; ctx.fillText(r[0],W/2-210,128+i*24); ctx.fillStyle='#dde'; ctx.fillText(String(r[1]),W/2-90,128+i*24); });
+  }else{
+    const names={life:'生命',mana:'魔力',power:'力量',guard:'防禦'};
+    const desc={life:'每秒回復HP · 被打時成長',mana:'每秒回復MP · 施放魔法時成長',power:'攻擊成長 · 擊中敵人時成長',guard:'防禦成長 · 被打時成長'};
+    Object.keys(names).forEach((k,i)=>{ const y=132+i*60;
+      ctx.fillStyle='#9fd0ff'; ctx.font='bold 15px system-ui'; ctx.fillText(names[k]+' Lv'+P.skills[k],W/2-210,y);
+      ctx.fillStyle='#7a86a8'; ctx.font='12px system-ui'; ctx.fillText(desc[k],W/2-210,y+18);
+      const pct=clamp(P.prof[k]/profNext(k),0,1);
+      ctx.fillStyle='#223'; ctx.fillRect(W/2-210,y+26,380,10);
+      ctx.fillStyle='#3a86ff'; ctx.fillRect(W/2-210,y+26,380*pct,10);
+      ctx.fillStyle='#9ab'; ctx.font='12px system-ui'; ctx.fillText(Math.floor(P.prof[k])+'/'+profNext(k),W/2+180,y+35);
+    });
+  }
+}
 /* ---------------- Draw ---------------- */
 function draw(){
   ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0);
@@ -685,7 +722,7 @@ let saveTick=0;
 let last=performance.now();
 function loop(now){
   const dt = Math.min((now-last)/1000, .05); last=now;
-  if(!loginOpen) update(dt); draw();
+  if(!loginOpen) update(dt); draw(); drawStatus();
   saveTick+=dt;
   if(saveTick>10){ saveTick=0; if(!P.dead) saveGame(); if(cloudDirty) cloudPush(); }
   requestAnimationFrame(loop);
