@@ -292,7 +292,7 @@ function profMult(k){ return 1 + gskLv(k)*0.2; }
 function giveTestGold(){ P.gold+=100000; floatText(P.x,P.y-60,'試玩 +100,000金','#ffd166',18); spawnRing(P.x,P.y,'#ffd166'); saveGame(); }
 const TG_BTN={x:W-176,y:44,w:164,h:30};
 function tgHit(p){ return TEST_GOLD&&MAP&&MAP.safe&&!showShop&&!showClassMenu&&!showTele&&!showQuest&&p.x>TG_BTN.x&&p.x<TG_BTN.x+TG_BTN.w&&p.y>TG_BTN.y&&p.y<TG_BTN.y+TG_BTN.h; }
-const enemies=[], projectiles=[], allies=[], floats=[], rings=[], orbs=[], treasures=[];
+const enemies=[], projectiles=[], allies=[], floats=[], rings=[], orbs=[], treasures=[]; const sparks=[]; let flashT=0, flashC='#fff';
 const ETBY=()=>Object.fromEntries(ETYPES.map(t=>[t.key,t]));
 function spawnEnemy(){
   if(!MAP||MAP.safe) return;
@@ -349,7 +349,7 @@ function doUlt(){
   if(!k||!P.guild.ult[k]){ floatText(P.x,P.y-60,'未裝備必殺技 (幫屋必殺技開發室)','#ffb86b'); return; }
   if(P.ultCd>0){ floatText(P.x,P.y-60,'必殺技冷卻中 '+Math.ceil(P.ultCd)+'s','#8ecaff'); return; }
   const u=ULTS[k]; P.ultCd=u.cd; gainProf('mana',2);
-  if(k==='thunder'){ const d=Math.max(ATK(),MAG())*3.5; for(const e of [...enemies]){ hurtEnemy(e,d,0); spawnRing(e.x,e.y,'#fff3b0'); } shake=Math.min(shake+12,16); floatText(P.x,P.y-76,'天雷轟頂!','#fff3b0',24); spawnRing(P.x,P.y,'#fff3b0'); }
+  if(k==='thunder'){ const d=Math.max(ATK(),MAG())*3.5; for(const e of [...enemies]){ hurtEnemy(e,d,0); spawnRing(e.x,e.y,'#fff3b0'); } shake=Math.min(shake+12,16); screenFlash('#fff3b0',.3); floatText(P.x,P.y-76,'天雷轟頂!','#fff3b0',24); spawnRing(P.x,P.y,'#fff3b0'); }
   else if(k==='timestop'){ P.timeStop=5; floatText(P.x,P.y-76,'時之凝滯!','#8ecaff',24); spawnRing(P.x,P.y,'#8ecaff'); }
   else if(k==='restore'){ P.hp=maxHP(); P.mp=maxMP(); P.iframes=Math.max(P.iframes,3); floatText(P.x,P.y-76,'完全蘇生!','#7be3a8',24); spawnRing(P.x,P.y,'#7be3a8'); }
   saveGame();
@@ -449,8 +449,9 @@ function nearExit(){ return MAP.exits.find(e=>(e.kind==='door'||e.kind==='ladder
 function hurtEnemy(e, dmg, kx){
   dmg = Math.max(1, Math.round(dmg - (e.t.def||0)));
   e.hp -= dmg; e.hurtT = .18; e.vx += kx; e.vy = Math.min(e.vy, -3);
-  floatText(e.x, e.y-14, dmg, '#ffd166');
-  shake = Math.min(shake+3, 8); hitstop = 3;
+  floatText(e.x, e.y-14, dmg, dmg>=ATK()*1.5?'#ff9f43':'#ffd166', Math.min(30,14+Math.floor(dmg/4)));
+  spawnSparks(e.x,e.y,'#fff3b0',7,5.5); spawnSparks(e.x,e.y,e.t.color,4,4);
+  shake = Math.min(shake+4, 10); hitstop = 4;
   gainProf('power', 1);
   // 經驗按傷害比例即時吸收,唔使執,唔使補刀;草靈 xpPool=0 → 冇經驗
   if(e.xpPool>0){
@@ -467,14 +468,16 @@ function hurtEnemy(e, dmg, kx){
     questProgress(e.t.key);
     if(e.t.tier>=2 && Math.random()<0.15) treasures.push({x:e.x,y:e.y-12,vy:-4}); // 紫色問號寶物
     if(e.xpPool>0){ gainXP(e.xpPool); e.xpPool=0; } // 死亡時剩餘經驗即時全吸收,無論距離
-    spawnRing(e.x, e.y, e.t.color);
+    spawnRing(e.x, e.y, e.t.color); spawnSparks(e.x,e.y,e.t.color,22,8); shake=Math.min(shake+3,12);
     enemies.splice(enemies.indexOf(e),1);
   }
 }
 
 /* ---------------- FX ---------------- */
 function floatText(x,y,txt,color,size){ floats.push({x,y,txt,color:color||'#fff',size:size||14,t:1.2}); }
-function spawnRing(x,y,color){ rings.push({x,y,r:6,color,t:.5}); }
+function spawnSparks(x,y,color,n,sp){ n=n||8; sp=sp||5; for(let i=0;i<n;i++){ const a=Math.random()*6.283, v=sp*(0.4+Math.random()*0.8); sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1.5,t:.35+Math.random()*.3,c:color,s:2+Math.random()*3}); } if(sparks.length>400) sparks.splice(0,sparks.length-400); }
+function screenFlash(c,t){ flashC=c||'#fff'; flashT=t||.18; }
+function spawnRing(x,y,color){ rings.push({x,y,r:8,color,t:.6}); rings.push({x,y,r:2,color:'#ffffff',t:.4}); spawnSparks(x,y,color,10,6); }
 let shake=0, hitstop=0, classNotice=false, showClassMenu=false, showShop=false;
 
 /* ---------------- Input ---------------- */
@@ -1115,7 +1118,8 @@ function update(dt){
   }
   for(const z of ZONES) if(!P.visited[z.name] && Math.abs(P.x-z.x)<160){ P.visited[z.name]=true; floatText(P.x,P.y-70,'傳送點開咗:'+z.name+'(按G傳送)','#8ecaff',15); }
   for(const f of [...floats]){ f.t-=dt; f.y-=0.6; if(f.t<=0) floats.splice(floats.indexOf(f),1); }
-  for(const r of [...rings]){ r.t-=dt; r.r+=3.2; if(r.t<=0) rings.splice(rings.indexOf(r),1); }
+  for(const p of [...sparks]){ p.t-=dt; p.x+=p.vx; p.y+=p.vy; p.vy+=0.25; p.vx*=0.96; if(p.t<=0) sparks.splice(sparks.indexOf(p),1); } if(flashT>0) flashT-=dt;
+  for(const r of [...rings]){ r.t-=dt; r.r+=4.6; if(r.t<=0) rings.splice(rings.indexOf(r),1); }
   shake*=0.85;
   camX = clamp(P.x - W/2, 0, WORLD_W-W);
 }
@@ -1246,16 +1250,19 @@ function draw(){
   }
   drawPlayer();
   for(const pr of projectiles){
-    ctx.fillStyle=pr.color; ctx.beginPath(); ctx.arc(pr.x,pr.y,pr.r,0,7); ctx.fill();
+    ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.35; ctx.fillStyle=pr.color; ctx.beginPath(); ctx.arc(pr.x,pr.y,pr.r*2.2,0,7); ctx.fill(); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle=pr.color; ctx.beginPath(); ctx.arc(pr.x,pr.y,pr.r*1.2,0,7); ctx.fill();
     ctx.fillStyle='rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(pr.x,pr.y,pr.r*0.4,0,7); ctx.fill();
   }
-  for(const r of rings){ ctx.strokeStyle=r.color; ctx.globalAlpha=r.t*2; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,7); ctx.stroke(); ctx.globalAlpha=1; }
+  for(const r of rings){ ctx.strokeStyle=r.color; ctx.globalAlpha=Math.min(1,r.t*2); ctx.lineWidth=5; ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,7); ctx.stroke(); ctx.globalAlpha=1; }
+  ctx.globalCompositeOperation='lighter'; for(const p of sparks){ ctx.globalAlpha=clamp(p.t*2.5,0,1); ctx.fillStyle=p.c; ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s); } ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
   for(const f of floats){ ctx.globalAlpha=clamp(f.t,0,1); ctx.fillStyle=f.color; ctx.font='bold '+f.size+'px system-ui'; ctx.textAlign='center'; ctx.fillText(f.txt,f.x,f.y); ctx.globalAlpha=1; }
   ctx.textAlign='left';
   ctx.restore();
   drawHUD();
   if(MAP&&banner.t>0){ ctx.globalAlpha=Math.min(1,banner.t); ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(W/2-170,76,340,40); ctx.fillStyle='#fff'; ctx.font='bold 20px system-ui'; ctx.textAlign='center'; ctx.fillText(banner.txt,W/2,103); ctx.textAlign='left'; ctx.globalAlpha=1; }
   if(TEST_GOLD&&MAP&&MAP.safe&&!showShop&&!showClassMenu&&!showTele&&!showQuest){ ctx.fillStyle='rgba(255,209,102,.18)'; ctx.fillRect(TG_BTN.x,TG_BTN.y,TG_BTN.w,TG_BTN.h); ctx.strokeStyle='#ffd166'; ctx.strokeRect(TG_BTN.x+.5,TG_BTN.y+.5,TG_BTN.w,TG_BTN.h); ctx.fillStyle='#ffd166'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText('試玩 +100,000金',TG_BTN.x+TG_BTN.w/2,TG_BTN.y+20); ctx.font='9px system-ui'; ctx.fillStyle='#bba'; ctx.fillText('測試功能',TG_BTN.x+TG_BTN.w/2,TG_BTN.y+42); ctx.textAlign='left'; }
+  if(flashT>0){ ctx.globalAlpha=clamp(flashT*3,0,.7); ctx.fillStyle=flashC; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1; }
   if(P.hurtT>0){ ctx.fillStyle='rgba(255,60,60,'+(P.hurtT*0.8)+')'; ctx.fillRect(0,0,W,H); }
   if(!P.dead && P.hp<maxHP()*0.25){ const a=0.25+0.2*Math.sin(time*6); ctx.strokeStyle='rgba(255,60,60,'+a+')'; ctx.lineWidth=8; ctx.strokeRect(0,0,W,H); if(!P.lowHpT||time>P.lowHpT){ P.lowHpT=time+3; floatText(P.x,P.y-66,'HP 危險!','#ff6b6b',16); } }
   if(P.timeStop>0){ ctx.fillStyle='rgba(110,160,255,.16)'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#8ecaff'; ctx.font='bold 16px system-ui'; ctx.textAlign='center'; ctx.fillText('時之凝滯 '+P.timeStop.toFixed(1)+'s',W/2,150); ctx.textAlign='left'; }
@@ -1379,11 +1386,14 @@ function drawPlayer(){
   ctx.fillStyle='#0b0e1a'; ctx.fillRect(P.face*3-1.5, 3+bob, 3, 3.5);
   ctx.fillStyle='rgba(255,255,255,.85)'; ctx.fillRect(-9, 0+bob, 18, 3);
   if(swing>0){
-    ctx.strokeStyle='#e8ecf7'; ctx.lineWidth=4;
-    ctx.beginPath();
     const a0 = P.face>0? -1.2+swingCombo*0.2 : Math.PI+1.2-swingCombo*0.2;
-    ctx.arc(0, 22, 34, P.face>0? a0 : Math.PI+0.4, P.face>0? a0+1.6 : Math.PI+2.0, P.face<0);
-    ctx.stroke();
+    const big = swingCombo===3, R = big? 62:48;
+    ctx.globalCompositeOperation='lighter';
+    for(const [lw,col,al] of [[big?16:11,'#6ea8ff',.35],[big?9:6,'#cfe0ff',.7],[3,'#ffffff',1]]){
+      ctx.globalAlpha=al*Math.min(1,swing*8); ctx.strokeStyle=col; ctx.lineWidth=lw; ctx.lineCap='round';
+      ctx.beginPath(); ctx.arc(0, 22, R, P.face>0? a0 : Math.PI+0.4, P.face>0? a0+(big?2.2:1.8) : Math.PI+(big?2.6:2.2), P.face<0); ctx.stroke();
+    }
+    ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
   }
   ctx.restore();
 }
@@ -1528,4 +1538,4 @@ function loop(now){
 requestAnimationFrame(loop);
 </script>
 </body>
-</html>
+  </html>
