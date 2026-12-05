@@ -37,6 +37,8 @@
    - 用技能就有熟練(火球射空都加),人物經驗只從實際傷害
    Stage 1(攻略全技能): 馴獸/投擲/魔劍/格鬥/劍刀杖技能 · 投擲武器(飛鏢/小刀/回力鏢) ·
    馴獸果收服虛弱魔物做寵物 · 召喚上限=(召喚技/需求)+1 · 魔劍攻擊隨魔劍技
+   Stage 2: 武器(劍/刀/杖)+防具,技能門檻裝備 · 武器耐久隨用磨損,0即碎,鐵匠修理 ·
+   武器技命中成長 · 魔劍特技·劍氣(魔劍技30開,60強化)
    ============================================================ */
 const BALANCE = {
   XP_BASE: 100, XP_EXP: 1.5,          // EXP(L)=100*L^1.5
@@ -107,6 +109,7 @@ const P = {
   skills:{life:1,mana:1,power:1,guard:1,summon:1,tame:1,throw:1,msword:1,fist:1,sword:1,blade:1,staff:1},
   prof:{life:0,mana:0,power:0,guard:0,summon:0,tame:0,throw:0,msword:0,fist:0,sword:0,blade:0,staff:0},
   throws:{dart:0,knife:0,boom:0}, tfruit:0,
+  weapons:{}, weapon:null, armors:{}, armor:null,
   scrolls:{fire1:true},
   hp:30, mp:15,
   pots:{hp:0,mp:0},
@@ -116,8 +119,8 @@ const P = {
 const clsMult = ()=>CLASSES[P.cls].mult;
 const maxHP = ()=>Math.round((P.base.hp + P.legacy.hp) * clsMult().hp);
 const maxMP = ()=>Math.round((P.base.mp + P.legacy.mp) * clsMult().mp);
-const ATK   = ()=>Math.round((P.base.atk + P.legacy.atk) * clsMult().atk);
-const DEF   = ()=>Math.round(P.base.def + P.legacy.def);
+const ATK   = ()=>Math.round((P.base.atk + P.legacy.atk) * clsMult().atk) + (P.weapon&&WBY[P.weapon]? WBY[P.weapon].atk : 0);
+const DEF   = ()=>Math.round(P.base.def + P.legacy.def) + (P.armor&&ABY[P.armor]? ABY[P.armor].def : 0);
 const xpNext = ()=>Math.ceil(BALANCE.XP_BASE * Math.pow(P.level, BALANCE.XP_EXP));
 const profNext = k =>Math.ceil(BALANCE.PROF_BASE * Math.pow(P.skills[k], BALANCE.PROF_EXP));
 
@@ -133,12 +136,13 @@ const ACCT_KEY='ai-isekai-acct-v1';
 let acct=null; try{acct=JSON.parse(localStorage.getItem(ACCT_KEY)||'null');}catch(e){}
 let cloudDirty=false,cloudBusy=false;
 let saveDirty=false;
-function buildSave(){return {cls:P.cls,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,changes:P.changes,ts:Date.now()};}
+function buildSave(){return {cls:P.cls,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,weapons:P.weapons,weapon:P.weapon,armors:P.armors,armor:P.armor,changes:P.changes,ts:Date.now()};}
 function applySave(s){P.cls=s.cls||'commoner'; P.level=s.level||1; P.xp=s.xp||0; P.gold=s.gold||0; P.kills=s.kills||0;
   Object.assign(P.base,s.base||{}); Object.assign(P.legacy,s.legacy||{});
   Object.assign(P.skills,s.skills||{}); Object.assign(P.prof,s.prof||{});
   Object.assign(P.pots,s.pots||{}); P.scrolls=Object.assign({fire1:true},s.scrolls||{}); P.changes=s.changes||0;
   Object.assign(P.throws,s.throws||{}); P.tfruit=s.tfruit||0;
+  P.weapons=s.weapons||{}; P.weapon=s.weapon||null; P.armors=s.armors||{}; P.armor=s.armor||null;
   P.hp=maxHP(); P.mp=maxMP();}
 function saveGame(){
   if(P.dead) return;
@@ -269,10 +273,12 @@ addEventListener('keydown', e=>{
   if(showShop){
     if(showScrolls){ const L=shopScrolls(); const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code); if(i>=0&&L[i]) buyScroll(L[i]); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showScrolls=false; return; }
     if(showThrows){ const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code); if(i>=0) buyThrow(i); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showThrows=false; return; }
+    if(showWeapons){ const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code); if(i>=0) buyWA(i); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showWeapons=false; return; }
     if(e.code==='Digit1') buyPotion('hp');
     if(e.code==='Digit2') buyPotion('mp');
     if(e.code==='Digit3'){ showScrolls=true; return; }
     if(e.code==='Digit4'){ showThrows=true; return; }
+    if(e.code==='Digit5'){ showWeapons=true; return; }
     if(e.code==='Escape'||e.code==='KeyE') showShop=false;
     return;
   }
@@ -342,8 +348,10 @@ function dist(p,b){ return Math.hypot(p.x-b.x, p.y-b.y); }
 function pickShopTouch(p){
   if(showScrolls){ const L=shopScrolls(); for(let i=0;i<L.length;i++){ const by=170+i*38; if(p.x>W/2-230&&p.x<W/2+230&&p.y>by-17&&p.y<by+17){ buyScroll(L[i]); return; } } if(p.y>H-70) showScrolls=false; return; }
   if(showThrows){ for(let i=0;i<THROW_SHOP.length;i++){ const by=190+i*52; if(p.x>W/2-230&&p.x<W/2+230&&p.y>by-20&&p.y<by+22){ buyThrow(i); return; } } if(p.y>H-70) showThrows=false; return; }
+  if(showWeapons){ const rows=WEAPONS.length+ARMORS.length+1; for(let i=0;i<rows;i++){ const by=146+i*36; if(p.x>W/2-250&&p.x<W/2+250&&p.y>by-15&&p.y<by+15){ buyWA(i); return; } } if(p.y>H-60) showWeapons=false; return; }
   if(p.y>330&&p.y<360){ showScrolls=true; return; }
   if(p.y>365&&p.y<395){ showThrows=true; return; }
+  if(p.y>400&&p.y<430){ showWeapons=true; return; }
   for(let i=0;i<2;i++){ const by=200+i*70;
     if(p.x>W/2-190 && p.x<W/2+190 && p.y>by-28 && p.y<by+28){ buyPotion(i===0?'hp':'mp'); return; } }
   if(p.y>410) showShop=false;
@@ -363,7 +371,9 @@ function doAttack(){
   P.combo = (P.comboT>0)? P.combo%3+1 : 1;
   P.comboT=.55; P.atkCd = P.combo===3? .42 : .26;
   gainProf('power', BALANCE.PROF_PER_SWING); // 揮空都有熟練
-  const range = 52+P.combo*6, mult = [0,1,1.1,1.6][P.combo];
+  const wp=P.weapon?WBY[P.weapon]:null;
+  if(wp){ P.weapons[wp.id]--; if(P.weapons[wp.id]<=0){ delete P.weapons[wp.id]; P.weapon=null; floatText(P.x,P.y-46,wp.n+' 耐久耗盡,碎咗!','#ff6b6b',16); saveGame(); } } // 武器隨使用磨損,0就消失
+  const range = 52+P.combo*6+(wp?8:0), mult = [0,1,1.1,1.6][P.combo];
   const hx = P.x + P.face*range*0.6;
   let hit=false;
   for(const e of [...enemies]){
@@ -371,7 +381,7 @@ function doAttack(){
       hurtEnemy(e, ATK()*mult*(0.9+Math.random()*0.2), P.face*(2+P.combo)); hit=true;
     }
   }
-  if(hit){ P.vx += P.face*1.5; gainProf('fist',1); } // 空手命中:力量+格鬥熟練
+  if(hit){ P.vx += P.face*1.5; gainProf(wp? wp.type : 'fist',1); } // 命中:武器技/空手格鬥熟練
   swing = .18; swingCombo = P.combo;
 }
 const SKILLSETS = {
@@ -396,6 +406,77 @@ function aoe(cx,rad,dmg,kx){
   return hits;
 }
 const ALLM=['commoner','warrior','mage','summoner','monk','tamer'];
+/* 武器/防具:技能唔夠就裝唔到(攻略:裝備有技能限制);防具冇耐久 */
+const WEAPONS=[
+ {id:'wsword',n:'木劍',type:'sword',atk:3,req:1,price:80,dur:50},
+ {id:'isword',n:'鐵劍',type:'sword',atk:7,req:8,price:300,dur:80},
+ {id:'gsword',n:'青鋒劍',type:'sword',atk:12,req:20,price:900,dur:120},
+ {id:'machete',n:'彎刀',type:'blade',atk:9,req:8,price:350,dur:85},
+ {id:'zhanma',n:'斬馬刀',type:'blade',atk:15,req:25,price:1100,dur:130},
+ {id:'wstaff',n:'木杖',type:'staff',atk:4,req:1,price:100,dur:60},
+ {id:'mstaff',n:'賢者杖',type:'staff',atk:9,req:12,price:500,dur:90},
+];
+const ARMORS=[
+ {id:'leather',n:'皮甲',def:2,req:5,price:200},
+ {id:'iron',n:'鐵甲',def:5,req:15,price:600},
+];
+const WBY=Object.fromEntries(WEAPONS.map(x=>[x.id,x])), ABY=Object.fromEntries(ARMORS.map(x=>[x.id,x]));
+function buyWA(i){
+  if(i<WEAPONS.length){ const w=WEAPONS[i];
+    if(P.skills[w.type]<w.req){ floatText(P.x,P.y-60,'需要'+skillName(w.type)+'技 '+w.req,'#ffb86b'); return; }
+    if(P.weapons[w.id]!==undefined){ P.weapon=w.id; floatText(P.x,P.y-60,'裝備咗 '+w.n,'#ffe066'); saveGame(); return; }
+    if(P.gold<w.price){ floatText(P.x,P.y-60,'金幣唔夠','#ff6b6b'); return; }
+    P.gold-=w.price; P.weapons[w.id]=w.dur; P.weapon=w.id;
+    floatText(P.x,P.y-60,'買咗並裝備 '+w.n,'#ffe066'); saveGame(); return; }
+  const j=i-WEAPONS.length;
+  if(j<ARMORS.length){ const a=ARMORS[j];
+    if(P.skills.guard<a.req){ floatText(P.x,P.y-60,'需要防禦技 '+a.req,'#ffb86b'); return; }
+    if(P.armors[a.id]){ P.armor=a.id; floatText(P.x,P.y-60,'著咗 '+a.n,'#ffe066'); saveGame(); return; }
+    if(P.gold<a.price){ floatText(P.x,P.y-60,'金幣唔夠','#ff6b6b'); return; }
+    P.gold-=a.price; P.armors[a.id]=true; P.armor=a.id;
+    floatText(P.x,P.y-60,'買咗並著上 '+a.n,'#ffe066'); saveGame(); return; }
+  // 鐵匠修理:耐久差額×2金
+  if(!P.weapon){ floatText(P.x,P.y-60,'冇裝備武器','#ffb86b'); return; }
+  const w=WBY[P.weapon], miss=w.dur-P.weapons[P.weapon];
+  if(miss<=0){ floatText(P.x,P.y-60,'武器完好','#8ecaff'); return; }
+  const cost=miss*2;
+  if(P.gold<cost){ floatText(P.x,P.y-60,'修理要 '+cost+' 金','#ff6b6b'); return; }
+  P.gold-=cost; P.weapons[P.weapon]=w.dur; floatText(P.x,P.y-60,'修好咗 '+w.n+'(-'+cost+'金)','#7be3a8'); saveGame();
+}
+function drawWeapons(){
+  ctx.fillStyle='rgba(8,10,22,.92)'; ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center'; ctx.fillStyle='#ffd166'; ctx.font='bold 20px system-ui'; ctx.fillText('武器·防具店(持有後再按即裝備)',W/2,88);
+  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui';
+  const eq=P.weapon? WBY[P.weapon].n+' '+P.weapons[P.weapon]+'/'+WBY[P.weapon].dur : '空手';
+  ctx.fillText('金幣:'+P.gold+'  裝備中:'+eq+(P.armor?' · '+ABY[P.armor].n:'')+'  ·  劍'+P.skills.sword+' 刀'+P.skills.blade+' 杖'+P.skills.staff+' 防'+P.skills.guard+'  · 0/Esc 返回',W/2,114);
+  ctx.textAlign='left';
+  WEAPONS.forEach((w,i)=>{ const y=146+i*36;
+    const owned=P.weapons[w.id]!==undefined, eqd=P.weapon===w.id, ok=P.skills[w.type]>=w.req;
+    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-15,500,30);
+    ctx.strokeStyle=eqd?'#ffe066':(ok?'#7be3a8':'#667'); ctx.strokeRect(W/2-250.5,y-15.5,500,30);
+    ctx.fillStyle=ok?'#7be3a8':'#99a'; ctx.font='bold 13px system-ui';
+    ctx.fillText((i+1)+'. '+w.n+(eqd?' [裝備中]':(owned?' [持有 '+P.weapons[w.id]+'/'+w.dur+']':'')),W/2-235,y+4);
+    ctx.fillStyle='#cfd3e6'; ctx.font='11px system-ui';
+    ctx.fillText('攻+'+w.atk+' 耐久'+w.dur+' 需'+skillName(w.type)+'技'+w.req,W/2-70,y+4);
+    ctx.fillStyle='#ffd166'; ctx.fillText(owned?'按鍵裝備':w.price+' 金',W/2+160,y+4); });
+  ARMORS.forEach((a,j)=>{ const i=WEAPONS.length+j, y=146+i*36;
+    const owned=P.armors[a.id], eqd=P.armor===a.id, ok=P.skills.guard>=a.req;
+    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-15,500,30);
+    ctx.strokeStyle=eqd?'#ffe066':(ok?'#7be3a8':'#667'); ctx.strokeRect(W/2-250.5,y-15.5,500,30);
+    ctx.fillStyle=ok?'#7be3a8':'#99a'; ctx.font='bold 13px system-ui';
+    ctx.fillText((i+1)+'. '+a.n+(eqd?' [著緊]':(owned?' [持有]':'')),W/2-235,y+4);
+    ctx.fillStyle='#cfd3e6'; ctx.font='11px system-ui';
+    ctx.fillText('防+'+a.def+' 需防禦技'+a.req,W/2-70,y+4);
+    ctx.fillStyle='#ffd166'; ctx.fillText(owned?'按鍵著上':a.price+' 金',W/2+160,y+4); });
+  const ri2=WEAPONS.length+ARMORS.length, ry=146+ri2*36;
+  const miss=P.weapon? WBY[P.weapon].dur-P.weapons[P.weapon] : 0;
+  ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,ry-15,500,30);
+  ctx.strokeStyle='#8ecaff'; ctx.strokeRect(W/2-250.5,ry-15.5,500,30);
+  ctx.fillStyle='#8ecaff'; ctx.font='bold 13px system-ui';
+  ctx.fillText((ri2+1)+'. 鐵匠修理('+(P.weapon?WBY[P.weapon].n:'未裝武器')+')',W/2-235,ry+4);
+  ctx.fillStyle='#ffd166'; ctx.font='11px system-ui'; ctx.fillText(miss>0? (miss*2)+' 金':'完好',W/2+160,ry+4);
+  ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText('(點此返回)',W/2,H-24); ctx.textAlign='left';
+}
 const SP=[
  {id:'tackle',n:'衝撞',cls:['commoner'],kit:1,req:0,mp:10,cd:.8,sk:'mana'},
  {id:'stone',n:'投石',cls:['commoner'],kit:1,req:0,mp:15,cd:1.2,sk:'mana'},
@@ -458,7 +539,7 @@ function doDynamic(sp){
   saveGame();
 }
 const shopScrolls=()=>SP.filter(x=>!x.kit&&classOK(x)&&!P.scrolls[x.id]);
-let spellOff=0, showScrolls=false, showThrows=false;
+let spellOff=0, showScrolls=false, showThrows=false, showWeapons=false;
 const THROW_SHOP=[['dart','飛鏢',10,'投擲技0 · 快而平,射程隨投擲技'],['knife','小刀',15,'投擲技10 · 傷害較高'],['boom','回力鏢',40,'投擲技20 · 飛返嚟打兩次'],['tfruit','馴獸果',50,'馴獸技5 · 馴服虛弱(HP<60%)魔物做寵物']];
 function buyThrow(i){
   const it=THROW_SHOP[i]; if(!it) return;
@@ -608,7 +689,12 @@ function update(dt){
     if(tgt){ a.face=tgt.x>a.x?1:-1; a.x+=a.face*2.4;
       a.cd-=dt;
       if(Math.abs(tgt.x-a.x)<30 && Math.abs(tgt.y-a.y)<30 && a.cd<=0){ hurtEnemy(tgt,a.atk,a.face*2);
-        if(a.msword){ gainProf('msword',1); gainProf('tame',1); a.cd=Math.max(.35,.7-P.skills.msword*0.005); } // 魔劍命中野生怪:魔劍+馴獸熟練
+        if(a.msword){ gainProf('msword',1); gainProf('tame',1); a.cd=Math.max(.35,.7-P.skills.msword*0.005);
+          a.hits=(a.hits||0)+1; const every=P.skills.msword>=60?2:3;
+          if(P.skills.msword>=30 && a.hits%every===0){ // 魔劍特技·劍氣(魔劍技30開)
+            projectiles.push({x:a.x,y:a.y,vx:a.face*12,vy:0,r:10,dmg:5+P.skills.msword*0.8,t:1.2,pierce:true,color:'#e5c6ff',prof:'msword'});
+            floatText(a.x,a.y-24,'劍氣!','#e5c6ff',14);
+          } } // 魔劍命中野生怪:魔劍+馴獸熟練
         else { gainProf('tame',1); a.cd=.7; } } } // 自己的魔獸撞野生怪:馴獸熟練
     if(!a.fly) a.y = GROUND_Y - a.h; else a.y=P.y-30+Math.sin(time*4+a.x)*6;
   }
@@ -658,11 +744,11 @@ function drawStatus(){
   ctx.textAlign='left';
   if(statusTab==='basic'){
     ctx.font='14px system-ui';
-    const rows=[['職業',CLASSES[P.cls].name],['等級','Lv'+P.level+'  經驗 '+P.xp+'/'+xpNext()],['HP',Math.ceil(P.hp)+' / '+maxHP()],['MP',Math.floor(P.mp)+' / '+maxMP()],['攻擊',ATK()],['防禦',DEF()],['金幣',P.gold],['擊殺(殺氣)',P.kills],['藥水','HP×'+P.pots.hp+'  MP×'+P.pots.mp],['轉職次數',P.changes]];
+    const rows=[['職業',CLASSES[P.cls].name],['等級','Lv'+P.level+'  經驗 '+P.xp+'/'+xpNext()],['HP',Math.ceil(P.hp)+' / '+maxHP()],['MP',Math.floor(P.mp)+' / '+maxMP()],['攻擊',ATK()],['防禦',DEF()],['金幣',P.gold],['擊殺(殺氣)',P.kills],['藥水','HP×'+P.pots.hp+'  MP×'+P.pots.mp],['武器',P.weapon?WBY[P.weapon].n+'(攻+'+WBY[P.weapon].atk+' 耐久'+P.weapons[P.weapon]+'/'+WBY[P.weapon].dur+')':'空手(格鬥)'],['防具',P.armor?ABY[P.armor].n+'(防+'+ABY[P.armor].def+')':'冇'],['轉職次數',P.changes]];
     rows.forEach((r,i)=>{ ctx.fillStyle='#9ab'; ctx.fillText(r[0],W/2-210,128+i*24); ctx.fillStyle='#dde'; ctx.fillText(String(r[1]),W/2-90,128+i*24); });
   }else{
     const names={life:'生命',mana:'魔法',power:'力量',guard:'防禦',summon:'召喚',tame:'馴獸',throw:'投擲',msword:'魔劍',fist:'格鬥',sword:'劍',blade:'刀',staff:'杖'};
-    const desc={life:'每秒回復HP·被打成長',mana:'回復MP·施法成長·卷軸門檻',power:'攻擊成長·命中成長',guard:'防禦成長·被打成長',summon:'上限=(技/需求)+1',tame:'馴獸成功率·魔獸能力·獸戰鬥成長',throw:'飛射射程·投擲命中成長',msword:'幽冥魔劍攻擊·魔劍命中成長',fist:'空手命中成長',sword:'裝備劍類(武器店下一站)',blade:'裝備刀類(武器店下一站)',staff:'裝備杖類(武器店下一站)'};
+    const desc={life:'每秒回復HP·被打成長',mana:'回復MP·施法成長·卷軸門檻',power:'攻擊成長·命中成長',guard:'防禦成長·被打成長',summon:'上限=(技/需求)+1',tame:'馴獸成功率·魔獸能力·獸戰鬥成長',throw:'飛射射程·投擲命中成長',msword:'幽冥魔劍攻擊·魔劍命中成長',fist:'空手命中成長',sword:'裝備劍類·劍命中成長',blade:'裝備刀類·刀命中成長',staff:'裝備杖類·杖命中成長'};
     Object.keys(names).forEach((k,i)=>{ const col=i<6?0:1, row=i%6, cx=W/2-240+col*245, y=124+row*56;
       ctx.fillStyle='#9fd0ff'; ctx.font='bold 14px system-ui'; ctx.fillText(names[k]+' Lv'+P.skills[k],cx,y);
       ctx.fillStyle='#7a86a8'; ctx.font='10px system-ui'; ctx.fillText(desc[k],cx,y+14);
@@ -820,7 +906,7 @@ function drawHUD(){
   ctx.fillText('金幣 '+P.gold+'  擊殺 '+P.kills+(inTown()?'  ·安全區':''), 212, 57);
   ctx.fillStyle='#8a93b8';
   ctx.fillText('技能 生命'+P.skills.life+' 魔力'+P.skills.mana+' 力量'+P.skills.power+' 防禦'+P.skills.guard+(P.changes?('  轉職×'+P.changes):''), 14, 76);
-  ctx.fillText('藥水 HP×'+P.pots.hp+'(Q)  MP×'+P.pots.mp+'(R)  ·自動存檔', 14, 92);
+  ctx.fillText('藥水 HP×'+P.pots.hp+'(Q)  MP×'+P.pots.mp+'(R)  武器:'+(P.weapon? WBY[P.weapon].n+' '+P.weapons[P.weapon]+'/'+WBY[P.weapon].dur : '空手')+'  ·自動存檔', 14, 92);
   ctx.fillStyle='#6ea8ff';
   { const L=mySpells(); const g=[0,1,2].map(i=>L[spellOff+i]?(['X','C','V'][i]+'·'+L[spellOff+i].n):''); ctx.fillText('技 '+g.join('  ')+'  [B換頁 '+(Math.floor(spellOff/3)+1)+'/'+Math.max(1,Math.ceil(L.length/3))+']',14,108); }
   { const bits=[]; if(P.throws.dart)bits.push('飛鏢×'+P.throws.dart); if(P.throws.knife)bits.push('小刀×'+P.throws.knife); if(P.throws.boom)bits.push('回力鏢×'+P.throws.boom); if(P.tfruit)bits.push('馴獸果×'+P.tfruit); const np=allies.filter(a=>a.kind==='pet').length; if(np)bits.push('寵物×'+np); if(bits.length){ ctx.fillStyle='#8a93b8'; ctx.fillText(bits.join('  '),14,124); } }
@@ -857,6 +943,7 @@ function drawScrolls(){
 function drawShop(){
   if(showScrolls){ drawScrolls(); return; }
   if(showThrows){ drawThrows(); return; }
+  if(showWeapons){ drawWeapons(); return; }
   ctx.fillStyle='rgba(8,10,22,.88)'; ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#ffd166'; ctx.font='bold 22px system-ui'; ctx.textAlign='center';
   ctx.fillText('雜貨店 — 出發前補給', W/2, 120);
@@ -878,8 +965,10 @@ function drawShop(){
   ctx.fillText('3. 魔法卷軸店 →', W/2, 350);
   ctx.fillStyle='#7be3a8';
   ctx.fillText('4. 投擲·馴獸道具店 →', W/2, 385);
+  ctx.fillStyle='#8ecaff';
+  ctx.fillText('5. 武器·防具店 →', W/2, 420);
   ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui';
-  ctx.fillText('按 1/2 或點選購買 · 3/4 入分店 · E/Esc 離開', W/2, 430);
+  ctx.fillText('按 1/2 或點選購買 · 3/4/5 入分店 · E/Esc 離開', W/2, 455);
   ctx.textAlign='left';
 }
 function drawClassMenu(){
