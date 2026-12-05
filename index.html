@@ -43,7 +43,6 @@ const BALANCE = {
   PROF_BASE: 50, PROF_EXP: 1.3,       // 技能升級熟練需求
   PROF_PER_SWING: 1,                  // 揮空都加力量熟練
   PROF_PER_CAST: 2,                   // 施法就加魔力熟練
-  HIT_XP_MIN_DMG: 2,                  // 被打 +1 經驗最少要受咁多傷(草靈 1 傷唔計,唔刷得)
   CLASS_CHANGE_LEVEL: 5,              // 原型暫用 5(正式 20)
   LEGACY_KEEP: 0.10, LEGACY_CAP: 0.5,
   DEATH_STAT_LOSS: 2,
@@ -168,6 +167,7 @@ function levelUp(){
   saveGame();
 }
 function gainXP(n){
+  gainProf('life', n); // 生命熟練跟人物經驗一齊加
   P.xp += n;
   while(P.xp >= xpNext()){ P.xp -= xpNext(); levelUp(); }
 }
@@ -357,7 +357,7 @@ function doSkill(){
   switch(P.cls){
     case 'mage': projectiles.push({x:P.x+P.face*20,y:P.y-6,vx:P.face*9,vy:0,r:9,dmg:ATK()*2.2*m.skill,color:'#ff9f43',t:1.4,kind:'fire'}); break;
     case 'monk': { const h=Math.round(maxHP()*0.3*m.heal); P.hp=clamp(P.hp+h,0,maxHP()); floatText(P.x,P.y-34,'+'+h,'#7be3a8',18); spawnRing(P.x,P.y,'#7be3a8'); break; }
-    case 'summoner': allies.push({x:P.x+P.face*40,y:GROUND_Y-20,w:24,h:18,hp:20*m.summon,maxhp:20*m.summon,t:12,atk:6*m.summon,face:P.face,vx:0,color:'#b78bff',cd:0}); break;
+    case 'summoner': { const cap=1+Math.floor(P.skills.mana/10); if(allies.length>=cap){ floatText(P.x,P.y-30,'召喚上限 '+cap+'(隨魔力技提升)','#b78bff'); break; } allies.push({x:P.x+P.face*40,y:GROUND_Y-20,w:24,h:18,hp:20*m.summon,maxhp:20*m.summon,t:12,atk:6*m.summon,face:P.face,vx:0,color:'#b78bff',cd:0}); break; }
     case 'tamer': projectiles.push({x:P.x+P.face*20,y:P.y,vx:P.face*11,vy:0,r:12,dmg:ATK()*2*m.pet,color:'#ffd166',t:1.2,kind:'wolf'}); break;
     case 'warrior': for(const e of [...enemies]) if(Math.hypot(e.x-P.x,e.y-P.y)<110) hurtEnemy(e, ATK()*1.8*m.skill, Math.sign(e.x-P.x)*5); spawnRing(P.x,P.y,'#ff7a59'); break;
     default: P.vx = P.face*16; P.iframes=Math.max(P.iframes,.35); for(const e of [...enemies]) if(Math.abs(e.x-P.x)<70&&Math.abs(e.y-P.y)<50) hurtEnemy(e, ATK()*1.4, P.face*6); break;
@@ -457,8 +457,8 @@ function hurtPlayer(dmg){
   const real = Math.max(1, dmg - Math.floor(DEF()/2));
   P.hp -= real; P.iframes=.8; P.hurtT=.3;
   floatText(P.x, P.y-30, '-'+real, '#ff6b6b');
-  if(real >= BALANCE.HIT_XP_MIN_DMG) gainXP(1); // 被打 +1 經驗,微傷唔計
-  gainProf('life',1); gainProf('guard',1);
+  gainXP(1); // 被打一下 +1 經驗
+  gainProf('guard',1);
   shake=Math.min(shake+5,10);
   if(P.hp<=0){ P.hp=0; die(); }
 }
@@ -474,7 +474,7 @@ function drawStatus(){
   ctx.textAlign='left';
   if(statusTab==='basic'){
     ctx.font='14px system-ui';
-    const rows=[['職業',CLASSES[P.cls].name],['等級','Lv'+P.level+'  經驗 '+P.xp+'/'+xpNext()],['HP',Math.ceil(P.hp)+' / '+maxHP()],['MP',Math.floor(P.mp)+' / '+maxMP()],['攻擊',ATK()],['防禦',DEF()],['金幣',P.gold],['擊殺',P.kills],['藥水','HP×'+P.pots.hp+'  MP×'+P.pots.mp],['轉職次數',P.changes]];
+    const rows=[['職業',CLASSES[P.cls].name],['等級','Lv'+P.level+'  經驗 '+P.xp+'/'+xpNext()],['HP',Math.ceil(P.hp)+' / '+maxHP()],['MP',Math.floor(P.mp)+' / '+maxMP()],['攻擊',ATK()],['防禦',DEF()],['金幣',P.gold],['擊殺(殺氣)',P.kills],['藥水','HP×'+P.pots.hp+'  MP×'+P.pots.mp],['轉職次數',P.changes]];
     rows.forEach((r,i)=>{ ctx.fillStyle='#9ab'; ctx.fillText(r[0],W/2-210,128+i*24); ctx.fillStyle='#dde'; ctx.fillText(String(r[1]),W/2-90,128+i*24); });
   }else{
     const names={life:'生命',mana:'魔力',power:'力量',guard:'防禦'};
