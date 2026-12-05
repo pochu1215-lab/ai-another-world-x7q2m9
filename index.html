@@ -112,6 +112,25 @@ function gainProf(k, n){
   P.prof[k]+=n;
   while(P.prof[k] >= profNext(k)){ P.prof[k]-=profNext(k); P.skills[k]++; floatText(P.x,P.y-30, skillName(k)+'技 Lv'+P.skills[k], '#9fd0ff'); }
 }
+/* ---------------- 存檔(localStorage,每部裝置各自一份) ---------------- */
+const SAVE_KEY='ai-isekai-save-v1';
+let saveDirty=false;
+function saveGame(){
+  if(P.dead) return;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify({cls:P.cls,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,changes:P.changes,ts:Date.now()})); saveDirty=false; }catch(e){}
+}
+function loadGame(){
+  try{
+    const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
+    if(!s) return false;
+    P.cls=s.cls||'commoner'; P.level=s.level||1; P.xp=s.xp||0; P.gold=s.gold||0; P.kills=s.kills||0;
+    Object.assign(P.base,s.base||{}); Object.assign(P.legacy,s.legacy||{});
+    Object.assign(P.skills,s.skills||{}); Object.assign(P.prof,s.prof||{});
+    Object.assign(P.pots,s.pots||{}); P.changes=s.changes||0;
+    P.hp=maxHP(); P.mp=maxMP();
+    return true;
+  }catch(e){ return false; }
+}
 function skillName(k){return {life:'生命',mana:'魔力',power:'力量',guard:'防禦'}[k];}
 
 function levelUp(){
@@ -126,6 +145,7 @@ function levelUp(){
   floatText(P.x, P.y-40, 'LEVEL UP! Lv'+P.level, '#ffe066', 22);
   spawnRing(P.x, P.y, '#ffe066');
   if(P.level >= BALANCE.CLASS_CHANGE_LEVEL) classNotice = true;
+  saveGame();
 }
 function gainXP(n){
   P.xp += n;
@@ -144,6 +164,7 @@ function classChange(to){
   P.hp = maxHP(); P.mp = maxMP();
   floatText(P.x, P.y-50, '轉職成「'+CLASSES[to].name+'」!', CLASSES[to].color, 20);
   spawnRing(P.x, P.y, CLASSES[to].color);
+  saveGame();
 }
 function die(){
   P.dead = true; P.deadT = 3;
@@ -155,12 +176,14 @@ function die(){
 function respawn(){
   P.dead=false; P.x=BALANCE.RESPAWN_X; P.y=GROUND_Y-46; P.vx=P.vy=0;
   P.hp=maxHP(); P.mp=maxMP(); P.iframes=BALANCE.RESPAWN_INVULN;
+  saveGame();
 }
 function usePotion(kind){
   if(P.pots[kind]<=0 || P.dead) return;
   if(kind==='hp' && P.hp>=maxHP()) return;
   if(kind==='mp' && P.mp>=maxMP()) return;
   P.pots[kind]--;
+  saveDirty=true;
   if(kind==='hp'){ const h=Math.round(maxHP()*BALANCE.POTION_HEAL_FRAC); P.hp=clamp(P.hp+h,0,maxHP()); floatText(P.x,P.y-34,'+'+h+' HP','#7be3a8',16); }
   else { const m=Math.round(maxMP()*BALANCE.POTION_HEAL_FRAC); P.mp=clamp(P.mp+m,0,maxMP()); floatText(P.x,P.y-34,'+'+m+' MP','#8ecaff',16); }
   spawnRing(P.x,P.y, kind==='hp'?'#7be3a8':'#8ecaff');
@@ -239,6 +262,7 @@ function buyPotion(kind){
   const price = kind==='hp'? BALANCE.POTION_HP_PRICE : BALANCE.POTION_MP_PRICE;
   if(P.gold < price){ floatText(P.x,P.y-60,'金幣唔夠','#ff6b6b'); return; }
   P.gold -= price; P.pots[kind]++;
+  saveGame();
 }
 const inTown = ()=> P.x < BALANCE.TOWN_END;
 
@@ -555,7 +579,7 @@ function drawHUD(){
   ctx.fillText('金幣 '+P.gold+'  擊殺 '+P.kills+(inTown()?'  ·安全區':''), 212, 57);
   ctx.fillStyle='#8a93b8';
   ctx.fillText('技能 生命'+P.skills.life+' 魔力'+P.skills.mana+' 力量'+P.skills.power+' 防禦'+P.skills.guard+(P.changes?('  轉職×'+P.changes):''), 14, 76);
-  ctx.fillText('藥水 HP×'+P.pots.hp+'(Q)  MP×'+P.pots.mp+'(R)', 14, 92);
+  ctx.fillText('藥水 HP×'+P.pots.hp+'(Q)  MP×'+P.pots.mp+'(R)  ·自動存檔', 14, 92);
   if(P.level>=BALANCE.CLASS_CHANGE_LEVEL && !showClassMenu){
     ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(W-152,14,138,30);
     ctx.strokeStyle='#ffe066'; ctx.strokeRect(W-152.5,14.5,138,30);
@@ -617,10 +641,15 @@ function drawClassMenu(){
 
 /* ---------------- Loop ---------------- */
 for(let i=0;i<6;i++) spawnEnemy();
+let loadedSave=loadGame();
+if(loadedSave) floats.push({x:300,y:GROUND_Y-90,txt:'已載入自動存檔',color:'#8ecaff',size:15,t:3});
+let saveTick=0;
 let last=performance.now();
 function loop(now){
   const dt = Math.min((now-last)/1000, .05); last=now;
   update(dt); draw();
+  saveTick+=dt;
+  if(saveTick>10){ saveTick=0; if(!P.dead) saveGame(); }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
