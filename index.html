@@ -35,6 +35,8 @@
    - 怪物階梯:草靈(打唔死、唔主動攻擊、不可刷)→ 史萊姆 → 蝠 → 劍兵
    - 怪物碰撞傷害同攻擊力分開兩個數
    - 用技能就有熟練(火球射空都加),人物經驗只從實際傷害
+   Stage 1(攻略全技能): 馴獸/投擲/魔劍/格鬥/劍刀杖技能 · 投擲武器(飛鏢/小刀/回力鏢) ·
+   馴獸果收服虛弱魔物做寵物 · 召喚上限=(召喚技/需求)+1 · 魔劍攻擊隨魔劍技
    ============================================================ */
 const BALANCE = {
   XP_BASE: 100, XP_EXP: 1.5,          // EXP(L)=100*L^1.5
@@ -102,8 +104,9 @@ const P = {
   cls:'commoner', level:1, xp:0, gold:0, kills:0,
   base:{hp:30,mp:15,atk:8,def:4},
   legacy:{hp:0,mp:0,atk:0,def:0},
-  skills:{life:1,mana:1,power:1,guard:1,summon:1},
-  prof:{life:0,mana:0,power:0,guard:0,summon:0},
+  skills:{life:1,mana:1,power:1,guard:1,summon:1,tame:1,throw:1,msword:1,fist:1,sword:1,blade:1,staff:1},
+  prof:{life:0,mana:0,power:0,guard:0,summon:0,tame:0,throw:0,msword:0,fist:0,sword:0,blade:0,staff:0},
+  throws:{dart:0,knife:0,boom:0}, tfruit:0,
   scrolls:{fire1:true},
   hp:30, mp:15,
   pots:{hp:0,mp:0},
@@ -130,11 +133,12 @@ const ACCT_KEY='ai-isekai-acct-v1';
 let acct=null; try{acct=JSON.parse(localStorage.getItem(ACCT_KEY)||'null');}catch(e){}
 let cloudDirty=false,cloudBusy=false;
 let saveDirty=false;
-function buildSave(){return {cls:P.cls,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,changes:P.changes,ts:Date.now()};}
+function buildSave(){return {cls:P.cls,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,changes:P.changes,ts:Date.now()};}
 function applySave(s){P.cls=s.cls||'commoner'; P.level=s.level||1; P.xp=s.xp||0; P.gold=s.gold||0; P.kills=s.kills||0;
   Object.assign(P.base,s.base||{}); Object.assign(P.legacy,s.legacy||{});
   Object.assign(P.skills,s.skills||{}); Object.assign(P.prof,s.prof||{});
   Object.assign(P.pots,s.pots||{}); P.scrolls=Object.assign({fire1:true},s.scrolls||{}); P.changes=s.changes||0;
+  Object.assign(P.throws,s.throws||{}); P.tfruit=s.tfruit||0;
   P.hp=maxHP(); P.mp=maxMP();}
 function saveGame(){
   if(P.dead) return;
@@ -152,7 +156,7 @@ async function cloudRpc(fn,body){const r=await fetch(SUPA_URL+'/rest/v1/rpc/'+fn
 async function cloudPull(){if(!acct)return null;try{const r=await cloudRpc('load_save',{p_name:acct.name,p_pin:acct.pin});if(!r.ok){return (r.j&&r.j.message==='bad_pin')?'badpin':null;}if(r.j===null)return 'new';return r.j;}catch(e){return null;}}
 async function cloudPush(){if(!acct||cloudBusy)return;cloudBusy=true;try{const r=await cloudRpc('store_save',{p_name:acct.name,p_pin:acct.pin,p_data:buildSave()});if(r.ok)cloudDirty=false;}catch(e){}cloudBusy=false;}
 setInterval(()=>{if(cloudDirty)cloudPush();},10000);
-function skillName(k){return {life:'生命',mana:'魔法',power:'力量',guard:'防禦',summon:'召喚'}[k];}
+function skillName(k){return {life:'生命',mana:'魔法',power:'力量',guard:'防禦',summon:'召喚',tame:'馴獸',throw:'投擲',msword:'魔劍',fist:'格鬥',sword:'劍',blade:'刀',staff:'杖'}[k];}
 
 function levelUp(){
   P.level++;
@@ -190,6 +194,7 @@ function classChange(to){
 }
 function die(){
   P.dead = true; P.deadT = 3;
+  allies.length = 0; // 寵物召喚獸一齊消失
   for(const s of ['hp','mp','atk','def']) P.base[s] = Math.max(1, P.base[s]-BALANCE.DEATH_STAT_LOSS);
   P.xp = 0; P.gold = Math.floor(P.gold/2);
   for(const k in P.prof) P.prof[k]=0;
@@ -262,10 +267,12 @@ addEventListener('keydown', e=>{
   keys[e.code]=true;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
   if(showShop){
+    if(showScrolls){ const L=shopScrolls(); const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code); if(i>=0&&L[i]) buyScroll(L[i]); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showScrolls=false; return; }
+    if(showThrows){ const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code); if(i>=0) buyThrow(i); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showThrows=false; return; }
     if(e.code==='Digit1') buyPotion('hp');
     if(e.code==='Digit2') buyPotion('mp');
-    if(showScrolls){ const L=shopScrolls(); const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code); if(i>=0&&L[i]) buyScroll(L[i]); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showScrolls=false; return; }
     if(e.code==='Digit3'){ showScrolls=true; return; }
+    if(e.code==='Digit4'){ showThrows=true; return; }
     if(e.code==='Escape'||e.code==='KeyE') showShop=false;
     return;
   }
@@ -334,10 +341,12 @@ cv.addEventListener('touchend', e=>{ for(const t of e.changedTouches) if(t.ident
 function dist(p,b){ return Math.hypot(p.x-b.x, p.y-b.y); }
 function pickShopTouch(p){
   if(showScrolls){ const L=shopScrolls(); for(let i=0;i<L.length;i++){ const by=170+i*38; if(p.x>W/2-230&&p.x<W/2+230&&p.y>by-17&&p.y<by+17){ buyScroll(L[i]); return; } } if(p.y>H-70) showScrolls=false; return; }
-  if(p.y>335&&p.y<375){ showScrolls=true; return; }
+  if(showThrows){ for(let i=0;i<THROW_SHOP.length;i++){ const by=190+i*52; if(p.x>W/2-230&&p.x<W/2+230&&p.y>by-20&&p.y<by+22){ buyThrow(i); return; } } if(p.y>H-70) showThrows=false; return; }
+  if(p.y>330&&p.y<360){ showScrolls=true; return; }
+  if(p.y>365&&p.y<395){ showThrows=true; return; }
   for(let i=0;i<2;i++){ const by=200+i*70;
     if(p.x>W/2-190 && p.x<W/2+190 && p.y>by-28 && p.y<by+28){ buyPotion(i===0?'hp':'mp'); return; } }
-  if(p.y>390) showShop=false;
+  if(p.y>410) showShop=false;
 }
 function pickClassTouch(p){
   for(let i=0;i<CLASS_KEYS.length;i++){ const by = 150+i*54;
@@ -362,7 +371,8 @@ function doAttack(){
       hurtEnemy(e, ATK()*mult*(0.9+Math.random()*0.2), P.face*(2+P.combo)); hit=true;
     }
   }
-  if(hit){ P.vx += P.face*1.5; } swing = .18; swingCombo = P.combo;
+  if(hit){ P.vx += P.face*1.5; gainProf('fist',1); } // 空手命中:力量+格鬥熟練
+  swing = .18; swingCombo = P.combo;
 }
 const SKILLSETS = {
   commoner:['衝撞','投石','蓄力斬'],
@@ -417,13 +427,67 @@ const SP=[
 ];
 const SPBY=Object.fromEntries(SP.map(x=>[x.id,x]));
 const classOK=x=>!x.cls||x.cls.includes(P.cls);
-const mySpells=()=>SP.filter(x=>classOK(x)&&(x.kit||P.scrolls[x.id]));
+const THROWS=[['dart','飛鏢',0],['knife','小刀',10],['boom','回力鏢',20]];
+const mySpells=()=>{ const L=SP.filter(x=>classOK(x)&&(x.kit||P.scrolls[x.id]));
+  for(const [k,nm,req] of THROWS) if(P.throws[k]>0) L.push({id:'th_'+k,n:nm+'×'+P.throws[k],req:req,mp:0,cd:.4,sk:'throw',dyn:1});
+  if(P.tfruit>0) L.push({id:'tameIt',n:'馴獸果×'+P.tfruit,req:5,mp:5,cd:1,sk:'tame',dyn:1});
+  return L; };
+function doDynamic(sp){
+  const f=P.face, id=sp.id;
+  const proj=(o)=>projectiles.push(Object.assign({x:P.x+f*20,y:P.y-6,vx:f*10,vy:0,r:9,t:1.4},o));
+  if(id==='tameIt'){
+    const e=frontTarget(340);
+    if(!e){ floatText(P.x,P.y-30,'前方無目標','#ffd166'); return; }
+    if(e.hp>e.maxhp*0.6){ floatText(P.x,P.y-30,'目標太壯,先打到虛弱(HP<60%)先好馴','#ffd166'); return; }
+    P.mp-=sp.mp; P.skillCd=sp.cd; P.tfruit--;
+    const ch=Math.min(.9,.3+P.skills.tame*.01+(1-e.hp/e.maxhp)*.4);
+    if(Math.random()<ch){
+      const t=e.t, boost=(1.3+P.skills.tame*.02)*clsMult().pet; // 馴獸魔物比召喚強
+      enemies.splice(enemies.indexOf(e),1);
+      summonAlly({kind:'pet',name:t.name,x:e.x,y:e.y,w:t.w,h:t.h,hp:Math.round(t.hp*boost),maxhp:Math.round(t.hp*boost),t:9999,atk:Math.max(3,Math.round((t.atk||t.touch*2)*(1.2+P.skills.tame*.02)*clsMult().pet)),color:t.color,fly:t.fly});
+      gainProf('tame',2); floatText(P.x,P.y-40,'馴服成功!'+t.name,'#ffd166',18); spawnRing(P.x,P.y,'#ffd166');
+    } else { gainProf('tame',1); floatText(e.x,e.y-30,'馴服失敗…','#ff6b6b'); e.vx=-f*2; }
+    saveGame(); return;
+  }
+  const k=id.slice(3); if(P.throws[k]<=0) return;
+  const th=P.skills.throw;
+  P.throws[k]--; P.mp-=sp.mp; P.skillCd=sp.cd; // 射程隨投擲技提升
+  if(k==='dart') proj({dmg:ATK()*0.7+th*0.5,vx:f*15,r:5,color:'#cbd5e1',t:.9+th*.012,prof:'throw'});
+  else if(k==='knife') proj({dmg:ATK()*0.9+th*0.8,vx:f*17,r:5,color:'#e2e8f0',t:.7+th*.01,prof:'throw'});
+  else if(k==='boom'){ const T=1.6+th*.015; proj({dmg:ATK()*0.8+th*0.6,vx:f*8,r:8,color:'#fbbf24',t:T,t0:T,boomer:true,pierce:true,prof:'throw'}); }
+  saveGame();
+}
 const shopScrolls=()=>SP.filter(x=>!x.kit&&classOK(x)&&!P.scrolls[x.id]);
-let spellOff=0, showScrolls=false;
+let spellOff=0, showScrolls=false, showThrows=false;
+const THROW_SHOP=[['dart','飛鏢',10,'投擲技0 · 快而平,射程隨投擲技'],['knife','小刀',15,'投擲技10 · 傷害較高'],['boom','回力鏢',40,'投擲技20 · 飛返嚟打兩次'],['tfruit','馴獸果',50,'馴獸技5 · 馴服虛弱(HP<60%)魔物做寵物']];
+function buyThrow(i){
+  const it=THROW_SHOP[i]; if(!it) return;
+  if(P.gold<it[2]){ floatText(P.x,P.y-60,'金幣唔夠','#ff6b6b'); return; }
+  P.gold-=it[2]; if(it[0]==='tfruit') P.tfruit++; else P.throws[it[0]]++;
+  floatText(P.x,P.y-60,'買咗 '+it[1],'#ffe066'); saveGame();
+}
+function drawThrows(){
+  ctx.fillStyle='rgba(8,10,22,.92)'; ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center'; ctx.fillStyle='#ffd166'; ctx.font='bold 20px system-ui'; ctx.fillText('投擲·馴獸道具店',W/2,110);
+  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText('金幣:'+P.gold+'  投擲技'+P.skills.throw+' 馴獸技'+P.skills.tame+'  · 按數字購買 · 0/Esc 返回',W/2,138);
+  ctx.textAlign='left';
+  THROW_SHOP.forEach((it,i)=>{ const y=190+i*52;
+    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-230,y-20,460,42); ctx.strokeStyle='#7be3a8'; ctx.strokeRect(W/2-230.5,y-20.5,460,42);
+    ctx.fillStyle='#7be3a8'; ctx.font='bold 14px system-ui'; ctx.fillText((i+1)+'. '+it[1],W/2-215,y-2);
+    ctx.fillStyle='#cfd3e6'; ctx.font='12px system-ui'; ctx.fillText(it[3],W/2-100,y-2);
+    ctx.fillStyle='#9ab'; ctx.fillText('持有:'+(it[0]==='tfruit'?P.tfruit:P.throws[it[0]]),W/2-100,y+14);
+    ctx.fillStyle='#ffd166'; ctx.fillText(it[2]+' 金幣',W/2+150,y+5); });
+  ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText('買咗之後會出現喺技能欄(X/C/V),(點此返回)',W/2,H-40); ctx.textAlign='left';
+}
 const MAG=()=>(ATK()*0.6+P.skills.mana*1.2+4)*clsMult().skill;
-function summonAlly(o){
-  const cap=2+Math.floor(P.skills.summon/10);
-  if(allies.length>=cap){ floatText(P.x,P.y-30,'召喚上限 '+cap+'(隨召喚技提升)','#b78bff'); return false; }
+function summonAlly(o,demand){
+  const kind=o.kind||'sum';
+  if(kind==='pet'){ if(allies.filter(a=>a.kind==='pet').length>=3){ floatText(P.x,P.y-30,'魔獸上限 3','#ffd166'); return false; } }
+  else { const d=Math.max(demand||10,10), cap=Math.floor(P.skills.summon/d)+1; // 攻略:上限=(召喚技/需求)+1,需求<10以10論
+    if(allies.filter(a=>a.kind===kind).length>=cap){ floatText(P.x,P.y-30,'呢種召喚上限 '+cap+'(召喚技'+P.skills.summon+'/需求'+d+')','#b78bff'); return false; } }
+  const tb=1+P.skills.tame*0.01; // 馴獸技提升所有魔獸能力
+  if(o.atk) o.atk=Math.round(o.atk*tb);
+  if(o.hp&&o.hp>1){ o.hp=Math.round(o.hp*tb); o.maxhp=o.hp; }
   allies.push(Object.assign({y:GROUND_Y-20,w:24,h:18,face:P.face,vx:0,cd:0},o)); return true;
 }
 function frontTarget(range){let b=null,d=1e9;for(const e of enemies){const dx=(e.x-P.x)*P.face;if(dx>-20&&dx<range&&Math.abs(e.y-P.y)<120&&dx<d){d=dx;b=e;}}return b;}
@@ -434,6 +498,7 @@ function doSkill(slot){
   const sk=P.skills[sp.sk]||0;
   if(sk<sp.req){ floatText(P.x,P.y-30,sp.n+'需要'+skillName(sp.sk)+'技'+sp.req,'#ffb86b'); return; }
   if(P.mp<sp.mp){ floatText(P.x,P.y-30,'MP 不足','#8ecaff'); return; }
+  if(sp.dyn){ doDynamic(sp); return; }
   P.mp-=sp.mp; P.skillCd=sp.cd;
   gainProf(sp.sk==='summon'?'summon':'mana', BALANCE.PROF_PER_CAST);
   const m=clsMult(), f=P.face, id=sp.id, M=MAG();
@@ -447,14 +512,14 @@ function doSkill(slot){
   else if(id==='ice1'){ const e=frontTarget(420); if(e){ hurtEnemy(e,M*2.6+(e.t.def||0),f*3); spawnRing(e.x,e.y,'#8ee8ff'); } else floatText(P.x,P.y-30,'前方無目標','#8ee8ff'); }
   else if(id==='ice2'){ const e=frontTarget(520); if(e){ const n=3+Math.floor(Math.random()*3); for(let i=0;i<n;i++) setTimeout(()=>{ if(enemies.includes(e)){ hurtEnemy(e,Math.min(M*3.4,e.maxhp*0.18)+(e.t.def||0),f*2); spawnRing(e.x,e.y,'#8ee8ff'); } },i*130); floatText(e.x,e.y-40,'冰凍×'+n,'#8ee8ff',16); } else floatText(P.x,P.y-30,'前方無目標','#8ee8ff'); }
   else if(id.startsWith('heal')){ const h=Math.round(maxHP()*sp.f*m.heal); P.hp=clamp(P.hp+h,0,maxHP()); floatText(P.x,P.y-34,'+'+h,'#7be3a8',18); for(const a of allies){ a.hp=Math.min(a.maxhp,a.hp+Math.round(a.maxhp*sp.f)); } spawnRing(P.x,P.y,'#7be3a8'); if(id==='heal5') P.iframes=Math.max(P.iframes,1.5); }
-  else if(id==='msword') summonAlly({x:P.x+f*20,y:P.y-30,hp:1,maxhp:1,t:10,atk:(8+P.skills.summon*0.3)*m.summon,color:'#e5c6ff',fly:true});
-  else if(id==='sm4') summonAlly({x:P.x+f*50,w:40,h:36,hp:(60+P.skills.summon*2)*m.summon,maxhp:(60+P.skills.summon*2)*m.summon,t:15,atk:(12+P.skills.summon*0.4)*m.summon,color:'#8d6ee0'});
-  else if(sp.m!==undefined){ const t=ETYPES[sp.m]; const k=1+P.skills.summon/20; const hp=Math.max(10,t.hp)*k*m.summon; summonAlly({x:P.x+f*40,w:t.w,h:t.h,hp:hp,maxhp:hp,t:12,atk:Math.max(3,(t.atk||t.touch*2))*(1+P.skills.summon/40)*m.summon,color:t.color,fly:t.fly}); }
+  else if(id==='msword') summonAlly({x:P.x+f*20,y:P.y-30,hp:1,maxhp:1,t:10,kind:'msword',msword:1,atk:(8+P.skills.msword*0.5)*m.summon,color:'#e5c6ff',fly:true},50); // 魔劍攻擊力取決於魔劍技
+  else if(id==='sm4') summonAlly({x:P.x+f*50,w:40,h:36,hp:(60+P.skills.summon*2)*m.summon,maxhp:(60+P.skills.summon*2)*m.summon,t:15,kind:'sm4',atk:(12+P.skills.summon*0.4)*m.summon,color:'#8d6ee0'},80);
+  else if(sp.m!==undefined){ const t=ETYPES[sp.m]; const k=1+P.skills.summon/20; const hp=Math.max(10,t.hp)*k*m.summon; summonAlly({x:P.x+f*40,w:t.w,h:t.h,hp:hp,maxhp:hp,t:12,kind:'sm'+sp.m,atk:Math.max(3,(t.atk||t.touch*2))*(1+P.skills.summon/40)*m.summon,color:t.color,fly:t.fly},sp.req); }
 }
 function doKit(key,m){
   switch(key){
     case 'tackle': P.vx = P.face*16; P.iframes=Math.max(P.iframes,.35); aoe(P.x+P.face*30,70,ATK()*1.4,6); break;
-    case 'stone': projectiles.push({x:P.x+P.face*20,y:P.y-4,vx:P.face*13,vy:-2,r:6,dmg:ATK()*0.9,color:'#cfd3e6',t:1.1}); break;
+    case 'stone': projectiles.push({x:P.x+P.face*20,y:P.y-4,vx:P.face*13,vy:-2,r:6,dmg:ATK()*0.9,color:'#cfd3e6',t:1.1,prof:'throw'}); break;
     case 'charge': aoe(P.x+P.face*40,64,ATK()*2.5,10); spawnRing(P.x+P.face*40,P.y,'#ffe066'); shake=Math.min(shake+6,10); break;
     case 'spin': { const h=aoe(P.x,110,ATK()*1.8*m.skill,5); spawnRing(P.x,P.y,'#ff7a59'); if(h>1) gainProf('mana',h-1); break; }
     case 'dashatk': { P.iframes=Math.max(P.iframes,.3); P.vx=P.face*18; const h=aoe(P.x+P.face*70,80,ATK()*1.6*m.skill,8); if(h>1) gainProf('mana',h-1); break; }
@@ -462,15 +527,15 @@ function doKit(key,m){
     case 'fire': projectiles.push({x:P.x+P.face*20,y:P.y-6,vx:P.face*9,vy:0,r:9,dmg:ATK()*2.2*m.skill,color:'#ff9f43',t:1.4,kind:'fire'}); break;
     case 'ring': { const h=aoe(P.x,130,ATK()*1.5*m.skill,4); spawnRing(P.x,P.y,'#ff9f43'); if(h>1) gainProf('mana',h-1); break; } // 命中越多熟練越多
     case 'wind': projectiles.push({x:P.x+P.face*20,y:P.y-10,vx:P.face*6,vy:0,r:14,dmg:ATK()*1.6*m.skill,color:'#a5f3fc',t:2.2,kind:'wind',pierce:true}); break;
-    case 'imp': summonAlly({x:P.x+P.face*40,hp:20*m.summon,maxhp:20*m.summon,t:12,atk:6*m.summon,color:'#b78bff'}); break;
-    case 'sword': summonAlly({x:P.x+P.face*20,y:P.y-30,hp:1,maxhp:1,t:10,atk:8*m.summon,color:'#e5c6ff',fly:true}); break;
-    case 'golem': summonAlly({x:P.x+P.face*50,w:38,h:34,hp:60*m.summon,maxhp:60*m.summon,t:15,atk:12*m.summon,color:'#8d6ee0'}); break;
+    case 'imp': summonAlly({x:P.x+P.face*40,hp:20*m.summon,maxhp:20*m.summon,t:12,kind:'imp',atk:6*m.summon,color:'#b78bff'},10); break;
+    case 'sword': summonAlly({x:P.x+P.face*20,y:P.y-30,hp:1,maxhp:1,t:10,kind:'msword',msword:1,atk:(8+P.skills.msword*0.5)*m.summon,color:'#e5c6ff',fly:true},50); break;
+    case 'golem': summonAlly({x:P.x+P.face*50,w:38,h:34,hp:60*m.summon,maxhp:60*m.summon,t:15,kind:'sm4',atk:12*m.summon,color:'#8d6ee0'},80); break;
     case 'heal': { const h=Math.round(maxHP()*0.3*m.heal); P.hp=clamp(P.hp+h,0,maxHP()); floatText(P.x,P.y-34,'+'+h,'#7be3a8',18); spawnRing(P.x,P.y,'#7be3a8'); break; }
     case 'bolt': projectiles.push({x:P.x+P.face*20,y:P.y-8,vx:P.face*10,vy:0,r:8,dmg:ATK()*1.8*m.skill,color:'#fff3b0',t:1.3,kind:'holy'}); break;
     case 'sanct': { const h=Math.round(maxHP()*0.5*m.heal); P.hp=clamp(P.hp+h,0,maxHP()); P.iframes=Math.max(P.iframes,2); floatText(P.x,P.y-34,'+'+h+' 聖域','#7be3a8',18); spawnRing(P.x,P.y,'#fff3b0'); break; }
-    case 'wolf': projectiles.push({x:P.x+P.face*20,y:P.y,vx:P.face*11,vy:0,r:12,dmg:ATK()*2*m.pet,color:'#ffd166',t:1.2,kind:'wolf'}); break;
+    case 'wolf': projectiles.push({x:P.x+P.face*20,y:P.y,vx:P.face*11,vy:0,r:12,dmg:ATK()*2*m.pet,color:'#ffd166',t:1.2,kind:'wolf',prof:'tame'}); break;
     case 'roar': { let n=0; for(const e of enemies) if(Math.hypot(e.x-P.x,e.y-P.y)<150){ e.fear=2+P.skills.power*0.05; n++; } floatText(P.x,P.y-30,'獅子吼!'+(n?(' 嚇退×'+n):''),'#ffd166',18); spawnRing(P.x,P.y,'#ffd166'); break; }
-    case 'wolves': projectiles.push({x:P.x+P.face*20,y:P.y-14,vx:P.face*11,vy:-1,r:11,dmg:ATK()*1.6*m.pet,color:'#ffd166',t:1.2,kind:'wolf'},{x:P.x+P.face*20,y:P.y+8,vx:P.face*11,vy:1,r:11,dmg:ATK()*1.6*m.pet,color:'#ffe3a0',t:1.2,kind:'wolf'}); break;
+    case 'wolves': projectiles.push({x:P.x+P.face*20,y:P.y-14,vx:P.face*11,vy:-1,r:11,dmg:ATK()*1.6*m.pet,color:'#ffd166',t:1.2,kind:'wolf',prof:'tame'},{x:P.x+P.face*20,y:P.y+8,vx:P.face*11,vy:1,r:11,dmg:ATK()*1.6*m.pet,color:'#ffe3a0',t:1.2,kind:'wolf',prof:'tame'}); break;
   }
 }
 
@@ -542,16 +607,21 @@ function update(dt){
     for(const e of enemies){ if(e.t.tier===0) continue; const d=Math.abs(e.x-a.x); if(d<best){best=d;tgt=e;} }
     if(tgt){ a.face=tgt.x>a.x?1:-1; a.x+=a.face*2.4;
       a.cd-=dt;
-      if(Math.abs(tgt.x-a.x)<30 && Math.abs(tgt.y-a.y)<30 && a.cd<=0){ hurtEnemy(tgt,a.atk,a.face*2); a.cd=.7; } }
+      if(Math.abs(tgt.x-a.x)<30 && Math.abs(tgt.y-a.y)<30 && a.cd<=0){ hurtEnemy(tgt,a.atk,a.face*2);
+        if(a.msword){ gainProf('msword',1); gainProf('tame',1); a.cd=Math.max(.35,.7-P.skills.msword*0.005); } // 魔劍命中野生怪:魔劍+馴獸熟練
+        else { gainProf('tame',1); a.cd=.7; } } } // 自己的魔獸撞野生怪:馴獸熟練
     if(!a.fly) a.y = GROUND_Y - a.h; else a.y=P.y-30+Math.sin(time*4+a.x)*6;
   }
   for(const pr of [...projectiles]){
     pr.t-=dt; pr.x+=pr.vx; pr.y+=pr.vy;
+    if(pr.boomer && !pr.flipped && pr.t<=pr.t0/2){ pr.vx=-pr.vx; pr.flipped=true; pr.hitSet=new Set(); } // 回力鏢回程再打一次
     if(pr.t<=0||pr.x<0||pr.x>WORLD_W){ projectiles.splice(projectiles.indexOf(pr),1); continue; }
-    for(const e of [...enemies]) if(Math.abs(e.x-pr.x)<e.w/2+pr.r && Math.abs(e.y+e.h/2-pr.y)<e.h/2+pr.r){
+    for(const e of [...enemies]){
+      if(Math.abs(e.x-pr.x)>=e.w/2+pr.r || Math.abs(e.y+e.h/2-pr.y)>=e.h/2+pr.r) continue;
+      if(pr.pierce){ pr.hitSet=pr.hitSet||new Set(); if(pr.hitSet.has(e)) continue; pr.hitSet.add(e); }
       hurtEnemy(e, pr.dmg, Math.sign(pr.vx)*4);
-      if(pr.pierce){ gainProf('mana',1); } // 貫通命中多個目標,每個都加熟練(旋風練法)
-      else { projectiles.splice(projectiles.indexOf(pr),1); break; }
+      gainProf(pr.prof||'mana',1); // 命中額外熟練:法術→魔力 投擲武器→投擲 狼→馴獸
+      if(!pr.pierce){ projectiles.splice(projectiles.indexOf(pr),1); break; }
     }
   }
   for(const o of [...orbs]){
@@ -591,15 +661,15 @@ function drawStatus(){
     const rows=[['職業',CLASSES[P.cls].name],['等級','Lv'+P.level+'  經驗 '+P.xp+'/'+xpNext()],['HP',Math.ceil(P.hp)+' / '+maxHP()],['MP',Math.floor(P.mp)+' / '+maxMP()],['攻擊',ATK()],['防禦',DEF()],['金幣',P.gold],['擊殺(殺氣)',P.kills],['藥水','HP×'+P.pots.hp+'  MP×'+P.pots.mp],['轉職次數',P.changes]];
     rows.forEach((r,i)=>{ ctx.fillStyle='#9ab'; ctx.fillText(r[0],W/2-210,128+i*24); ctx.fillStyle='#dde'; ctx.fillText(String(r[1]),W/2-90,128+i*24); });
   }else{
-    const names={life:'生命',mana:'魔法',power:'力量',guard:'防禦',summon:'召喚'};
-    const desc={life:'每秒回復HP · 被打時成長',mana:'每秒回復MP · 施魔法時成長 · 決定可用卷軸',power:'攻擊成長 · 擊中敵人時成長',guard:'防禦成長 · 被打時成長',summon:'召喚魔物 · 解鎖更強召喚(最高80)'};
-    Object.keys(names).forEach((k,i)=>{ const y=132+i*54;
-      ctx.fillStyle='#9fd0ff'; ctx.font='bold 15px system-ui'; ctx.fillText(names[k]+' Lv'+P.skills[k],W/2-210,y);
-      ctx.fillStyle='#7a86a8'; ctx.font='12px system-ui'; ctx.fillText(desc[k],W/2-210,y+18);
+    const names={life:'生命',mana:'魔法',power:'力量',guard:'防禦',summon:'召喚',tame:'馴獸',throw:'投擲',msword:'魔劍',fist:'格鬥',sword:'劍',blade:'刀',staff:'杖'};
+    const desc={life:'每秒回復HP·被打成長',mana:'回復MP·施法成長·卷軸門檻',power:'攻擊成長·命中成長',guard:'防禦成長·被打成長',summon:'上限=(技/需求)+1',tame:'馴獸成功率·魔獸能力·獸戰鬥成長',throw:'飛射射程·投擲命中成長',msword:'幽冥魔劍攻擊·魔劍命中成長',fist:'空手命中成長',sword:'裝備劍類(武器店下一站)',blade:'裝備刀類(武器店下一站)',staff:'裝備杖類(武器店下一站)'};
+    Object.keys(names).forEach((k,i)=>{ const col=i<6?0:1, row=i%6, cx=W/2-240+col*245, y=124+row*56;
+      ctx.fillStyle='#9fd0ff'; ctx.font='bold 14px system-ui'; ctx.fillText(names[k]+' Lv'+P.skills[k],cx,y);
+      ctx.fillStyle='#7a86a8'; ctx.font='10px system-ui'; ctx.fillText(desc[k],cx,y+14);
       const pct=clamp(P.prof[k]/profNext(k),0,1);
-      ctx.fillStyle='#223'; ctx.fillRect(W/2-210,y+26,380,10);
-      ctx.fillStyle='#3a86ff'; ctx.fillRect(W/2-210,y+26,380*pct,10);
-      ctx.fillStyle='#9ab'; ctx.font='12px system-ui'; ctx.fillText(Math.floor(P.prof[k])+'/'+profNext(k),W/2+180,y+35);
+      ctx.fillStyle='#223'; ctx.fillRect(cx,y+20,210,8);
+      ctx.fillStyle='#3a86ff'; ctx.fillRect(cx,y+20,210*pct,8);
+      ctx.fillStyle='#9ab'; ctx.font='10px system-ui'; ctx.fillText(Math.floor(P.prof[k])+'/'+profNext(k),cx+150,y+40);
     });
   }
 }
@@ -753,6 +823,7 @@ function drawHUD(){
   ctx.fillText('藥水 HP×'+P.pots.hp+'(Q)  MP×'+P.pots.mp+'(R)  ·自動存檔', 14, 92);
   ctx.fillStyle='#6ea8ff';
   { const L=mySpells(); const g=[0,1,2].map(i=>L[spellOff+i]?(['X','C','V'][i]+'·'+L[spellOff+i].n):''); ctx.fillText('技 '+g.join('  ')+'  [B換頁 '+(Math.floor(spellOff/3)+1)+'/'+Math.max(1,Math.ceil(L.length/3))+']',14,108); }
+  { const bits=[]; if(P.throws.dart)bits.push('飛鏢×'+P.throws.dart); if(P.throws.knife)bits.push('小刀×'+P.throws.knife); if(P.throws.boom)bits.push('回力鏢×'+P.throws.boom); if(P.tfruit)bits.push('馴獸果×'+P.tfruit); const np=allies.filter(a=>a.kind==='pet').length; if(np)bits.push('寵物×'+np); if(bits.length){ ctx.fillStyle='#8a93b8'; ctx.fillText(bits.join('  '),14,124); } }
   if(P.level>=BALANCE.CLASS_CHANGE_LEVEL && !showClassMenu){
     ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(W-152,14,138,30);
     ctx.strokeStyle='#ffe066'; ctx.strokeRect(W-152.5,14.5,138,30);
@@ -785,7 +856,7 @@ function drawScrolls(){
 }
 function drawShop(){
   if(showScrolls){ drawScrolls(); return; }
-  ctx.fillStyle='#b78bff'; ctx.font='bold 14px system-ui'; ctx.textAlign='center'; ctx.fillText('3. 魔法卷軸店 →',W/2,360); ctx.textAlign='left';
+  if(showThrows){ drawThrows(); return; }
   ctx.fillStyle='rgba(8,10,22,.88)'; ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#ffd166'; ctx.font='bold 22px system-ui'; ctx.textAlign='center';
   ctx.fillText('雜貨店 — 出發前補給', W/2, 120);
@@ -803,8 +874,12 @@ function drawShop(){
     ctx.fillStyle='#ffd166'; ctx.font='bold 14px system-ui';
     ctx.fillText(it[2]+' 金幣', W/2+90, y+4);
   }
+  ctx.fillStyle='#b78bff'; ctx.font='bold 14px system-ui';
+  ctx.fillText('3. 魔法卷軸店 →', W/2, 350);
+  ctx.fillStyle='#7be3a8';
+  ctx.fillText('4. 投擲·馴獸道具店 →', W/2, 385);
   ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui';
-  ctx.fillText('按 1/2 或點選購買 · E/Esc 離開', W/2, 360);
+  ctx.fillText('按 1/2 或點選購買 · 3/4 入分店 · E/Esc 離開', W/2, 430);
   ctx.textAlign='left';
 }
 function drawClassMenu(){
