@@ -76,7 +76,7 @@ function resize(){
 addEventListener('resize', resize); resize();
 
 let WORLD_W = 1300; const GROUND_Y = 470;
-let platforms = [{x:0,y:GROUND_Y,w:WORLD_W,h:70}]; const traps=[];
+let platforms = [{x:0,y:GROUND_Y,w:WORLD_W,h:70}]; const traps=[]; const trapWarned={};
 /* ---------------- 地圖(版圖):一次只模擬玩家所在嘅地圖 ---------------- */
 const MAPS=[
  {id:0,name:'晨曦鎮',zname:'晨曦鎮(安全區)',w:1300,safe:true,theme:'town',tele:300,
@@ -312,6 +312,7 @@ function loadMap(id,tx){
   enemies.length=0; drops.length=0; orbs.length=0; projectiles.length=0; treasures.length=0;
   traps.length=0; (m.traps||[]).forEach((a,i)=>{ traps.push(a[0]==='spike'? {k:'spike',x:a[1],w:a[2],y:GROUND_Y,dmg:8+m.id*3} : a[0]==='rock'? {k:'rock',x:a[1],dmg:14+m.id*3,cyc:4+i*0.6,tt:i*1.1,hit:false} : {k:'flame',x:a[1],dmg:10+m.id*3,cyc:4.4,tt:i*2.1}); });
   if(!m.safe) for(const pl of platforms){ if(pl.y<GROUND_Y-120 && pl.w>=380) treasures.push({x:pl.x+pl.w/2, y:pl.y-10, vy:0, pin:true}); } // 高台寶物
+  if(traps.length && !trapWarned[m.id]){ trapWarned[m.id]=1; const kn={spike:'地刺',rock:'落石',flame:'火焰'}; const list=[...new Set(traps.map(t=>kn[t.k]))].join('、'); floats.push({x:clamp(tx,80,W-80), y:GROUND_Y-150, txt:'小心機關:'+list+'!', color:'#ffd166', size:17, t:3.5}); }
   P.x=clamp(tx,30,m.w-30); P.y=GROUND_Y-P.h; P.vx=P.vy=0; arriveT=0.9; camX=clamp(P.x-W/2,0,Math.max(0,m.w-W));
   for(const a of allies){ a.x=P.x+ri(-50,50); a.y=P.y; }
   banner={t:3,txt:m.zname}; P.inMed=m.theme==='med';
@@ -964,7 +965,7 @@ function doKit(key,m){
 let swing=0, swingCombo=1, camX=0, time=0, skillMsgT=0;
 function update(dt){
   time+=dt;
-  if(!P.dead){ P.hp=Math.min(maxHP(),P.hp+P.skills.life*0.5*dt); P.mp=Math.min(maxMP(),P.mp+P.skills.mana*0.5*dt); }
+  if(!P.dead){ P.hp=Math.min(maxHP(),P.hp+P.skills.life*0.5*dt); P.mp=Math.min(maxMP(),P.mp+P.skills.mana*0.5*dt+(P.inMed?P.skills.mana*dt:0)); } // 唯一自然回復:技能×0.5/秒,靜心房額外+魔力×1/秒
   if(hitstop>0){ hitstop--; return; }
   if(P.dead){ clearLatch(); P.deadT-=dt; if(P.deadT<=0) respawn(); return; }
   // 按住舊鍵或自動連發 latch:冷卻同MP一許可立即再放 (doAttack/doSkill 自己擋冷卻同菜單)
@@ -1005,9 +1006,6 @@ function update(dt){
   }
   if(P.y>H+200){ P.y=GROUND_Y-P.h; P.vy=0; P.x=Math.min(P.x,WORLD_W-100); }
   P.atkCd-=dt; P.skillCd-=dt; P.comboT-=dt; P.iframes-=dt; P.hurtT-=dt; swing-=dt; P.ultCd=Math.max(0,(P.ultCd||0)-dt); if(P.timeStop>0)P.timeStop-=dt;
-  // 自然回復 = floor(技能等級/2) 每秒
-  P.hp = clamp(P.hp + Math.floor(P.skills.life/2)*dt, 0, maxHP());
-  P.mp = clamp(P.mp + Math.floor(P.skills.mana/2)*dt + (P.inMed?P.skills.mana*dt:0), 0, maxMP());
   if((MAP.mon||MAP.trainLv!==undefined) && enemies.length < MAP.count && Math.random()<0.03) spawnEnemy();
   for(const e of [...enemies]){
     e.phase+=dt; e.touchCd-=dt; e.hurtT-=dt;
@@ -1217,7 +1215,7 @@ function draw(){
     ctx.fillText('按 E 開雜貨店', BALANCE.SHOP_X+30, GROUND_Y-108); ctx.textAlign='left';
   }
   }
-  for(const tr of treasures){ ctx.fillStyle='#b78bff'; ctx.fillRect(tr.x-8,tr.y-8,16,16); ctx.strokeStyle='#e5c6ff'; ctx.strokeRect(tr.x-8.5,tr.y-8.5,16,16); ctx.fillStyle='#fff'; ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.fillText('?',tr.x,tr.y+4); ctx.textAlign='left'; }
+  for(const tr of treasures){ ctx.fillStyle='#b78bff'; ctx.fillRect(tr.x-8,tr.y-8,16,16); ctx.strokeStyle='#e5c6ff'; ctx.strokeRect(tr.x-8.5,tr.y-8.5,16,16); ctx.fillStyle='#fff'; ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.fillText('?',tr.x,tr.y+4); ctx.textAlign='left'; if(tr.pin){ ctx.fillStyle='rgba(229,198,255,'+(0.5+0.5*Math.sin(time*4+tr.x))+')'; ctx.beginPath(); ctx.arc(tr.x+10*Math.sin(time*2+tr.x),tr.y-22+4*Math.sin(time*3),2.5,0,7); ctx.fill(); } }
   for(const d of drops){
     if(d.life<8 && Math.floor(d.life*6)%2) continue;
     if(d.kind==='gold'){ ctx.fillStyle='rgba(255,209,102,.35)'; ctx.beginPath(); ctx.arc(d.x,d.y,12,0,7); ctx.fill();
@@ -1249,6 +1247,8 @@ function draw(){
   drawHUD();
   if(MAP&&banner.t>0){ ctx.globalAlpha=Math.min(1,banner.t); ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(W/2-170,76,340,40); ctx.fillStyle='#fff'; ctx.font='bold 20px system-ui'; ctx.textAlign='center'; ctx.fillText(banner.txt,W/2,103); ctx.textAlign='left'; ctx.globalAlpha=1; }
   if(TEST_GOLD&&MAP&&MAP.safe&&!showShop&&!showClassMenu&&!showTele&&!showQuest){ ctx.fillStyle='rgba(255,209,102,.18)'; ctx.fillRect(TG_BTN.x,TG_BTN.y,TG_BTN.w,TG_BTN.h); ctx.strokeStyle='#ffd166'; ctx.strokeRect(TG_BTN.x+.5,TG_BTN.y+.5,TG_BTN.w,TG_BTN.h); ctx.fillStyle='#ffd166'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText('試玩 +100,000金',TG_BTN.x+TG_BTN.w/2,TG_BTN.y+20); ctx.font='9px system-ui'; ctx.fillStyle='#bba'; ctx.fillText('測試功能',TG_BTN.x+TG_BTN.w/2,TG_BTN.y+42); ctx.textAlign='left'; }
+  if(P.hurtT>0){ ctx.fillStyle='rgba(255,60,60,'+(P.hurtT*0.8)+')'; ctx.fillRect(0,0,W,H); }
+  if(!P.dead && P.hp<maxHP()*0.25){ const a=0.25+0.2*Math.sin(time*6); ctx.strokeStyle='rgba(255,60,60,'+a+')'; ctx.lineWidth=8; ctx.strokeRect(0,0,W,H); if(!P.lowHpT||time>P.lowHpT){ P.lowHpT=time+3; floatText(P.x,P.y-66,'HP 危險!','#ff6b6b',16); } }
   if(P.timeStop>0){ ctx.fillStyle='rgba(110,160,255,.16)'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#8ecaff'; ctx.font='bold 16px system-ui'; ctx.textAlign='center'; ctx.fillText('時之凝滯 '+P.timeStop.toFixed(1)+'s',W/2,150); ctx.textAlign='left'; }
   if(showGuild) drawGuild();
   if(showUlt) drawUlt();
@@ -1519,4 +1519,4 @@ function loop(now){
 requestAnimationFrame(loop);
 </script>
 </body>
-      </html>
+  </html>
