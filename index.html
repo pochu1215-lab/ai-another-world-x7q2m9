@@ -136,7 +136,8 @@ function die(){
   // 死亡懲罰:能力-2、經驗歸零、金錢一半
   for(const s of ['hp','mp','atk','def']) P.base[s] = Math.max(1, P.base[s]-BALANCE.DEATH_STAT_LOSS);
   P.xp = 0; P.gold = Math.floor(P.gold/2);
-  floatText(P.x, P.y-50, '死亡…能力-2 經驗歸零 金錢減半', '#ff6b6b', 15);
+  for(const k in P.prof) P.prof[k]=0; // 技能經驗(熟練)都歸零
+  floatText(P.x, P.y-50, '死亡…能力-2 經驗熟練歸零 金錢減半', '#ff6b6b', 15);
 }
 function respawn(){
   P.dead=false; P.x=120; P.y=GROUND_Y-46; P.vx=P.vy=0;
@@ -164,10 +165,14 @@ function hurtEnemy(e, dmg, kx){
   floatText(e.x, e.y-14, dmg, '#ffd166');
   shake = Math.min(shake+3, 8); hitstop = 3;
   gainProf('power', 1);
+  // 經驗按傷害比例分,唔使補刀〔參考〕
+  if(e.xpPool===undefined) e.xpPool = BALANCE.MON_XP(e.t);
+  const share = Math.min(e.xpPool, Math.max(1, Math.round(dmg * BALANCE.MON_XP(e.t) / e.maxhp)));
+  e.xpPool -= share;
+  orbs.push({x:e.x+ri(-10,10), y:e.y-6, vy:-3-Math.random()*2, xp:share});
   if(e.hp<=0){
     P.kills++; P.gold += ri(3,8)*e.t.tier;
-    const xp = BALANCE.MON_XP(e.t);
-    for(let i=0;i<Math.min(6, 2+e.t.tier);i++) orbs.push({x:e.x+ri(-14,14), y:e.y+ri(-10,4), vy:-3-Math.random()*2, xp:Math.ceil(xp/Math.min(6,2+e.t.tier))});
+    if(e.xpPool>0) orbs.push({x:e.x, y:e.y-10, vy:-4, xp:e.xpPool});
     spawnRing(e.x, e.y, e.t.color);
     enemies.splice(enemies.indexOf(e),1);
   }
@@ -278,7 +283,9 @@ function update(dt){
   if(P.y>H+200){ P.y=GROUND_Y-P.h; P.vy=0; P.x=120; }
   // timers
   P.atkCd-=dt; P.skillCd-=dt; P.comboT-=dt; P.iframes-=dt; P.hurtT-=dt; swing-=dt;
-  P.mp = clamp(P.mp + 1.2*dt, 0, maxMP());
+  // 自然回復 = floor(技能等級/2) 每秒〔參考〕
+  P.hp = clamp(P.hp + Math.floor(P.skills.life/2)*dt, 0, maxHP());
+  P.mp = clamp(P.mp + Math.floor(P.skills.mana/2)*dt, 0, maxMP());
   // enemy keep-count
   if(enemies.length < BALANCE.MONSTERS_ON_MAP && Math.random()<0.03) spawnEnemy();
   // enemies
@@ -340,6 +347,7 @@ function hurtPlayer(dmg){
   const real = Math.max(1, dmg - Math.floor(DEF()/2));
   P.hp -= real; P.iframes=.8; P.hurtT=.3;
   floatText(P.x, P.y-30, '-'+real, '#ff6b6b');
+  gainXP(1); // 被打都 +1 經驗〔參考〕
   gainProf('life',1); gainProf('guard',1);
   shake=Math.min(shake+5,10);
   if(P.hp<=0){ P.hp=0; die(); }
