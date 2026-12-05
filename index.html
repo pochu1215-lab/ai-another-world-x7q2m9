@@ -374,7 +374,7 @@ function aoe(cx,rad,dmg,kx){
   return hits;
 }
 function summonAlly(o){
-  const cap=1+Math.floor(P.skills.mana/10);
+  const cap=2+Math.floor(P.skills.mana/5);
   if(allies.length>=cap){ floatText(P.x,P.y-30,'召喚上限 '+cap+'(隨魔力技提升)','#b78bff'); return false; }
   allies.push(Object.assign({y:GROUND_Y-20,w:24,h:18,face:P.face,vx:0,cd:0},o));
   return true;
@@ -382,7 +382,7 @@ function summonAlly(o){
 function doSkill(slot){
   slot = slot||1;
   if(P.dead||showClassMenu||showShop||P.skillCd>0) return;
-  const cost=[0,BALANCE.SKILL_MP_COST,20,30][slot];
+  const cost=[0,10,15,25][slot];
   if(P.mp < cost){ floatText(P.x,P.y-30,'MP 不足','#8ecaff'); return; }
   P.mp -= cost; P.skillCd=[0,.8,1.2,2][slot];
   gainProf('mana', BALANCE.PROF_PER_CAST); // 施法就加魔力熟練,唔使中
