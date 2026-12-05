@@ -147,8 +147,9 @@ function loadGame(){
     return true;
   }catch(e){ return false; }
 }
-async function cloudPull(){if(!acct)return null;try{const r=await fetch(SUPA_URL+'/rest/v1/saves?name=eq.'+encodeURIComponent(acct.name)+'&select=pin,data',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY}});const arr=await r.json();const row=arr&&arr[0];if(!row)return 'new';if(row.pin!==acct.pin)return 'badpin';return row.data;}catch(e){return null;}}
-async function cloudPush(){if(!acct||cloudBusy)return;cloudBusy=true;try{await fetch(SUPA_URL+'/rest/v1/saves',{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({name:acct.name,pin:acct.pin,data:buildSave(),updated_at:new Date().toISOString()})});cloudDirty=false;}catch(e){}cloudBusy=false;}
+async function cloudRpc(fn,body){const r=await fetch(SUPA_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>null);return {ok:r.ok,j};}
+async function cloudPull(){if(!acct)return null;try{const r=await cloudRpc('load_save',{p_name:acct.name,p_pin:acct.pin});if(!r.ok){return (r.j&&r.j.message==='bad_pin')?'badpin':null;}if(r.j===null)return 'new';return r.j;}catch(e){return null;}}
+async function cloudPush(){if(!acct||cloudBusy)return;cloudBusy=true;try{const r=await cloudRpc('store_save',{p_name:acct.name,p_pin:acct.pin,p_data:buildSave()});if(r.ok)cloudDirty=false;}catch(e){}cloudBusy=false;}
 setInterval(()=>{if(cloudDirty)cloudPush();},10000);
 function skillName(k){return {life:'生命',mana:'魔力',power:'力量',guard:'防禦'}[k];}
 
