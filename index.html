@@ -13,7 +13,7 @@
 </head>
 <body>
 <div id="wrap"><canvas id="c" width="960" height="540"></canvas></div>
-<div id="hint">鍵盤:A/D移動 · Z跳 · 空白攻擊 · X/C/V魔法(B換頁) · E用道具/開店 · Q/R食藥 · I狀態 · T轉職 · 手機:左搖桿+右按鈕</div>
+<div id="hint">鍵盤:A/D移動 · Z跳 · 空白攻擊 · X/C/V魔法(B換頁) · E用道具/開店/見國王 · Q/R食藥 · I狀態 · T轉職 · G傳送 · 手機:左搖桿+右按鈕</div>
 <button id="lsw" style="position:fixed;top:6px;right:6px;z-index:5;background:rgba(20,26,38,.7);color:#9ab;border:1px solid #445;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer">切換帳號</button>
 <div id="login" style="position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:10">
 <div style="background:#141a26;border:2px solid #445577;border-radius:10px;padding:22px;width:280px;color:#dde;text-align:center">
@@ -39,6 +39,8 @@
    馴獸果收服虛弱魔物做寵物 · 召喚上限=(召喚技/需求)+1 · 魔劍攻擊隨魔劍技
    Stage 2: 武器(劍/刀/杖)+防具,技能門檻裝備 · 武器耐久隨用磨損,0即碎,鐵匠修理 ·
    武器技命中成長 · 魔劍特技·劍氣(魔劍技30開,60強化)
+   Stage 3: 國王任務×4+勛章(皇宮按E) · 區域傳送G(到過先傳得,晨曦鎮免費) ·
+   神秘寶物(tier2+怪15%掉,開金/星隕鐵/藥) · 打造名劍(青鋒劍+星隕鐵×2+2000金=晨曦神劍,耐久無限)
    ============================================================ */
 const BALANCE = {
   XP_BASE: 100, XP_EXP: 1.5,          // EXP(L)=100*L^1.5
@@ -55,7 +57,7 @@ const BALANCE = {
   MON_XP: m => m.tier===0? 2 : Math.round(10 * Math.pow(m.tier, 1.2)),
   TOWN_END: 650,                      // 主城安全區右界
   RESPAWN_X: 300, RESPAWN_INVULN: 3,
-  SHOP_X: 300,
+  SHOP_X: 300, KING_X: 600,
   POTION_HP_PRICE: 20, POTION_MP_PRICE: 15, POTION_HEAL_FRAC: 0.5,
   TOUCH_DMG_CD: 1.2,                  // 怪物碰撞傷害冷卻(秒/隻)
 };
@@ -110,6 +112,7 @@ const P = {
   prof:{life:0,mana:0,power:0,guard:0,summon:0,tame:0,throw:0,msword:0,fist:0,sword:0,blade:0,staff:0},
   throws:{dart:0,knife:0,boom:0}, tfruit:0,
   weapons:{}, weapon:null, armors:{}, armor:null,
+  quest:null, medals:0, visited:{}, starIron:0,
   scrolls:{fire1:true},
   hp:30, mp:15,
   pots:{hp:0,mp:0},
@@ -136,13 +139,14 @@ const ACCT_KEY='ai-isekai-acct-v1';
 let acct=null; try{acct=JSON.parse(localStorage.getItem(ACCT_KEY)||'null');}catch(e){}
 let cloudDirty=false,cloudBusy=false;
 let saveDirty=false;
-function buildSave(){return {cls:P.cls,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,weapons:P.weapons,weapon:P.weapon,armors:P.armors,armor:P.armor,changes:P.changes,ts:Date.now()};}
+function buildSave(){return {cls:P.cls,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,weapons:P.weapons,weapon:P.weapon,armors:P.armors,armor:P.armor,quest:P.quest,medals:P.medals,visited:P.visited,starIron:P.starIron,changes:P.changes,ts:Date.now()};}
 function applySave(s){P.cls=s.cls||'commoner'; P.level=s.level||1; P.xp=s.xp||0; P.gold=s.gold||0; P.kills=s.kills||0;
   Object.assign(P.base,s.base||{}); Object.assign(P.legacy,s.legacy||{});
   Object.assign(P.skills,s.skills||{}); Object.assign(P.prof,s.prof||{});
   Object.assign(P.pots,s.pots||{}); P.scrolls=Object.assign({fire1:true},s.scrolls||{}); P.changes=s.changes||0;
   Object.assign(P.throws,s.throws||{}); P.tfruit=s.tfruit||0;
   P.weapons=s.weapons||{}; P.weapon=s.weapon||null; P.armors=s.armors||{}; P.armor=s.armor||null;
+  P.quest=s.quest||null; P.medals=s.medals||0; P.visited=s.visited||{}; P.starIron=s.starIron||0;
   P.hp=maxHP(); P.mp=maxMP();}
 function saveGame(){
   if(P.dead) return;
@@ -228,7 +232,7 @@ const ETYPES = [
   {key:'bat',   name:'夜翼蝠',    tier:2, hp:16, touch:4, atk:8,  spd:2.2, w:26,h:18, color:'#c084fc', fly:true,  chase:true,  regen:0, def:0,  zone:[7500,10000], gold:1},
   {key:'skel',  name:'鏽劍衛兵',  tier:3, hp:42, touch:5, atk:12, spd:1.4, w:26,h:42, color:'#e2e8f0', fly:false, chase:true,  regen:0, def:1,  zone:[10000,11500], gold:2},
 ];
-const enemies=[], projectiles=[], allies=[], floats=[], rings=[], orbs=[];
+const enemies=[], projectiles=[], allies=[], floats=[], rings=[], orbs=[], treasures=[];
 function spawnEnemy(){
   const eff=P.level+P.changes*BALANCE.CLASS_CHANGE_LEVEL;
   const gates=[1,3,6,10], wts=[44,30,18,8];
@@ -254,6 +258,8 @@ function hurtEnemy(e, dmg, kx){
   }
   if(e.hp<=0){
     P.kills++; P.gold += ri(3,8)*(e.t.gold||0);
+    questProgress(e.t.key);
+    if(e.t.tier>=2 && Math.random()<0.15) treasures.push({x:e.x,y:e.y-12,vy:-4}); // 紫色問號寶物
     if(e.xpPool>0) orbs.push({x:e.x, y:e.y-10, vy:-4, xp:e.xpPool});
     spawnRing(e.x, e.y, e.t.color);
     enemies.splice(enemies.indexOf(e),1);
@@ -273,7 +279,7 @@ addEventListener('keydown', e=>{
   if(showShop){
     if(showScrolls){ const L=shopScrolls(); const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code); if(i>=0&&L[i]) buyScroll(L[i]); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showScrolls=false; return; }
     if(showThrows){ const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code); if(i>=0) buyThrow(i); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showThrows=false; return; }
-    if(showWeapons){ const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code); if(i>=0) buyWA(i); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showWeapons=false; return; }
+    if(showWeapons){ const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Minus','Equal'].indexOf(e.code); if(i>=0) buyWA(i); if(e.code==='Escape'||e.code==='KeyE') showWeapons=false; return; }
     if(e.code==='Digit1') buyPotion('hp');
     if(e.code==='Digit2') buyPotion('mp');
     if(e.code==='Digit3'){ showScrolls=true; return; }
@@ -282,6 +288,8 @@ addEventListener('keydown', e=>{
     if(e.code==='Escape'||e.code==='KeyE') showShop=false;
     return;
   }
+  if(showTele){ const i=['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(e.code); if(i>=0) teleportTo(i); if(e.code==='Escape'||e.code==='KeyG'||e.code==='Digit0') showTele=false; return; }
+  if(showQuest){ if(e.code==='Digit1') acceptQuest(); if(e.code==='Escape'||e.code==='KeyE'||e.code==='Digit0') showQuest=false; return; }
   if(showClassMenu){
     const i = ['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(e.code);
     if(i>=0){ classChange(CLASS_KEYS[i]); showClassMenu=false; }
@@ -301,8 +309,9 @@ addEventListener('keydown', e=>{
   if(e.code==='KeyB'){ spellOff+=3; if(spellOff>=mySpells().length) spellOff=0; }
   if(e.code==='KeyQ') usePotion('hp');
   if(e.code==='KeyR') usePotion('mp');
-  if(e.code==='KeyE'){ if(Math.abs(P.x-BALANCE.SHOP_X)<90) showShop=true; else usePotion('hp'); }
+  if(e.code==='KeyE'){ if(Math.abs(P.x-BALANCE.KING_X)<90) showQuest=true; else if(Math.abs(P.x-BALANCE.SHOP_X)<90) showShop=true; else usePotion('hp'); }
   if(e.code==='KeyT' && P.level>=BALANCE.CLASS_CHANGE_LEVEL){ showClassMenu=true; classNotice=false; }
+  if(e.code==='KeyG'){ showTele=true; }
   if(e.code==='KeyZ'||e.code==='KeyW'||e.code==='ArrowUp') doJump();
 });
 addEventListener('keyup', e=>keys[e.code]=false);
@@ -319,6 +328,83 @@ function buyPotion(kind){
 }
 const inTown = ()=> P.x < BALANCE.TOWN_END;
 
+/* ---------------- 國王任務 ×4 + 勛章 ---------------- */
+const QUESTS=[
+ {n:'一任',desc:'討伐露珠史萊姆 ×8',key:'blob',need:8,gold:500},
+ {n:'二任',desc:'討伐夜翼蝠 ×8',key:'bat',need:8,gold:1000},
+ {n:'三任',desc:'討伐鏽劍衛兵 ×6',key:'skel',need:6,gold:2000},
+ {n:'四任',desc:'收集神秘寶物 ×3',key:'treasure',need:3,gold:3000},
+];
+function acceptQuest(){
+  if(P.quest){ floatText(P.x,P.y-60,'任務進行中:'+QUESTS[P.quest.i].n,'#ffb86b'); return; }
+  if(P.medals>=4){ floatText(P.x,P.y-60,'全部任務完成晒!','#7be3a8'); return; }
+  P.quest={i:P.medals,prog:0};
+  floatText(P.x,P.y-60,'接咗 '+QUESTS[P.medals].n+':'+QUESTS[P.medals].desc,'#ffe066',16); saveGame();
+}
+function questProgress(key){
+  if(!P.quest) return;
+  const q=QUESTS[P.quest.i];
+  if(q.key!==key) return;
+  P.quest.prog++;
+  if(P.quest.prog>=q.need){
+    P.gold+=q.gold; P.medals++; P.quest=null;
+    floatText(P.x,P.y-70,'任務完成!勛章+1 +'+q.gold+'金','#ffe066',20); spawnRing(P.x,P.y,'#ffe066');
+  }
+  saveGame();
+}
+/* ---------------- 區域傳送(呼叫天神):到過嘅地方先入列表,一王免費 ---------------- */
+function teleportTo(i){
+  const z=ZONES[i]; if(!z) return;
+  if(!P.visited[z.name]){ floatText(P.x,P.y-60,'未到過「'+z.name+'」,行過去先開到傳送','#ffb86b'); return; }
+  const cost=i===0?0:100;
+  if(P.gold<cost){ floatText(P.x,P.y-60,'傳送費 '+cost+' 金唔夠','#ff6b6b'); return; }
+  P.gold-=cost; P.x=z.x; P.y=GROUND_Y-P.h; P.vx=P.vy=0; showTele=false;
+  floatText(P.x,P.y-50,'傳送到 '+z.name,'#8ecaff',18); spawnRing(P.x,P.y,'#8ecaff'); saveGame();
+}
+/* ---------------- 神秘寶物(紫色問號) ---------------- */
+function identifyTreasure(){
+  questProgress('treasure');
+  const r=Math.random();
+  if(r<0.6){ const g=ri(50,250); P.gold+=g; floatText(P.x,P.y-50,'神秘寶物 → '+g+' 金','#e5c6ff',16); }
+  else if(r<0.85){ P.starIron++; floatText(P.x,P.y-50,'神秘寶物 → 星隕鐵×1(打造材料)','#e5c6ff',16); }
+  else { P.pots.hp+=2; P.pots.mp+=2; floatText(P.x,P.y-50,'神秘寶物 → HP/MP藥各×2','#e5c6ff',16); }
+  saveGame();
+}
+function drawTele(){
+  ctx.fillStyle='rgba(8,10,22,.92)'; ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center'; ctx.fillStyle='#8ecaff'; ctx.font='bold 22px system-ui'; ctx.fillText('呼叫天神 — 區域傳送',W/2,110);
+  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText('到過嘅區域先會入傳送列表 · 晨曦鎮免費,其他 100 金',W/2,140);
+  ZONES.forEach((z,i)=>{ const y=170+i*48, v=P.visited[z.name];
+    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-220,y-19,440,38);
+    ctx.strokeStyle=v?'#8ecaff':'#445'; ctx.strokeRect(W/2-220.5,y-19.5,440,38);
+    ctx.fillStyle=v?'#8ecaff':'#667'; ctx.font='bold 15px system-ui';
+    ctx.fillText((i+1)+'. '+z.name+(v?'':' (未到過)'),W/2,y+5);
+    ctx.fillStyle='#ffd166'; ctx.font='12px system-ui';
+    if(v) ctx.fillText(i===0?'免費':'100 金',W/2+150,y+5); });
+  ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('按數字傳送 · G/Esc 關閉',W/2,H-40); ctx.textAlign='left';
+}
+function drawQuest(){
+  ctx.fillStyle='rgba(8,10,22,.92)'; ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center'; ctx.fillStyle='#ffd166'; ctx.font='bold 22px system-ui'; ctx.fillText('國王任務',W/2,110);
+  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText('勛章:'+P.medals+' / 4  ·  金幣:'+P.gold+'  · 每完成一個任務勛章+1',W/2,140);
+  if(P.quest){ const q=QUESTS[P.quest.i];
+    ctx.fillStyle='#ffe066'; ctx.font='bold 18px system-ui'; ctx.fillText('進行中:'+q.n+' '+q.desc,W/2,220);
+    ctx.fillStyle='#7be3a8'; ctx.font='15px system-ui'; ctx.fillText('進度 '+Math.min(P.quest.prog,q.need)+' / '+q.need+'  · 完成後自動領獎 '+q.gold+'金+勛章',W/2,252);
+  } else if(P.medals>=4){ ctx.fillStyle='#7be3a8'; ctx.font='bold 18px system-ui'; ctx.fillText('全部國王任務完成!勛章×4',W/2,230); }
+  else { const q=QUESTS[P.medals];
+    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-200,190,400,62); ctx.strokeStyle='#ffe066'; ctx.strokeRect(W/2-200.5,189.5,400,62);
+    ctx.fillStyle='#ffe066'; ctx.font='bold 17px system-ui'; ctx.fillText(q.n+' '+q.desc,W/2,216);
+    ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText('獎勵:'+q.gold+'金 + 勛章×1  ·  按 1 接受(點卡片都得)',W/2,240);
+  }
+  ctx.font='13px system-ui';
+  QUESTS.forEach((q,i)=>{ const done=i<P.medals, cur=P.quest&&P.quest.i===i;
+    ctx.fillStyle=done?'#7be3a8':(cur?'#ffe066':'#667');
+    ctx.fillText(q.n+' '+q.desc+(done?' ✅':cur?' 進行中':''),W/2,330+i*26); });
+  ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('Esc 離開',W/2,H-36); ctx.textAlign='left';
+}
+function pickTeleTouch(p){ for(let i=0;i<ZONES.length;i++){ const by=170+i*48; if(p.x>W/2-220&&p.x<W/2+220&&p.y>by-19&&p.y<by+19){ teleportTo(i); return; } } if(p.y>H-70) showTele=false; }
+function pickQuestTouch(p){ if(!P.quest&&P.medals<4&&p.x>W/2-200&&p.x<W/2+200&&p.y>189&&p.y<252){ acceptQuest(); return; } if(p.y>H-70) showQuest=false; }
+
 /* touch */
 const touch = {joy:null, jx:0, jy:0, ox:0, oy:0};
 const btnAtk={x:W-96,y:H-96,r:34,label:'攻'}, btnJump={x:W-170,y:H-70,r:30,label:'跳'}, btnSkill={x:W-90,y:H-180,r:28,label:'技'};
@@ -330,6 +416,8 @@ cv.addEventListener('touchstart', e=>{ e.preventDefault();
     if(p.y>96&&p.y<118&&p.x<340&&!showShop&&!showClassMenu){ spellOff+=3; if(spellOff>=mySpells().length) spellOff=0; }
     else if(p.x<W*0.45 && p.y>H*0.45 && !touch.joy){ touch.joy=t.identifier; touch.jx=p.x; touch.jy=p.y; touch.ox=p.x; touch.oy=p.y; }
     else if(showShop){ pickShopTouch(p); }
+    else if(showTele){ pickTeleTouch(p); }
+    else if(showQuest){ pickQuestTouch(p); }
     else if(dist(p,btnAtk)<btnAtk.r+14){ showClassMenu? pickClassTouch(p) : doAttack(); }
     else if(dist(p,btnJump)<btnJump.r+14){ if(!showClassMenu) doJump(); }
     else if(dist(p,btnSkill)<btnSkill.r+14){ if(!showClassMenu) doSkill(1); else showClassMenu=false; }
@@ -348,7 +436,7 @@ function dist(p,b){ return Math.hypot(p.x-b.x, p.y-b.y); }
 function pickShopTouch(p){
   if(showScrolls){ const L=shopScrolls(); for(let i=0;i<L.length;i++){ const by=170+i*38; if(p.x>W/2-230&&p.x<W/2+230&&p.y>by-17&&p.y<by+17){ buyScroll(L[i]); return; } } if(p.y>H-70) showScrolls=false; return; }
   if(showThrows){ for(let i=0;i<THROW_SHOP.length;i++){ const by=190+i*52; if(p.x>W/2-230&&p.x<W/2+230&&p.y>by-20&&p.y<by+22){ buyThrow(i); return; } } if(p.y>H-70) showThrows=false; return; }
-  if(showWeapons){ const rows=WEAPONS.length+ARMORS.length+1; for(let i=0;i<rows;i++){ const by=146+i*36; if(p.x>W/2-250&&p.x<W/2+250&&p.y>by-15&&p.y<by+15){ buyWA(i); return; } } if(p.y>H-60) showWeapons=false; return; }
+  if(showWeapons){ const rows=WEAPONS.length+ARMORS.length+2; for(let i=0;i<rows;i++){ const by=140+i*33; if(p.x>W/2-250&&p.x<W/2+250&&p.y>by-14&&p.y<by+14){ buyWA(i); return; } } if(p.y>H-50) showWeapons=false; return; }
   if(p.y>330&&p.y<360){ showScrolls=true; return; }
   if(p.y>365&&p.y<395){ showThrows=true; return; }
   if(p.y>400&&p.y<430){ showWeapons=true; return; }
@@ -362,17 +450,17 @@ function pickClassTouch(p){
 }
 
 function doJump(){
-  if(P.dead||showClassMenu||showShop) return;
+  if(P.dead||showClassMenu||showShop||showTele||showQuest) return;
   if(P.onGround){ P.vy=-13.2; P.onGround=false; P.jumps=1; }
   else if(P.jumps<2){ P.vy=-11; P.jumps++; spawnRing(P.x,P.y+P.h/2,'#8ecaff'); }
 }
 function doAttack(){
-  if(P.dead||showClassMenu||showShop||P.atkCd>0) return;
+  if(P.dead||showClassMenu||showShop||showTele||showQuest||P.atkCd>0) return;
   P.combo = (P.comboT>0)? P.combo%3+1 : 1;
   P.comboT=.55; P.atkCd = P.combo===3? .42 : .26;
   gainProf('power', BALANCE.PROF_PER_SWING); // 揮空都有熟練
   const wp=P.weapon?WBY[P.weapon]:null;
-  if(wp){ P.weapons[wp.id]--; if(P.weapons[wp.id]<=0){ delete P.weapons[wp.id]; P.weapon=null; floatText(P.x,P.y-46,wp.n+' 耐久耗盡,碎咗!','#ff6b6b',16); saveGame(); } } // 武器隨使用磨損,0就消失
+  if(wp && P.weapons[wp.id]>0){ P.weapons[wp.id]--; if(P.weapons[wp.id]<=0){ delete P.weapons[wp.id]; P.weapon=null; floatText(P.x,P.y-46,wp.n+' 耐久耗盡,碎咗!','#ff6b6b',16); saveGame(); } } // 武器隨使用磨損,0就消失(名劍耐久無限)
   const range = 52+P.combo*6+(wp?8:0), mult = [0,1,1.1,1.6][P.combo];
   const hx = P.x + P.face*range*0.6;
   let hit=false;
@@ -415,6 +503,7 @@ const WEAPONS=[
  {id:'zhanma',n:'斬馬刀',type:'blade',atk:15,req:25,price:1100,dur:130},
  {id:'wstaff',n:'木杖',type:'staff',atk:4,req:1,price:100,dur:60},
  {id:'mstaff',n:'賢者杖',type:'staff',atk:9,req:12,price:500,dur:90},
+ {id:'dawnsword',n:'晨曦神劍',type:'sword',atk:25,req:35,price:0,dur:-1,forged:1}, // 耐久-1=無限,只可以打造
 ];
 const ARMORS=[
  {id:'leather',n:'皮甲',def:2,req:5,price:200},
@@ -423,6 +512,7 @@ const ARMORS=[
 const WBY=Object.fromEntries(WEAPONS.map(x=>[x.id,x])), ABY=Object.fromEntries(ARMORS.map(x=>[x.id,x]));
 function buyWA(i){
   if(i<WEAPONS.length){ const w=WEAPONS[i];
+    if(w.forged){ floatText(P.x,P.y-60,'名劍要靠打造(最底嗰項)','#ffb86b'); return; }
     if(P.skills[w.type]<w.req){ floatText(P.x,P.y-60,'需要'+skillName(w.type)+'技 '+w.req,'#ffb86b'); return; }
     if(P.weapons[w.id]!==undefined){ P.weapon=w.id; floatText(P.x,P.y-60,'裝備咗 '+w.n,'#ffe066'); saveGame(); return; }
     if(P.gold<w.price){ floatText(P.x,P.y-60,'金幣唔夠','#ff6b6b'); return; }
@@ -435,31 +525,39 @@ function buyWA(i){
     if(P.gold<a.price){ floatText(P.x,P.y-60,'金幣唔夠','#ff6b6b'); return; }
     P.gold-=a.price; P.armors[a.id]=true; P.armor=a.id;
     floatText(P.x,P.y-60,'買咗並著上 '+a.n,'#ffe066'); saveGame(); return; }
-  // 鐵匠修理:耐久差額×2金
+  if(i===WEAPONS.length+ARMORS.length){ // 鐵匠修理:耐久差額×2金
   if(!P.weapon){ floatText(P.x,P.y-60,'冇裝備武器','#ffb86b'); return; }
-  const w=WBY[P.weapon], miss=w.dur-P.weapons[P.weapon];
+  const w=WBY[P.weapon], miss=w.dur<0?0:w.dur-P.weapons[P.weapon];
   if(miss<=0){ floatText(P.x,P.y-60,'武器完好','#8ecaff'); return; }
   const cost=miss*2;
   if(P.gold<cost){ floatText(P.x,P.y-60,'修理要 '+cost+' 金','#ff6b6b'); return; }
-  P.gold-=cost; P.weapons[P.weapon]=w.dur; floatText(P.x,P.y-60,'修好咗 '+w.n+'(-'+cost+'金)','#7be3a8'); saveGame();
+  P.gold-=cost; P.weapons[P.weapon]=w.dur; floatText(P.x,P.y-60,'修好咗 '+w.n+'(-'+cost+'金)','#7be3a8'); saveGame(); return; }
+  // 打造名劍:特殊物品+一把好劍+造劍師工錢(攻略)
+  if(P.weapons.dawnsword!==undefined){ floatText(P.x,P.y-60,'已經打造咗晨曦神劍','#8ecaff'); return; }
+  if(P.weapons.gsword===undefined){ floatText(P.x,P.y-60,'需要一把青鋒劍做底劍','#ffb86b'); return; }
+  if(P.starIron<2){ floatText(P.x,P.y-60,'需要星隕鐵×2(打怪掉嘅神秘寶物開出) 依家有'+P.starIron,'#ffb86b'); return; }
+  if(P.gold<2000){ floatText(P.x,P.y-60,'造劍師工錢要 2000 金','#ff6b6b'); return; }
+  delete P.weapons.gsword; if(P.weapon==='gsword') P.weapon=null;
+  P.starIron-=2; P.gold-=2000; P.weapons.dawnsword=-1;
+  floatText(P.x,P.y-60,'打造出「晨曦神劍」!攻+25 耐久無限(需劍技35裝備)','#ffe066',18); spawnRing(P.x,P.y,'#ffe066'); saveGame();
 }
 function drawWeapons(){
   ctx.fillStyle='rgba(8,10,22,.92)'; ctx.fillRect(0,0,W,H);
   ctx.textAlign='center'; ctx.fillStyle='#ffd166'; ctx.font='bold 20px system-ui'; ctx.fillText('武器·防具店(持有後再按即裝備)',W/2,88);
   ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui';
-  const eq=P.weapon? WBY[P.weapon].n+' '+P.weapons[P.weapon]+'/'+WBY[P.weapon].dur : '空手';
+  const eq=P.weapon? WBY[P.weapon].n+' '+(P.weapons[P.weapon]<0?'∞':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur) : '空手';
   ctx.fillText('金幣:'+P.gold+'  裝備中:'+eq+(P.armor?' · '+ABY[P.armor].n:'')+'  ·  劍'+P.skills.sword+' 刀'+P.skills.blade+' 杖'+P.skills.staff+' 防'+P.skills.guard+'  · 0/Esc 返回',W/2,114);
   ctx.textAlign='left';
-  WEAPONS.forEach((w,i)=>{ const y=146+i*36;
+  WEAPONS.forEach((w,i)=>{ const y=140+i*33;
     const owned=P.weapons[w.id]!==undefined, eqd=P.weapon===w.id, ok=P.skills[w.type]>=w.req;
     ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-15,500,30);
     ctx.strokeStyle=eqd?'#ffe066':(ok?'#7be3a8':'#667'); ctx.strokeRect(W/2-250.5,y-15.5,500,30);
     ctx.fillStyle=ok?'#7be3a8':'#99a'; ctx.font='bold 13px system-ui';
-    ctx.fillText((i+1)+'. '+w.n+(eqd?' [裝備中]':(owned?' [持有 '+P.weapons[w.id]+'/'+w.dur+']':'')),W/2-235,y+4);
+    ctx.fillText((i+1)+'. '+w.n+(eqd?' [裝備中]':(owned?' [持有 '+(P.weapons[w.id]<0?'∞':P.weapons[w.id]+'/'+w.dur)+']':'')),W/2-235,y+4);
     ctx.fillStyle='#cfd3e6'; ctx.font='11px system-ui';
-    ctx.fillText('攻+'+w.atk+' 耐久'+w.dur+' 需'+skillName(w.type)+'技'+w.req,W/2-70,y+4);
-    ctx.fillStyle='#ffd166'; ctx.fillText(owned?'按鍵裝備':w.price+' 金',W/2+160,y+4); });
-  ARMORS.forEach((a,j)=>{ const i=WEAPONS.length+j, y=146+i*36;
+    ctx.fillText('攻+'+w.atk+' 耐久'+(w.dur<0?'無限':w.dur)+' 需'+skillName(w.type)+'技'+w.req,W/2-70,y+4);
+    ctx.fillStyle='#ffd166'; ctx.fillText(w.forged?'要打造':(owned?'按鍵裝備':w.price+' 金'),W/2+160,y+4); });
+  ARMORS.forEach((a,j)=>{ const i=WEAPONS.length+j, y=140+i*33;
     const owned=P.armors[a.id], eqd=P.armor===a.id, ok=P.skills.guard>=a.req;
     ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-15,500,30);
     ctx.strokeStyle=eqd?'#ffe066':(ok?'#7be3a8':'#667'); ctx.strokeRect(W/2-250.5,y-15.5,500,30);
@@ -468,14 +566,20 @@ function drawWeapons(){
     ctx.fillStyle='#cfd3e6'; ctx.font='11px system-ui';
     ctx.fillText('防+'+a.def+' 需防禦技'+a.req,W/2-70,y+4);
     ctx.fillStyle='#ffd166'; ctx.fillText(owned?'按鍵著上':a.price+' 金',W/2+160,y+4); });
-  const ri2=WEAPONS.length+ARMORS.length, ry=146+ri2*36;
-  const miss=P.weapon? WBY[P.weapon].dur-P.weapons[P.weapon] : 0;
-  ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,ry-15,500,30);
-  ctx.strokeStyle='#8ecaff'; ctx.strokeRect(W/2-250.5,ry-15.5,500,30);
+  const ri2=WEAPONS.length+ARMORS.length, ry=140+ri2*33;
+  const miss=P.weapon&&WBY[P.weapon].dur>0? WBY[P.weapon].dur-P.weapons[P.weapon] : 0;
+  ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,ry-14,500,28);
+  ctx.strokeStyle='#8ecaff'; ctx.strokeRect(W/2-250.5,ry-14.5,500,28);
   ctx.fillStyle='#8ecaff'; ctx.font='bold 13px system-ui';
   ctx.fillText((ri2+1)+'. 鐵匠修理('+(P.weapon?WBY[P.weapon].n:'未裝武器')+')',W/2-235,ry+4);
   ctx.fillStyle='#ffd166'; ctx.font='11px system-ui'; ctx.fillText(miss>0? (miss*2)+' 金':'完好',W/2+160,ry+4);
-  ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText('(點此返回)',W/2,H-24); ctx.textAlign='left';
+  const fy=140+(ri2+1)*33;
+  ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,fy-14,500,28);
+  ctx.strokeStyle='#e5c6ff'; ctx.strokeRect(W/2-250.5,fy-14.5,500,28);
+  ctx.fillStyle='#e5c6ff'; ctx.font='bold 13px system-ui';
+  ctx.fillText((ri2+2)+'. 打造名劍:青鋒劍+星隕鐵×2+2000金 → 晨曦神劍',W/2-235,fy+4);
+  ctx.fillStyle='#ffd166'; ctx.font='11px system-ui'; ctx.fillText(P.weapons.dawnsword!==undefined?'已打造':'星隕鐵 '+P.starIron+'/2',W/2+130,fy+4);
+  ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText('(點此返回)',W/2,H-16); ctx.textAlign='left';
 }
 const SP=[
  {id:'tackle',n:'衝撞',cls:['commoner'],kit:1,req:0,mp:10,cd:.8,sk:'mana'},
@@ -539,7 +643,7 @@ function doDynamic(sp){
   saveGame();
 }
 const shopScrolls=()=>SP.filter(x=>!x.kit&&classOK(x)&&!P.scrolls[x.id]);
-let spellOff=0, showScrolls=false, showThrows=false, showWeapons=false;
+let spellOff=0, showScrolls=false, showThrows=false, showWeapons=false, showTele=false, showQuest=false;
 const THROW_SHOP=[['dart','飛鏢',10,'投擲技0 · 快而平,射程隨投擲技'],['knife','小刀',15,'投擲技10 · 傷害較高'],['boom','回力鏢',40,'投擲技20 · 飛返嚟打兩次'],['tfruit','馴獸果',50,'馴獸技5 · 馴服虛弱(HP<60%)魔物做寵物']];
 function buyThrow(i){
   const it=THROW_SHOP[i]; if(!it) return;
@@ -574,7 +678,7 @@ function summonAlly(o,demand){
 function frontTarget(range){let b=null,d=1e9;for(const e of enemies){const dx=(e.x-P.x)*P.face;if(dx>-20&&dx<range&&Math.abs(e.y-P.y)<120&&dx<d){d=dx;b=e;}}return b;}
 function doSkill(slot){
   slot=slot||1;
-  if(P.dead||showClassMenu||showShop||showStatus||P.skillCd>0) return;
+  if(P.dead||showClassMenu||showShop||showStatus||showTele||showQuest||P.skillCd>0) return;
   const L=mySpells(); const sp=L[spellOff+slot-1]; if(!sp) return;
   const sk=P.skills[sp.sk]||0;
   if(sk<sp.req){ floatText(P.x,P.y-30,sp.n+'需要'+skillName(sp.sk)+'技'+sp.req,'#ffb86b'); return; }
@@ -717,6 +821,14 @@ function update(dt){
     if(d<110){ o.x+=(P.x-o.x)*0.22; o.y+=(P.y-o.y)*0.22; }
     if(d<20){ gainXP(o.xp); orbs.splice(orbs.indexOf(o),1); }
   }
+  for(const tr of [...treasures]){
+    tr.vy+=0.3; tr.y+=tr.vy;
+    if(tr.y>GROUND_Y-8){ tr.y=GROUND_Y-8; tr.vy*=-0.4; }
+    const d2=Math.hypot(P.x-tr.x,P.y-tr.y);
+    if(d2<110){ tr.x+=(P.x-tr.x)*0.22; tr.y+=(P.y-tr.y)*0.22; }
+    if(d2<22){ identifyTreasure(); treasures.splice(treasures.indexOf(tr),1); }
+  }
+  for(const z of ZONES) if(!P.visited[z.name] && Math.abs(P.x-z.x)<160){ P.visited[z.name]=true; floatText(P.x,P.y-70,'傳送點開咗:'+z.name+'(按G傳送)','#8ecaff',15); }
   for(const f of [...floats]){ f.t-=dt; f.y-=0.6; if(f.t<=0) floats.splice(floats.indexOf(f),1); }
   for(const r of [...rings]){ r.t-=dt; r.r+=3.2; if(r.t<=0) rings.splice(rings.indexOf(r),1); }
   shake*=0.85;
@@ -744,7 +856,7 @@ function drawStatus(){
   ctx.textAlign='left';
   if(statusTab==='basic'){
     ctx.font='14px system-ui';
-    const rows=[['職業',CLASSES[P.cls].name],['等級','Lv'+P.level+'  經驗 '+P.xp+'/'+xpNext()],['HP',Math.ceil(P.hp)+' / '+maxHP()],['MP',Math.floor(P.mp)+' / '+maxMP()],['攻擊',ATK()],['防禦',DEF()],['金幣',P.gold],['擊殺(殺氣)',P.kills],['藥水','HP×'+P.pots.hp+'  MP×'+P.pots.mp],['武器',P.weapon?WBY[P.weapon].n+'(攻+'+WBY[P.weapon].atk+' 耐久'+P.weapons[P.weapon]+'/'+WBY[P.weapon].dur+')':'空手(格鬥)'],['防具',P.armor?ABY[P.armor].n+'(防+'+ABY[P.armor].def+')':'冇'],['轉職次數',P.changes]];
+    const rows=[['職業',CLASSES[P.cls].name],['等級','Lv'+P.level+'  經驗 '+P.xp+'/'+xpNext()],['HP',Math.ceil(P.hp)+' / '+maxHP()],['MP',Math.floor(P.mp)+' / '+maxMP()],['攻擊',ATK()],['防禦',DEF()],['金幣',P.gold],['擊殺(殺氣)',P.kills],['藥水','HP×'+P.pots.hp+'  MP×'+P.pots.mp],['武器',P.weapon?WBY[P.weapon].n+'(攻+'+WBY[P.weapon].atk+' 耐久'+(P.weapons[P.weapon]<0?'無限':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur)+')':'空手(格鬥)'],['防具',P.armor?ABY[P.armor].n+'(防+'+ABY[P.armor].def+')':'冇'],['勛章',P.medals+' / 4'+(P.medals>=4?' 全完成':'')],['星隕鐵',P.starIron+'(打造材料)'],['轉職次數',P.changes]];
     rows.forEach((r,i)=>{ ctx.fillStyle='#9ab'; ctx.fillText(r[0],W/2-210,128+i*24); ctx.fillStyle='#dde'; ctx.fillText(String(r[1]),W/2-90,128+i*24); });
   }else{
     const names={life:'生命',mana:'魔法',power:'力量',guard:'防禦',summon:'召喚',tame:'馴獸',throw:'投擲',msword:'魔劍',fist:'格鬥',sword:'劍',blade:'刀',staff:'杖'};
@@ -787,6 +899,12 @@ function draw(){
   house(120, GROUND_Y, '#7c5a3a', '旅館');
   house(260, GROUND_Y, '#5a6b8c', '雜貨店');
   house(430, GROUND_Y, '#6b4d7c', '轉職所');
+  house(530, GROUND_Y, '#8c7c3a', '皇宮');
+  npc(BALANCE.KING_X, GROUND_Y, '#ffe066'); // 國王
+  if(Math.abs(P.x-BALANCE.KING_X)<90 && !showQuest){
+    ctx.fillStyle='#ffe066'; ctx.font='bold 13px system-ui'; ctx.textAlign='center';
+    ctx.fillText('按 E 見國王(任務)', BALANCE.KING_X, GROUND_Y-108); ctx.textAlign='left';
+  }
   // 店主 NPC
   npc(BALANCE.SHOP_X+46, GROUND_Y, '#ffd166');
   if(Math.abs(P.x-BALANCE.SHOP_X)<90 && !showShop){
@@ -801,6 +919,7 @@ function draw(){
     ctx.fillText(z.name, z.x, 148);
   }
   ctx.textAlign='left';
+  for(const tr of treasures){ ctx.fillStyle='#b78bff'; ctx.fillRect(tr.x-8,tr.y-8,16,16); ctx.strokeStyle='#e5c6ff'; ctx.strokeRect(tr.x-8.5,tr.y-8.5,16,16); ctx.fillStyle='#fff'; ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.fillText('?',tr.x,tr.y+4); ctx.textAlign='left'; }
   for(const o of orbs){ ctx.fillStyle='#8ecaff'; ctx.beginPath(); ctx.arc(o.x,o.y,5,0,7); ctx.fill(); ctx.fillStyle='rgba(142,202,255,.3)'; ctx.beginPath(); ctx.arc(o.x,o.y,9,0,7); ctx.fill(); }
   for(const a of allies){ blob(a.x,a.y,a.w,a.h,a.color,a.face); ctx.fillStyle='rgba(255,255,255,.6)'; ctx.font='9px system-ui'; ctx.fillText(Math.ceil(a.t)+'s',a.x-8,a.y-8); }
   for(const e of enemies){
@@ -825,6 +944,8 @@ function draw(){
   drawHUD();
   if(showShop) drawShop();
   else if(showClassMenu) drawClassMenu();
+  else if(showTele) drawTele();
+  else if(showQuest) drawQuest();
   else if(classNotice){ ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(W/2-230,64,460,34); ctx.fillStyle='#ffe066'; ctx.font='bold 15px system-ui'; ctx.textAlign='center'; ctx.fillText('可以轉職了!按 C 或點右上「轉職」',W/2,86); ctx.textAlign='left'; }
   if(P.dead){ ctx.fillStyle='rgba(10,10,20,.6)'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#ff6b6b'; ctx.font='bold 30px system-ui'; ctx.textAlign='center'; ctx.fillText('你倒下了…',W/2,H/2-10); ctx.fillStyle='#fff'; ctx.font='15px system-ui'; ctx.fillText(Math.ceil(P.deadT)+' 秒後在晨曦鎮重生(短暫無敵)',W/2,H/2+22); ctx.textAlign='left'; }
 }
@@ -903,12 +1024,15 @@ function drawHUD(){
   ctx.fillText(CLASSES[P.cls].name+' Lv'+P.level, 212, 26);
   ctx.font='11px system-ui'; ctx.fillStyle='#cfd3e6';
   ctx.fillText('HP '+Math.ceil(P.hp)+'/'+maxHP()+'  MP '+Math.floor(P.mp)+'/'+maxMP(), 212, 42);
-  ctx.fillText('金幣 '+P.gold+'  擊殺 '+P.kills+(inTown()?'  ·安全區':''), 212, 57);
+  ctx.fillText('金幣 '+P.gold+'  擊殺 '+P.kills+'  勛章 '+P.medals+(inTown()?'  ·安全區':''), 212, 57);
   ctx.fillStyle='#8a93b8';
   ctx.fillText('技能 生命'+P.skills.life+' 魔力'+P.skills.mana+' 力量'+P.skills.power+' 防禦'+P.skills.guard+(P.changes?('  轉職×'+P.changes):''), 14, 76);
-  ctx.fillText('藥水 HP×'+P.pots.hp+'(Q)  MP×'+P.pots.mp+'(R)  武器:'+(P.weapon? WBY[P.weapon].n+' '+P.weapons[P.weapon]+'/'+WBY[P.weapon].dur : '空手')+'  ·自動存檔', 14, 92);
+  ctx.fillText('藥水 HP×'+P.pots.hp+'(Q)  MP×'+P.pots.mp+'(R)  武器:'+(P.weapon? WBY[P.weapon].n+' '+(P.weapons[P.weapon]<0?'∞':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur) : '空手')+'  ·自動存檔', 14, 92);
   ctx.fillStyle='#6ea8ff';
   { const L=mySpells(); const g=[0,1,2].map(i=>L[spellOff+i]?(['X','C','V'][i]+'·'+L[spellOff+i].n):''); ctx.fillText('技 '+g.join('  ')+'  [B換頁 '+(Math.floor(spellOff/3)+1)+'/'+Math.max(1,Math.ceil(L.length/3))+']',14,108); }
+  if(P.quest){ const q=QUESTS[P.quest.i]; ctx.fillStyle='#ffd166'; ctx.fillText('任務 '+q.n+': '+q.desc+' ('+Math.min(P.quest.prog,q.need)+'/'+q.need+')',14,140); }
+  else if(P.medals<4){ ctx.fillStyle='#8a93b8'; ctx.fillText('皇宮有國王任務(按E見國王) · G傳送',14,140); }
+  else { ctx.fillStyle='#7be3a8'; ctx.fillText('國王任務全完成!勛章×4',14,140); }
   { const bits=[]; if(P.throws.dart)bits.push('飛鏢×'+P.throws.dart); if(P.throws.knife)bits.push('小刀×'+P.throws.knife); if(P.throws.boom)bits.push('回力鏢×'+P.throws.boom); if(P.tfruit)bits.push('馴獸果×'+P.tfruit); const np=allies.filter(a=>a.kind==='pet').length; if(np)bits.push('寵物×'+np); if(bits.length){ ctx.fillStyle='#8a93b8'; ctx.fillText(bits.join('  '),14,124); } }
   if(P.level>=BALANCE.CLASS_CHANGE_LEVEL && !showClassMenu){
     ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(W-152,14,138,30);
