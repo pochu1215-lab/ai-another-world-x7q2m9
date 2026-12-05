@@ -55,9 +55,9 @@ const BALANCE = {
   SKILL_MP_COST: 15,
   MONSTERS_ON_MAP: 9,
   MON_XP: m => m.tier===0? 2 : Math.round(10 * Math.pow(m.tier, 1.2)),
-  TOWN_END: 650,                      // 主城安全區右界
+  TOWN_END: 900,                      // 主城安全區右界
   RESPAWN_X: 300, RESPAWN_INVULN: 3,
-  SHOP_X: 300, KING_X: 600,
+  SHOP_X: 300, KING_X: 600, MAGIC_X: 760,
   POTION_HP_PRICE: 20, POTION_MP_PRICE: 15, POTION_HEAL_FRAC: 0.5,
   TOUCH_DMG_CD: 1.2,                  // 怪物碰撞傷害冷卻(秒/隻)
 };
@@ -227,11 +227,13 @@ function usePotion(kind){
 /* ---------------- Enemies ---------------- */
 /* touch=碰撞傷害, atk=主動攻擊力(兩個獨立的數) */
 const ETYPES = [
-  {key:'sprout',name:'草靈',      tier:0, hp:12, touch:1, atk:0,  spd:0.5, w:26,h:30, color:'#a3e635', fly:false, chase:false, regen:0, def:0,  zone:[700,4500],  gold:0},
+  {key:'sprout',name:'草靈',      tier:0, hp:12, touch:1, atk:0,  spd:0.5, w:26,h:30, color:'#a3e635', fly:false, chase:false, regen:0, def:0,  zone:[950,4500],  gold:0},
   {key:'blob',  name:'露珠史萊姆', tier:1, hp:22, touch:3, atk:6,  spd:1.1, w:30,h:24, color:'#67e8f9', fly:false, chase:true,  regen:0, def:0,  zone:[4500,7500], gold:1},
   {key:'bat',   name:'夜翼蝠',    tier:2, hp:16, touch:4, atk:8,  spd:2.2, w:26,h:18, color:'#c084fc', fly:true,  chase:true,  regen:0, def:0,  zone:[7500,10000], gold:1},
   {key:'skel',  name:'鏽劍衛兵',  tier:3, hp:42, touch:5, atk:12, spd:1.4, w:26,h:42, color:'#e2e8f0', fly:false, chase:true,  regen:0, def:1,  zone:[10000,11500], gold:2},
 ];
+const drops=[];
+let magicMode=false;
 const enemies=[], projectiles=[], allies=[], floats=[], rings=[], orbs=[], treasures=[];
 function spawnEnemy(){
   const eff=P.level+P.changes*BALANCE.CLASS_CHANGE_LEVEL;
@@ -257,7 +259,11 @@ function hurtEnemy(e, dmg, kx){
     orbs.push({x:e.x+ri(-10,10), y:e.y-6, vy:-3-Math.random()*2, xp:share});
   }
   if(e.hp<=0){
-    P.kills++; P.gold += ri(3,8)*(e.t.gold||0);
+    P.kills++;
+    { let g = e.t.gold? ri(3,8)*e.t.gold : (Math.random()<0.6? ri(1,3):0);
+      if(g>0) drops.push({kind:'gold',amt:g,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45});
+      if(e.t.tier>=1 && Math.random()<0.08) drops.push({kind:'hp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45});
+      if(e.t.tier>=2 && Math.random()<0.06) drops.push({kind:'mp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45}); }
     questProgress(e.t.key);
     if(e.t.tier>=2 && Math.random()<0.15) treasures.push({x:e.x,y:e.y-12,vy:-4}); // 紫色問號寶物
     if(e.xpPool>0) orbs.push({x:e.x, y:e.y-10, vy:-4, xp:e.xpPool});
@@ -277,7 +283,7 @@ addEventListener('keydown', e=>{
   keys[e.code]=true;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
   if(showShop){
-    if(showScrolls){ const L=shopScrolls(); const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code); if(i>=0&&L[i]) buyScroll(L[i]); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showScrolls=false; return; }
+    if(showScrolls){ const L=shopScrolls(); const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code); if(i>=0&&L[i]) buyScroll(L[i]); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE'){ showScrolls=false; if(magicMode){ showShop=false; magicMode=false; } } return; }
     if(showThrows){ const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code); if(i>=0) buyThrow(i); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showThrows=false; return; }
     if(showWeapons){ const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Minus','Equal'].indexOf(e.code); if(i>=0) buyWA(i); if(e.code==='Escape'||e.code==='KeyE') showWeapons=false; return; }
     if(e.code==='Digit1') buyPotion('hp');
@@ -309,7 +315,7 @@ addEventListener('keydown', e=>{
   if(e.code==='KeyB'){ spellOff+=3; if(spellOff>=mySpells().length) spellOff=0; }
   if(e.code==='KeyQ') usePotion('hp');
   if(e.code==='KeyR') usePotion('mp');
-  if(e.code==='KeyE'){ if(Math.abs(P.x-BALANCE.KING_X)<90) showQuest=true; else if(Math.abs(P.x-BALANCE.SHOP_X)<90) showShop=true; else usePotion('hp'); }
+  if(e.code==='KeyE'){ if(Math.abs(P.x-BALANCE.KING_X)<90) showQuest=true; else if(Math.abs(P.x-BALANCE.MAGIC_X)<90){ showShop=true; showScrolls=true; magicMode=true; } else if(Math.abs(P.x-BALANCE.SHOP_X)<90){ showShop=true; magicMode=false; } else usePotion('hp'); }
   if(e.code==='KeyT' && P.level>=BALANCE.CLASS_CHANGE_LEVEL){ showClassMenu=true; classNotice=false; }
   if(e.code==='KeyG'){ showTele=true; }
   if(e.code==='KeyZ'||e.code==='KeyW'||e.code==='ArrowUp') doJump();
@@ -317,6 +323,7 @@ addEventListener('keydown', e=>{
 addEventListener('keyup', e=>keys[e.code]=false);
 
 function buyScroll(x){
+  if(P.scrolls[x.id]){ floatText(P.x,P.y-60,'已經學咗','#9aa'); return; }
   if(P.gold<x.price){ floatText(P.x,P.y-60,'金幣唔夠','#ff6b6b'); return; }
   P.gold-=x.price; P.scrolls[x.id]=true; floatText(P.x,P.y-60,'學會 '+x.n+'(需'+skillName(x.sk)+'技'+x.req+')','#ffe066'); saveGame();
 }
@@ -426,7 +433,8 @@ cv.addEventListener('touchstart', e=>{ e.preventDefault();
     else if(dist(p,btnPotHp)<btnPotHp.r+10){ usePotion('hp'); }
     else if(dist(p,btnPotMp)<btnPotMp.r+10){ usePotion('mp'); }
     else if(showClassMenu) pickClassTouch(p);
-    else if(Math.abs(p.x+camX-BALANCE.SHOP_X)<80 && p.y>H*0.5 && p.y<H*0.95){ showShop=true; }
+    else if(Math.abs(p.x+camX-BALANCE.MAGIC_X)<90 && p.y>H*0.3 && p.y<H*0.95){ showShop=true; showScrolls=true; magicMode=true; }
+    else if(Math.abs(p.x+camX-BALANCE.SHOP_X)<80 && p.y>H*0.5 && p.y<H*0.95){ showShop=true; magicMode=false; }
     else if(P.level>=BALANCE.CLASS_CHANGE_LEVEL && p.y<120 && p.x>W-160){ showClassMenu=true; classNotice=false; }
   }},{passive:false});
 cv.addEventListener('touchmove', e=>{ e.preventDefault();
@@ -434,7 +442,7 @@ cv.addEventListener('touchmove', e=>{ e.preventDefault();
 cv.addEventListener('touchend', e=>{ for(const t of e.changedTouches) if(t.identifier===touch.joy) touch.joy=null; });
 function dist(p,b){ return Math.hypot(p.x-b.x, p.y-b.y); }
 function pickShopTouch(p){
-  if(showScrolls){ const L=shopScrolls(); for(let i=0;i<L.length;i++){ const by=170+i*38; if(p.x>W/2-230&&p.x<W/2+230&&p.y>by-17&&p.y<by+17){ buyScroll(L[i]); return; } } if(p.y>H-70) showScrolls=false; return; }
+  if(showScrolls){ const L=shopScrolls(); for(let i=0;i<L.length;i++){ const by=150+i*36; if(p.x>W/2-250&&p.x<W/2+250&&p.y>by-16&&p.y<by+16){ buyScroll(L[i]); return; } } if(p.y>H-70){ showScrolls=false; if(magicMode){ showShop=false; magicMode=false; } } return; }
   if(showThrows){ for(let i=0;i<THROW_SHOP.length;i++){ const by=190+i*52; if(p.x>W/2-230&&p.x<W/2+230&&p.y>by-20&&p.y<by+22){ buyThrow(i); return; } } if(p.y>H-70) showThrows=false; return; }
   if(showWeapons){ const rows=WEAPONS.length+ARMORS.length+2; for(let i=0;i<rows;i++){ const by=140+i*33; if(p.x>W/2-250&&p.x<W/2+250&&p.y>by-14&&p.y<by+14){ buyWA(i); return; } } if(p.y>H-50) showWeapons=false; return; }
   if(p.y>330&&p.y<360){ showScrolls=true; return; }
@@ -642,7 +650,7 @@ function doDynamic(sp){
   else if(k==='boom'){ const T=1.6+th*.015; proj({dmg:ATK()*0.8+th*0.6,vx:f*8,r:8,color:'#fbbf24',t:T,t0:T,boomer:true,pierce:true,prof:'throw'}); }
   saveGame();
 }
-const shopScrolls=()=>SP.filter(x=>!x.kit&&classOK(x)&&!P.scrolls[x.id]);
+const shopScrolls=()=>SP.filter(x=>!x.kit&&x.id!=='fire1'&&classOK(x));
 let spellOff=0, showScrolls=false, showThrows=false, showWeapons=false, showTele=false, showQuest=false;
 const THROW_SHOP=[['dart','飛鏢',10,'投擲技0 · 快而平,射程隨投擲技'],['knife','小刀',15,'投擲技10 · 傷害較高'],['boom','回力鏢',40,'投擲技20 · 飛返嚟打兩次'],['tfruit','馴獸果',50,'馴獸技5 · 馴服虛弱(HP<60%)魔物做寵物']];
 function buyThrow(i){
@@ -828,6 +836,19 @@ function update(dt){
     if(d2<110){ tr.x+=(P.x-tr.x)*0.22; tr.y+=(P.y-tr.y)*0.22; }
     if(d2<22){ identifyTreasure(); treasures.splice(treasures.indexOf(tr),1); }
   }
+  for(const d of [...drops]){
+    d.life-=dt; d.vy+=0.3; d.y+=d.vy; d.x+=d.vx; d.vx*=0.94;
+    if(d.y>GROUND_Y-7){ d.y=GROUND_Y-7; d.vy*=-0.35; d.vx*=0.7; }
+    const dd=Math.hypot(P.x-d.x,(P.y-8)-d.y);
+    if(dd<70 && d.life<44){ d.x+=(P.x-d.x)*0.12; }
+    if(!P.dead && dd<28){
+      if(d.kind==='gold'){ P.gold+=d.amt; floatText(P.x,P.y-50,'+'+d.amt+' 金','#ffd166',15); }
+      else if(d.kind==='hp'){ P.pots.hp++; floatText(P.x,P.y-50,'+1 HP藥','#ff8a8a',15); }
+      else { P.pots.mp++; floatText(P.x,P.y-50,'+1 MP藥','#8ab4ff',15); }
+      drops.splice(drops.indexOf(d),1); continue;
+    }
+    if(d.life<=0) drops.splice(drops.indexOf(d),1);
+  }
   for(const z of ZONES) if(!P.visited[z.name] && Math.abs(P.x-z.x)<160){ P.visited[z.name]=true; floatText(P.x,P.y-70,'傳送點開咗:'+z.name+'(按G傳送)','#8ecaff',15); }
   for(const f of [...floats]){ f.t-=dt; f.y-=0.6; if(f.t<=0) floats.splice(floats.indexOf(f),1); }
   for(const r of [...rings]){ r.t-=dt; r.r+=3.2; if(r.t<=0) rings.splice(rings.indexOf(r),1); }
@@ -900,6 +921,14 @@ function draw(){
   house(260, GROUND_Y, '#5a6b8c', '雜貨店');
   house(430, GROUND_Y, '#6b4d7c', '轉職所');
   house(530, GROUND_Y, '#8c7c3a', '皇宮');
+  house(BALANCE.MAGIC_X-46, GROUND_Y, '#3b4a9c', '');
+  ctx.fillStyle='#b78bff'; ctx.fillRect(BALANCE.MAGIC_X-46,GROUND_Y-84,110,6);
+  ctx.fillStyle='#e5c6ff'; ctx.font='bold 16px system-ui'; ctx.textAlign='center'; ctx.fillText('✦ 魔法店 ✦',BALANCE.MAGIC_X+9,GROUND_Y-124); ctx.textAlign='left';
+  npc(BALANCE.MAGIC_X+9+50, GROUND_Y, '#b78bff');
+  if(Math.abs(P.x-BALANCE.MAGIC_X)<90 && !showShop){
+    ctx.fillStyle='#e5c6ff'; ctx.font='bold 13px system-ui'; ctx.textAlign='center';
+    ctx.fillText('按 E 入魔法店買魔法', BALANCE.MAGIC_X+9, GROUND_Y-146); ctx.textAlign='left';
+  }
   npc(BALANCE.KING_X, GROUND_Y, '#ffe066'); // 國王
   if(Math.abs(P.x-BALANCE.KING_X)<90 && !showQuest){
     ctx.fillStyle='#ffe066'; ctx.font='bold 13px system-ui'; ctx.textAlign='center';
@@ -920,6 +949,14 @@ function draw(){
   }
   ctx.textAlign='left';
   for(const tr of treasures){ ctx.fillStyle='#b78bff'; ctx.fillRect(tr.x-8,tr.y-8,16,16); ctx.strokeStyle='#e5c6ff'; ctx.strokeRect(tr.x-8.5,tr.y-8.5,16,16); ctx.fillStyle='#fff'; ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.fillText('?',tr.x,tr.y+4); ctx.textAlign='left'; }
+  for(const d of drops){
+    if(d.life<8 && Math.floor(d.life*6)%2) continue;
+    if(d.kind==='gold'){ ctx.fillStyle='rgba(255,209,102,.35)'; ctx.beginPath(); ctx.arc(d.x,d.y,12,0,7); ctx.fill();
+      ctx.fillStyle='#ffd166'; ctx.beginPath(); ctx.arc(d.x,d.y,7,0,7); ctx.fill(); ctx.strokeStyle='#b7791f'; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle='#fff7d1'; ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.fillText('$'+d.amt,d.x,d.y-15); ctx.textAlign='left'; }
+    else { const c=d.kind==='hp'?'#ff6b6b':'#6b9bff'; ctx.fillStyle=c; ctx.fillRect(d.x-5,d.y-4,10,11); ctx.fillStyle='#e8e8f0'; ctx.fillRect(d.x-2,d.y-9,4,6);
+      ctx.fillStyle='#fff'; ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.fillText(d.kind==='hp'?'HP藥':'MP藥',d.x,d.y-14); ctx.textAlign='left'; }
+  }
   for(const o of orbs){ ctx.fillStyle='#8ecaff'; ctx.beginPath(); ctx.arc(o.x,o.y,5,0,7); ctx.fill(); ctx.fillStyle='rgba(142,202,255,.3)'; ctx.beginPath(); ctx.arc(o.x,o.y,9,0,7); ctx.fill(); }
   for(const a of allies){ blob(a.x,a.y,a.w,a.h,a.color,a.face); ctx.fillStyle='rgba(255,255,255,.6)'; ctx.font='9px system-ui'; ctx.fillText(Math.ceil(a.t)+'s',a.x-8,a.y-8); }
   for(const e of enemies){
@@ -1051,18 +1088,20 @@ function drawHUD(){
     ctx.globalAlpha=1;
   }
 }
+const CLSN={commoner:'平民',warrior:'戰士',tamer:'馴獸師',mage:'法師',monk:'僧侶',summoner:'召喚師'};
 function drawScrolls(){
-  ctx.fillStyle='rgba(8,10,22,.92)'; ctx.fillRect(0,0,W,H);
-  ctx.textAlign='center'; ctx.fillStyle='#ffd166'; ctx.font='bold 20px system-ui'; ctx.fillText('魔法卷軸店(買後即學,技能夠高先用得)',W/2,100);
-  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText('金幣:'+P.gold+'  魔法技'+P.skills.mana+' 召喚技'+P.skills.summon+'  · 按數字購買 · 0/Esc 返回',W/2,128);
+  ctx.fillStyle='rgba(8,10,22,.94)'; ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center'; ctx.fillStyle='#e5c6ff'; ctx.font='bold 22px system-ui'; ctx.fillText('✦ 魔法店 — 買卷軸即學 ✦',W/2,86);
+  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText('職業:'+(CLSN[P.cls]||P.cls)+'  金幣:'+P.gold+'  魔法技'+P.skills.mana+' 召喚技'+P.skills.summon+'  · 按數字購買 · 0/Esc 離開',W/2,114);
   const L=shopScrolls(); ctx.textAlign='left';
-  L.forEach((x,i)=>{ const y=170+i*38; const ok=P.skills[x.sk]>=x.req;
-    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-230,y-17,460,34); ctx.strokeStyle=ok?'#7be3a8':'#667'; ctx.strokeRect(W/2-230.5,y-17.5,460,34);
-    ctx.fillStyle=ok?'#7be3a8':'#99a'; ctx.font='bold 14px system-ui'; ctx.fillText((i+1)+'. '+x.n,W/2-215,y+5);
-    ctx.fillStyle='#cfd3e6'; ctx.font='12px system-ui'; ctx.fillText('需要'+skillName(x.sk)+'技 '+x.req+'  MP'+x.mp,W/2-90,y+5);
-    ctx.fillStyle='#ffd166'; ctx.fillText(x.price+' 金幣',W/2+150,y+5); });
-  if(!L.length){ ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText('已買晒呢個職業可用嘅卷軸',W/2,200); }
-  ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText('(點此返回)',W/2,H-40); ctx.textAlign='left';
+  L.forEach((x,i)=>{ const y=150+i*36; const ok=P.skills[x.sk]>=x.req, own=!!P.scrolls[x.id];
+    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-16,500,32); ctx.strokeStyle=own?'#556':ok?'#7be3a8':'#b78bff'; ctx.strokeRect(W/2-250.5,y-16.5,500,32);
+    ctx.fillStyle=own?'#778':ok?'#7be3a8':'#d9c4ff'; ctx.font='bold 14px system-ui'; ctx.fillText((i+1)+'. '+x.n,W/2-236,y+5);
+    ctx.fillStyle='#cfd3e6'; ctx.font='12px system-ui'; ctx.fillText('需要'+skillName(x.sk)+'技 '+x.req+'  MP'+x.mp+(x.cls&&x.cls.length<4?'  ('+x.cls.map(c=>CLSN[c]||c).join('/')+'限定)':''),W/2-110,y+5);
+    ctx.textAlign='right'; ctx.fillStyle=own?'#778':'#ffd166'; ctx.fillText(own?'已學':x.price+' 金',W/2+236,y+5); ctx.textAlign='left'; });
+  const others=SP.filter(x=>!x.kit&&x.id!=='fire1'&&!classOK(x)).length;
+  ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui';
+  ctx.fillText('另有 '+others+' 種其他職業專屬魔法,轉職後先買到 · (點此離開)',W/2,H-34); ctx.textAlign='left';
 }
 function drawShop(){
   if(showScrolls){ drawScrolls(); return; }
