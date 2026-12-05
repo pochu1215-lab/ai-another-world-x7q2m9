@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>人工智能與異世界 AI & Another World — 階段一單機原型</title>
+<style>
+  html,body{margin:0;padding:0;background:#0b0e1a;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  canvas{background:#0b0e1a;display:block}
+  #hint{position:fixed;left:8px;bottom:6px;color:#8a93b8;font:12px/1.4 system-ui;opacity:.8;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="960" height="540"></canvas></div>
+<div id="hint">鍵盤:A/D或←→移動 · 空白/W跳 · J攻擊(連按出連招) · K技能 · 手機:左搖桿+右按鈕</div>
+<script>
+"use strict";
+/* ============================================================
+   人工智能與異世界 AI & Another World — Phase-1 prototype
+   一個角色、一張圖、手感優先。全部數值可調(見 BALANCE)。
+   成長/轉職公式來自 GDD v0.1 3.2/3.3:
+   - 升級成長 = floor(技能等級 / rand(2..5)),HP/MP 保底 +1
+   - 技能熟練:用得多升得快,需求 = 50 * lv^1.3
+   - 轉職:等級→1,能力/技能減半(捨去),傳承保留 10%(上限 50%)
+   ============================================================ */
+const BALANCE = {
+  XP_BASE: 100, XP_EXP: 1.5,          // EXP(L)=100*L^1.5
+  GROW_DIV_MIN: 2, GROW_DIV_MAX: 5,   // 成長除數隨機 2..5
+  HPMP_MIN_GROWTH: 1,                 // HP/MP 每級保底
+  PROF_BASE: 50, PROF_EXP: 1.3,       // 技能升級熟練需求
+  CLASS_CHANGE_LEVEL: 5,              // 原型暫用 5(正式 20)
+  LEGACY_KEEP: 0.10, LEGACY_CAP: 0.5, // 轉職傳承
+  DEATH_STAT_LOSS: 2,                 // 死亡能力 -2
+  SKILL_MP_COST: 15,
+  MONSTERS_ON_MAP: 8,                 // 每張圖怪物總數固定
+  MON_XP: m => Math.round(10 * Math.pow(m.tier, 1.2)),
+};
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const W = 960, H = 540;
+let scale = 1, dpr = 1;
+function resize(){
+  dpr = Math.min(window.devicePixelRatio||1, 2);
+  const s = Math.min(innerWidth/W, innerHeight/H);
+  scale = s;
+  cv.style.width = (W*s)+'px'; cv.style.height = (H*s)+'px';
+  cv.width = W*s*dpr; cv.height = H*s*dpr;
+}
+addEventListener('resize', resize); resize();
+
+const WORLD_W = 3400, GROUND_Y = 470;
+const platforms = [
+  {x:0,y:GROUND_Y,w:WORLD_W,h:70},
+  {x:420,y:380,w:180,h:18},{x:760,y:310,w:160,h:18},{x:1150,y:360,w:200,h:18},
+  {x:1560,y:290,w:170,h:18},{x:1980,y:370,w:190,h:18},{x:2400,y:300,w:180,h:18},
+  {x:2820,y:360,w:200,h:18},{x:900,y:220,w:140,h:16},{x:2200,y:210,w:150,h:16},
+];
+const ri = (a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+/* ---------------- Classes ---------------- */
+const CLASSES = {
+  commoner:{name:'平民',  color:'#cfd3e6', mult:{atk:1,hp:1,mp:1,skill:1,summon:1,heal:1,pet:1},   desc:'萬物起點'},
+  warrior: {name:'戰士',  color:'#ff7a59', mult:{atk:1.2,hp:1.1,mp:1,skill:1,summon:1,heal:1,pet:1}, desc:'攻×1.2 HP×1.1'},
+  mage:    {name:'魔法師',color:'#6ea8ff', mult:{atk:1,hp:1,mp:1.3,skill:1.2,summon:1,heal:1,pet:1}, desc:'MP×1.3 技傷×1.2'},
+  summoner:{name:'召喚師',color:'#b78bff', mult:{atk:1,hp:1,mp:1,skill:1,summon:2,heal:1,pet:1},     desc:'召喚成長×2'},
+  monk:    {name:'僧侶',  color:'#7be3a8', mult:{atk:1,hp:1,mp:1,skill:1,summon:1,heal:1.5,pet:1},   desc:'回復×1.5'},
+  tamer:   {name:'馴獸師',color:'#ffd166', mult:{atk:1,hp:1,mp:1,skill:1,summon:1,heal:1,pet:1.3},   desc:'寵物×1.3'},
+};
+const CLASS_KEYS = ['warrior','mage','summoner','monk','tamer'];
+
+/* ---------------- Player ---------------- */
+const P = {
+  x:120,y:GROUND_Y-46,w:26,h:44,vx:0,vy:0,face:1,onGround:false,
+  cls:'commoner', level:1, xp:0, gold:0, kills:0,
+  base:{hp:30,mp:15,atk:8,def:4},          // 由成長累積
+  legacy:{hp:0,mp:0,atk:0,def:0},          // 轉職傳承
+  skills:{life:1,mana:1,power:1,guard:1},  // 技能等級
+  prof:{life:0,mana:0,power:0,guard:0},    // 熟練
+  hp:30, mp:15,
+  combo:0, comboT:0, atkCd:0, skillCd:0, iframes:0, hurtT:0,
+  dead:false, deadT:0, jumps:0,
+  changes:0, // 轉職次數
+};
+const clsMult = ()=>CLASSES[P.cls].mult;
+const maxHP = ()=>Math.round((P.base.hp + P.legacy.hp) * clsMult().hp);
+const maxMP = ()=>Math.round((P.base.mp + P.legacy.mp) * clsMult().mp);
+const ATK   = ()=>Math.round((P.base.atk + P.legacy.atk) * clsMult().atk);
+const DEF   = ()=>Math.round(P.base.def + P.legacy.def);
+const xpNext = ()=>Math.ceil(BALANCE.XP_BASE * Math.pow(P.level, BALANCE.XP_EXP));
+const profNext = k =>Math.ceil(BALANCE.PROF_BASE * Math.pow(P.skills[k], BALANCE.PROF_EXP));
+
+function gainProf(k, n){
+  if(P.level >= 999) return;
+  P.prof[k]+=n;
+  while(P.prof[k] >= profNext(k)){ P.prof[k]-=profNext(k); P.skills[k]++; floatText(P.x,P.y-30, skillName(k)+'技 Lv'+P.skills[k], '#9fd0ff'); }
+}
+function skillName(k){return {life:'生命',mana:'魔力',power:'力量',guard:'防禦'}[k];}
+
+function levelUp(){
+  P.level++;
+  // 成長 = floor(技能等級 / rand(2..5)),HP/MP 保底 +1
+  const g = s => Math.floor(P.skills[s] / ri(BALANCE.GROW_DIV_MIN, BALANCE.GROW_DIV_MAX));
+  const hpG = Math.max(BALANCE.HPMP_MIN_GROWTH, g('life')*3);
+  const mpG = Math.max(BALANCE.HPMP_MIN_GROWTH, g('mana')*2);
+  P.base.hp += hpG; P.base.mp += mpG;
+  P.base.atk += g('power'); P.base.def += g('guard');
+  P.hp = clamp(P.hp + Math.round(maxHP()*0.3), 0, maxHP());
+  P.mp = clamp(P.mp + Math.round(maxMP()*0.3), 0, maxMP());
+  floatText(P.x, P.y-40, 'LEVEL UP! Lv'+P.level, '#ffe066', 22);
+  spawnRing(P.x, P.y, '#ffe066');
+  if(P.level >= BALANCE.CLASS_CHANGE_LEVEL && P.cls!=='__notice'){ classNotice = true; }
+}
+function gainXP(n){
+  P.xp += n;
+  while(P.xp >= xpNext()){ P.xp -= xpNext(); levelUp(); }
+}
+function classChange(to){
+  if(P.level < BALANCE.CLASS_CHANGE_LEVEL || to===P.cls) return;
+  // 傳承:永久保留 10%,上限原值 50%
+  for(const s of ['hp','mp','atk','def']){
+    const add = Math.floor(P.base[s]*BALANCE.LEGACY_KEEP);
+    P.legacy[s] = Math.min(P.legacy[s]+add, Math.floor(P.base[s]*BALANCE.LEGACY_CAP));
+  }
+  // 等級返 1,能力/技能減半捨去
+  P.level = 1; P.xp = 0;
+  for(const s of ['hp','mp','atk','def']) P.base[s] = Math.max(1, Math.floor(P.base[s]/2));
+  for(const k in P.skills) P.skills[k] = Math.max(1, Math.floor(P.skills[k]/2));
+  P.cls = to; P.changes++; classNotice=false;
+  P.hp = maxHP(); P.mp = maxMP();
+  floatText(P.x, P.y-50, '轉職成「'+CLASSES[to].name+'」!', CLASSES[to].color, 20);
+  spawnRing(P.x, P.y, CLASSES[to].color);
+}
+function die(){
+  P.dead = true; P.deadT = 3;
+  // 死亡懲罰:能力-2、經驗歸零、金錢一半
+  for(const s of ['hp','mp','atk','def']) P.base[s] = Math.max(1, P.base[s]-BALANCE.DEATH_STAT_LOSS);
+  P.xp = 0; P.gold = Math.floor(P.gold/2);
+  floatText(P.x, P.y-50, '死亡…能力-2 經驗歸零 金錢減半', '#ff6b6b', 15);
+}
+function respawn(){
+  P.dead=false; P.x=120; P.y=GROUND_Y-46; P.vx=P.vy=0;
+  P.hp=maxHP(); P.mp=maxMP(); P.iframes=2;
+}
+
+/* ---------------- Enemies ---------------- */
+const enemies=[], projectiles=[], allies=[], floats=[], rings=[], orbs=[];
+const ETYPES = [
+  {key:'blob',  name:'露珠史萊姆', tier:1, hp:22, atk:6,  spd:1.1, w:30,h:24, color:'#67e8f9', fly:false},
+  {key:'bat',   name:'夜翼蝠',    tier:2, hp:16, atk:8,  spd:2.2, w:26,h:18, color:'#c084fc', fly:true},
+  {key:'skel',  name:'鏽劍衛兵',  tier:3, hp:42, atk:12, spd:1.4, w:26,h:42, color:'#e2e8f0', fly:false},
+];
+function spawnEnemy(){
+  const t = ETYPES[Math.random()<0.45?0:(Math.random()<0.6?1:2)];
+  const side = Math.random()<0.5? -1:1;
+  const x = clamp(P.x + side*(600+Math.random()*500), 40, WORLD_W-40);
+  enemies.push({t, x, y: t.fly? GROUND_Y-140-Math.random()*80 : GROUND_Y-t.h,
+    w:t.w,h:t.h, vx:0,vy:0, hp:t.hp, maxhp:t.hp, face:-side,
+    atkT:0, hurtT:0, phase:Math.random()*6.28, tele:0});
+}
+function hurtEnemy(e, dmg, kx){
+  dmg = Math.max(1, Math.round(dmg));
+  e.hp -= dmg; e.hurtT = .18; e.vx += kx; e.vy = Math.min(e.vy, -3);
+  floatText(e.x, e.y-14, dmg, '#ffd166');
+  shake = Math.min(shake+3, 8); hitstop = 3;
+  gainProf('power', 1);
+  if(e.hp<=0){
+    P.kills++; P.gold += ri(3,8)*e.t.tier;
+    const xp = BALANCE.MON_XP(e.t);
+    for(let i=0;i<Math.min(6, 2+e.t.tier);i++) orbs.push({x:e.x+ri(-14,14), y:e.y+ri(-10,4), vy:-3-Math.random()*2, xp:Math.ceil(xp/Math.min(6,2+e.t.tier))});
+    spawnRing(e.x, e.y, e.t.color);
+    enemies.splice(enemies.indexOf(e),1);
+  }
+}
+
+/* ---------------- FX ---------------- */
+function floatText(x,y,txt,color,size){ floats.push({x,y,txt,color:color||'#fff',size:size||14,t:1.2}); }
+function spawnRing(x,y,color){ rings.push({x,y,r:6,color,t:.5}); }
+let shake=0, hitstop=0, classNotice=false, showClassMenu=false;
+
+/* ---------------- Input ---------------- */
+const keys={};
+addEventListener('keydown', e=>{
+  keys[e.code]=true;
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
+  if(showClassMenu){
+    const i = ['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(e.code);
+    if(i>=0){ classChange(CLASS_KEYS[i]); showClassMenu=false; }
+    if(e.code==='Escape') showClassMenu=false;
+    return;
+  }
+  if(e.code==='KeyJ'||e.code==='KeyZ') doAttack();
+  if(e.code==='KeyK'||e.code==='KeyX') doSkill();
+  if(e.code==='KeyC' && P.level>=BALANCE.CLASS_CHANGE_LEVEL){ showClassMenu=true; classNotice=false; }
+  if((e.code==='Space'||e.code==='KeyW'||e.code==='ArrowUp')) doJump();
+});
+addEventListener('keyup', e=>keys[e.code]=false);
+
+/* touch */
+const touch = {joy:null, jx:0, jy:0};
+const btnAtk={x:W-96,y:H-96,r:34,label:'攻'}, btnJump={x:W-170,y:H-70,r:30,label:'跳'}, btnSkill={x:W-90,y:H-180,r:28,label:'技'};
+function tpos(t){ const r=cv.getBoundingClientRect(); return {x:(t.clientX-r.left)/(r.width/W), y:(t.clientY-r.top)/(r.height/H)}; }
+cv.addEventListener('touchstart', e=>{ e.preventDefault();
+  for(const t of e.changedTouches){ const p=tpos(t);
+    if(p.x<W*0.45 && p.y>H*0.45 && !touch.joy){ touch.joy=t.identifier; touch.jx=p.x; touch.jy=p.y; touch.ox=p.x; touch.oy=p.y; }
+    else if(dist(p,btnAtk)<btnAtk.r+14){ showClassMenu? pickClassTouch(p) : doAttack(); }
+    else if(dist(p,btnJump)<btnJump.r+14){ if(!showClassMenu) doJump(); }
+    else if(dist(p,btnSkill)<btnSkill.r+14){ if(!showClassMenu) doSkill(); else showClassMenu=false; }
+    else if(showClassMenu) pickClassTouch(p);
+    else if(P.level>=BALANCE.CLASS_CHANGE_LEVEL && p.y<120 && p.x>W-160){ showClassMenu=true; classNotice=false; }
+  }},{passive:false});
+cv.addEventListener('touchmove', e=>{ e.preventDefault();
+  for(const t of e.changedTouches) if(t.identifier===touch.joy){ const p=tpos(t); touch.jx=p.x; touch.jy=p.y; }},{passive:false});
+cv.addEventListener('touchend', e=>{ for(const t of e.changedTouches) if(t.identifier===touch.joy) touch.joy=null; });
+function dist(p,b){ return Math.hypot(p.x-b.x, p.y-b.y); }
+function pickClassTouch(p){
+  for(let i=0;i<CLASS_KEYS.length;i++){ const by = 150+i*54;
+    if(p.x>W/2-180 && p.x<W/2+180 && p.y>by-22 && p.y<by+22){ classChange(CLASS_KEYS[i]); showClassMenu=false; } }
+}
+
+function doJump(){
+  if(P.dead||showClassMenu) return;
+  if(P.onGround){ P.vy=-13.2; P.onGround=false; P.jumps=1; }
+  else if(P.jumps<2){ P.vy=-11; P.jumps++; spawnRing(P.x,P.y+P.h/2,'#8ecaff'); }
+}
+function doAttack(){
+  if(P.dead||showClassMenu||P.atkCd>0) return;
+  P.combo = (P.comboT>0)? P.combo%3+1 : 1;
+  P.comboT=.55; P.atkCd = P.combo===3? .42 : .26;
+  const range = 52+P.combo*6, mult = [0,1,1.1,1.6][P.combo];
+  const hx = P.x + P.face*range*0.6;
+  let hit=false;
+  for(const e of [...enemies]){
+    if(Math.abs(e.x-hx)<range*0.65+e.w/2 && Math.abs(e.y-P.y)<60){
+      hurtEnemy(e, ATK()*mult*(0.9+Math.random()*0.2), P.face*(2+P.combo)); hit=true;
+    }
+  }
+  if(hit){ P.vx += P.face*1.5; } swing = .18; swingCombo = P.combo;
+}
+function doSkill(){
+  if(P.dead||showClassMenu||P.skillCd>0) return;
+  if(P.mp < BALANCE.SKILL_MP_COST){ floatText(P.x,P.y-30,'MP 不足','#8ecaff'); return; }
+  P.mp -= BALANCE.SKILL_MP_COST; P.skillCd=.8; gainProf('mana',2);
+  const m = clsMult();
+  switch(P.cls){
+    case 'mage': projectiles.push({x:P.x+P.face*20,y:P.y-6,vx:P.face*9,vy:0,r:9,dmg:ATK()*2.2*m.skill,color:'#ff9f43',t:1.4,kind:'fire'}); break;
+    case 'monk': { const h=Math.round(maxHP()*0.3*m.heal); P.hp=clamp(P.hp+h,0,maxHP()); floatText(P.x,P.y-34,'+'+h,'#7be3a8',18); spawnRing(P.x,P.y,'#7be3a8'); break; }
+    case 'summoner': allies.push({x:P.x+P.face*40,y:GROUND_Y-20,w:24,h:18,hp:20* m.summon,maxhp:20*m.summon,t:12,atk:6*m.summon,face:P.face,vx:0,color:'#b78bff'}); break;
+    case 'tamer': projectiles.push({x:P.x+P.face*20,y:P.y,vx:P.face*11,vy:0,r:12,dmg:ATK()*2*m.pet,color:'#ffd166',t:1.2,kind:'wolf'}); break;
+    case 'warrior': for(const e of [...enemies]) if(Math.hypot(e.x-P.x,e.y-P.y)<110) hurtEnemy(e, ATK()*1.8*m.skill, Math.sign(e.x-P.x)*5); spawnRing(P.x,P.y,'#ff7a59'); break;
+    default: P.vx = P.face*16; P.iframes=Math.max(P.iframes,.35); for(const e of [...enemies]) if(Math.abs(e.x-P.x)<70&&Math.abs(e.y-P.y)<50) hurtEnemy(e, ATK()*1.4, P.face*6); break;
+  }
+}
+
+/* ---------------- Update ---------------- */
+let swing=0, swingCombo=1, camX=0, time=0;
+function update(dt){
+  time+=dt;
+  if(hitstop>0){ hitstop--; return; }
+  if(P.dead){ P.deadT-=dt; if(P.deadT<=0) respawn(); return; }
+  // movement
+  let mv=0;
+  if(keys['ArrowLeft']||keys['KeyA']) mv-=1;
+  if(keys['ArrowRight']||keys['KeyD']) mv+=1;
+  if(touch.joy){ const dx=touch.jx-touch.ox; if(Math.abs(dx)>12) mv=clamp(dx/46,-1,1); }
+  const spd = 4.6;
+  P.vx = P.vx*0.72 + (mv*spd)*0.28;
+  if(mv!==0) P.face = mv>0?1:-1;
+  P.vy += 0.62; if(P.vy>16)P.vy=16;
+  P.x += P.vx; P.y += P.vy;
+  P.x = clamp(P.x, 16, WORLD_W-16);
+  P.onGround=false;
+  for(const pl of platforms){
+    if(P.vy>=0 && P.x+P.w/2>pl.x && P.x-P.w/2<pl.x+pl.w && P.y+P.h>=pl.y && P.y+P.h-P.vy<=pl.y+8){
+      P.y=pl.y-P.h; P.vy=0; P.onGround=true; P.jumps=0;
+    }
+  }
+  if(P.y>H+200){ P.y=GROUND_Y-P.h; P.vy=0; P.x=120; }
+  // timers
+  P.atkCd-=dt; P.skillCd-=dt; P.comboT-=dt; P.iframes-=dt; P.hurtT-=dt; swing-=dt;
+  P.mp = clamp(P.mp + 1.2*dt, 0, maxMP());
+  // enemy keep-count
+  if(enemies.length < BALANCE.MONSTERS_ON_MAP && Math.random()<0.03) spawnEnemy();
+  // enemies
+  for(const e of [...enemies]){
+    e.phase+=dt; e.atkT-=dt; e.hurtT-=dt;
+    const dx = P.x-e.x;
+    e.face = dx>0?1:-1;
+    if(e.t.fly){
+      e.x += clamp(dx,-1,1)*e.t.spd; e.y += Math.sin(e.phase*3)*0.8 + clamp((P.y-40-e.y),-1,1)*0.6;
+    } else {
+      e.vx += clamp(dx,-1,1)*e.t.spd*0.1; e.vx*=0.9; e.vy+=0.6;
+      e.x+=e.vx; e.y+=e.vy;
+      if(e.t.key==='blob' && e.onG && Math.random()<0.02) e.vy=-8;
+      e.onG=false;
+      for(const pl of platforms) if(e.vy>=0 && e.x+e.w/2>pl.x && e.x-e.w/2<pl.x+pl.w && e.y+e.h>=pl.y && e.y+e.h-e.vy<=pl.y+8){ e.y=pl.y-e.h; e.vy=0; e.onG=true; }
+      e.x=clamp(e.x,16,WORLD_W-16);
+    }
+    // skeleton telegraphed swing
+    if(e.t.key==='skel' && Math.abs(dx)<54 && Math.abs(e.y-P.y)<40 && e.atkT<=0){ e.tele=0.4; e.atkT=1.4; }
+    if(e.tele>0){ e.tele-=dt; if(e.tele<=0 && Math.abs(P.x-e.x)<64 && Math.abs(P.y-e.y)<46) hurtPlayer(e.t.atk); }
+    // touch damage
+    else if(P.iframes<=0 && Math.abs(dx)<(e.w+P.w)/2-4 && Math.abs(e.y-P.y)<(e.h+P.h)/2-4){
+      hurtPlayer(e.t.atk); e.vx = -e.face*4;
+    }
+  }
+  // allies (summons)
+  for(const a of [...allies]){
+    a.t-=dt; if(a.t<=0){ allies.splice(allies.indexOf(a),1); continue; }
+    let tgt=null,best=1e9;
+    for(const e of enemies){ const d=Math.abs(e.x-a.x); if(d<best){best=d;tgt=e;} }
+    if(tgt){ a.face=tgt.x>a.x?1:-1; a.x+=a.face*2.4;
+      if(Math.abs(tgt.x-a.x)<30 && Math.abs(tgt.y-a.y)<30 && (a.cd=(a.cd||0)-dt)<=0){ hurtEnemy(tgt,a.atk,a.face*2); a.cd=.7; } }
+    a.y = GROUND_Y - a.h;
+  }
+  // projectiles
+  for(const pr of [...projectiles]){
+    pr.t-=dt; pr.x+=pr.vx; pr.y+=pr.vy;
+    if(pr.t<=0||pr.x<0||pr.x>WORLD_W){ projectiles.splice(projectiles.indexOf(pr),1); continue; }
+    for(const e of [...enemies]) if(Math.abs(e.x-pr.x)<e.w/2+pr.r && Math.abs(e.y+e.h/2-pr.y)<e.h/2+pr.r){
+      hurtEnemy(e, pr.dmg, Math.sign(pr.vx)*4); projectiles.splice(projectiles.indexOf(pr),1); break;
+    }
+  }
+  // orbs
+  for(const o of [...orbs]){
+    o.vy+=0.3; o.y+=o.vy;
+    if(o.y>GROUND_Y-6){ o.y=GROUND_Y-6; o.vy*=-0.4; }
+    const d=Math.hypot(P.x-o.x,P.y-o.y);
+    if(d<110){ o.x+=(P.x-o.x)*0.22; o.y+=(P.y-o.y)*0.22; }
+    if(d<20){ gainXP(o.xp); orbs.splice(orbs.indexOf(o),1); }
+  }
+  // fx
+  for(const f of [...floats]){ f.t-=dt; f.y-=0.6; if(f.t<=0) floats.splice(floats.indexOf(f),1); }
+  for(const r of [...rings]){ r.t-=dt; r.r+=3.2; if(r.t<=0) rings.splice(rings.indexOf(r),1); }
+  shake*=0.85;
+  camX = clamp(P.x - W/2, 0, WORLD_W-W);
+}
+function hurtPlayer(dmg){
+  if(P.iframes>0||P.dead) return;
+  const real = Math.max(1, dmg - Math.floor(DEF()/2));
+  P.hp -= real; P.iframes=.8; P.hurtT=.3;
+  floatText(P.x, P.y-30, '-'+real, '#ff6b6b');
+  gainProf('life',1); gainProf('guard',1);
+  shake=Math.min(shake+5,10);
+  if(P.hp<=0){ P.hp=0; die(); }
+}
+
+/* ---------------- Draw ---------------- */
+function draw(){
+  ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0);
+  ctx.clearRect(0,0,W,H);
+  const sx = (Math.random()-0.5)*shake, sy=(Math.random()-0.5)*shake;
+  // sky
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#141a35'); g.addColorStop(.7,'#23304f'); g.addColorStop(1,'#31456b');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // stars
+  ctx.fillStyle='rgba(255,255,255,.5)';
+  for(let i=0;i<40;i++){ const x=(i*173)%W, y=(i*97)%260; ctx.globalAlpha=0.3+0.3*Math.sin(time*2+i); ctx.fillRect(x,y,2,2); }
+  ctx.globalAlpha=1;
+  // parallax hills
+  ctx.fillStyle='#1c2542';
+  for(let i=0;i<8;i++){ const bx=i*520-(camX*0.3%520); hill(bx-80, 400, 300, 130); }
+  ctx.fillStyle='#232f52';
+  for(let i=0;i<6;i++){ const bx=i*640-(camX*0.55%640); hill(bx-100, 440, 360, 110); }
+  ctx.save(); ctx.translate(-camX+sx, sy);
+  // platforms
+  for(const pl of platforms){
+    ctx.fillStyle = pl.y>=GROUND_Y? '#2f3d28' : '#3a4a33';
+    ctx.fillRect(pl.x,pl.y,pl.w,pl.h);
+    ctx.fillStyle = pl.y>=GROUND_Y? '#4d6b3c' : '#5c7a4a';
+    ctx.fillRect(pl.x,pl.y,pl.w,5);
+  }
+  // grass tufts
+  ctx.strokeStyle='#5c7a4a';
+  for(let i=0;i<60;i++){ const x=i*57+13; ctx.beginPath(); ctx.moveTo(x,GROUND_Y); ctx.lineTo(x+3,GROUND_Y-8); ctx.stroke(); }
+  // orbs
+  for(const o of orbs){ ctx.fillStyle='#8ecaff'; ctx.beginPath(); ctx.arc(o.x,o.y,5,0,7); ctx.fill(); ctx.fillStyle='rgba(142,202,255,.3)'; ctx.beginPath(); ctx.arc(o.x,o.y,9,0,7); ctx.fill(); }
+  // allies
+  for(const a of allies){ blob(a.x,a.y,a.w,a.h,a.color,a.face); ctx.fillStyle='rgba(255,255,255,.6)'; ctx.font='9px system-ui'; ctx.fillText(Math.ceil(a.t)+'s',a.x-8,a.y-8); }
+  // enemies
+  for(const e of enemies){
+    const c = e.hurtT>0? '#ffffff' : e.t.color;
+    if(e.t.key==='blob') blob(e.x,e.y,e.w,e.h,c,e.face);
+    else if(e.t.key==='bat') bat(e,c);
+    else skel(e,c);
+    // hp bar
+    ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(e.x-16,e.y-10,32,4);
+    ctx.fillStyle='#ff6b6b'; ctx.fillRect(e.x-16,e.y-10,32*clamp(e.hp/e.maxhp,0,1),4);
+    if(e.tele>0){ ctx.fillStyle='rgba(255,80,80,'+(0.4+0.4*Math.sin(time*20))+')'; ctx.fillRect(e.x+e.face*10,e.y, e.face*54, e.h); }
+  }
+  // player
+  drawPlayer();
+  // projectiles
+  for(const pr of projectiles){
+    ctx.fillStyle=pr.color; ctx.beginPath(); ctx.arc(pr.x,pr.y,pr.r,0,7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(pr.x,pr.y,pr.r*0.4,0,7); ctx.fill();
+  }
+  // rings
+  for(const r of rings){ ctx.strokeStyle=r.color; ctx.globalAlpha=r.t*2; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,7); ctx.stroke(); ctx.globalAlpha=1; }
+  // floats
+  for(const f of floats){ ctx.globalAlpha=clamp(f.t,0,1); ctx.fillStyle=f.color; ctx.font='bold '+f.size+'px system-ui'; ctx.textAlign='center'; ctx.fillText(f.txt,f.x,f.y); ctx.globalAlpha=1; }
+  ctx.textAlign='left';
+  ctx.restore();
+  drawHUD();
+  if(showClassMenu) drawClassMenu();
+  else if(classNotice){ ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(W/2-230,64,460,34); ctx.fillStyle='#ffe066'; ctx.font='bold 15px system-ui'; ctx.textAlign='center'; ctx.fillText('可以轉職了!按 C 或點右上「轉職」',W/2,86); ctx.textAlign='left'; }
+  if(P.dead){ ctx.fillStyle='rgba(10,10,20,.6)'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#ff6b6b'; ctx.font='bold 30px system-ui'; ctx.textAlign='center'; ctx.fillText('你倒下了…',W/2,H/2-10); ctx.fillStyle='#fff'; ctx.font='15px system-ui'; ctx.fillText(Math.ceil(P.deadT)+' 秒後在主城重生',W/2,H/2+22); ctx.textAlign='left'; }
+}
+function hill(x,y,w,h){ ctx.beginPath(); ctx.ellipse(x+w/2,y,w/2,h,0,Math.PI,0); ctx.fill(); }
+function blob(x,y,w,h,c,face){
+  ctx.fillStyle=c; ctx.beginPath(); ctx.ellipse(x,y+h/2,w/2,h/2,0,0,7); ctx.fill();
+  ctx.fillStyle='#0b0e1a'; ctx.beginPath(); ctx.arc(x+face*5,y+h/2-3,2.6,0,7); ctx.fill();
+}
+function bat(e,c){
+  const f=Math.sin(e.phase*10)*8;
+  ctx.fillStyle=c;
+  ctx.beginPath(); ctx.moveTo(e.x,e.y+e.h/2);
+  ctx.quadraticCurveTo(e.x-16,e.y-6+f,e.x-24,e.y+4+f);
+  ctx.quadraticCurveTo(e.x-10,e.y+8,e.x,e.y+e.h/2+4);
+  ctx.quadraticCurveTo(e.x+10,e.y+8,e.x+24,e.y+4+f);
+  ctx.quadraticCurveTo(e.x+16,e.y-6+f,e.x,e.y+e.h/2); ctx.fill();
+  ctx.fillStyle='#0b0e1a'; ctx.fillRect(e.x-4,e.y+6,3,3); ctx.fillRect(e.x+2,e.y+6,3,3);
+}
+function skel(e,c){
+  ctx.fillStyle=c;
+  ctx.fillRect(e.x-e.w/2,e.y+12,e.w,e.h-12);            // body
+  ctx.beginPath(); ctx.arc(e.x,e.y+8,9,0,7); ctx.fill(); // head
+  ctx.fillStyle='#0b0e1a'; ctx.fillRect(e.x-5,e.y+5,3,4); ctx.fillRect(e.x+2,e.y+5,3,4);
+  ctx.strokeStyle='#cbd5e1'; ctx.lineWidth=3;            // rusty sword
+  ctx.beginPath(); ctx.moveTo(e.x+e.face*10,e.y+22); ctx.lineTo(e.x+e.face*30,e.y+8); ctx.stroke();
+}
+function drawPlayer(){
+  const c = CLASSES[P.cls].color;
+  ctx.save(); ctx.translate(P.x,P.y);
+  if(P.iframes>0 && Math.floor(time*16)%2===0) ctx.globalAlpha=.45;
+  const bob = P.onGround? Math.sin(time*10)*1.5 : 0;
+  ctx.fillStyle=c;
+  ctx.fillRect(-P.w/2, 12+bob, P.w, P.h-12-bob);            // body
+  ctx.beginPath(); ctx.arc(0, 6+bob, 9, 0, 7); ctx.fill();  // head
+  ctx.fillStyle='#0b0e1a'; ctx.fillRect(P.face*3-1.5, 3+bob, 3, 3.5);
+  // headband per class
+  ctx.fillStyle='rgba(255,255,255,.85)'; ctx.fillRect(-9, 0+bob, 18, 3);
+  if(swing>0){ // sword arc
+    ctx.strokeStyle='#e8ecf7'; ctx.lineWidth=4;
+    ctx.beginPath();
+    const a0 = P.face>0? -1.2+swingCombo*0.2 : Math.PI+1.2-swingCombo*0.2;
+    ctx.arc(0, 22, 34, P.face>0? a0 : Math.PI+0.4, P.face>0? a0+1.6 : Math.PI+2.0, P.face<0);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function bar(x,y,w,h,frac,fc){
+  ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(x,y,w,h);
+  ctx.fillStyle=fc; ctx.fillRect(x+1,y+1,(w-2)*clamp(frac,0,1),h-2);
+  ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+}
+function drawHUD(){
+  bar(14,14,190,15,P.hp/maxHP(),'#ff5b6a');
+  bar(14,33,190,11,P.mp/maxMP(),'#5aa9ff');
+  bar(14,48,190,8,P.xp/xpNext(),'#ffe066');
+  ctx.fillStyle='#fff'; ctx.font='bold 12px system-ui';
+  ctx.fillText(CLASSES[P.cls].name+' Lv'+P.level, 212, 26);
+  ctx.font='11px system-ui'; ctx.fillStyle='#cfd3e6';
+  ctx.fillText('HP '+Math.ceil(P.hp)+'/'+maxHP()+'  MP '+Math.floor(P.mp)+'/'+maxMP(), 212, 42);
+  ctx.fillText('金幣 '+P.gold+'  擊殺 '+P.kills, 212, 57);
+  ctx.fillStyle='#8a93b8';
+  ctx.fillText('技能 生命'+P.skills.life+' 魔力'+P.skills.mana+' 力量'+P.skills.power+' 防禦'+P.skills.guard+(P.changes?('  轉職×'+P.changes):''), 14, 76);
+  if(P.level>=BALANCE.CLASS_CHANGE_LEVEL && !showClassMenu){
+    ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(W-152,14,138,30);
+    ctx.strokeStyle='#ffe066'; ctx.strokeRect(W-152.5,14.5,138,30);
+    ctx.fillStyle='#ffe066'; ctx.font='bold 14px system-ui'; ctx.fillText('轉職 (C)', W-128, 34);
+  }
+  // touch UI
+  if('ontouchstart' in window){
+    ctx.globalAlpha=.35;
+    if(touch.joy){ ctx.beginPath(); ctx.arc(touch.ox,touch.oy,46,0,7); ctx.strokeStyle='#fff'; ctx.stroke(); ctx.beginPath(); ctx.arc(touch.jx,touch.jy,20,0,7); ctx.fillStyle='#fff'; ctx.fill(); }
+    for(const b of [btnAtk,btnJump,btnSkill]){ ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,7); ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke(); ctx.fillStyle='#fff'; ctx.font='bold 16px system-ui'; ctx.textAlign='center'; ctx.fillText(b.label,b.x,b.y+6); ctx.textAlign='left'; }
+    ctx.globalAlpha=1;
+  }
+}
+function drawClassMenu(){
+  ctx.fillStyle='rgba(8,10,22,.88)'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#fff'; ctx.font='bold 22px system-ui'; ctx.textAlign='center';
+  ctx.fillText('轉職 — 等級返 1、能力技能減半、保留 10% 傳承', W/2, 92);
+  ctx.font='13px system-ui'; ctx.fillStyle='#8a93b8';
+  ctx.fillText('現在:'+CLASSES[P.cls].name+' Lv'+P.level+'  HP'+maxHP()+' MP'+maxMP()+' 攻'+ATK()+' 防'+DEF(), W/2, 116);
+  for(let i=0;i<CLASS_KEYS.length;i++){
+    const k=CLASS_KEYS[i], c=CLASSES[k], y=150+i*54;
+    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-180,y-22,360,44);
+    ctx.strokeStyle=c.color; ctx.strokeRect(W/2-180.5,y-22.5,360,44);
+    ctx.fillStyle=c.color; ctx.font='bold 16px system-ui';
+    ctx.fillText((i+1)+'. '+c.name, W/2-150, y+2);
+    ctx.fillStyle='#cfd3e6'; ctx.font='12px system-ui';
+    ctx.fillText(c.desc, W/2+10, y+2);
+  }
+  ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui';
+  ctx.fillText('按 1-5 或點選 · Esc 取消', W/2, 150+5*54+18);
+  ctx.textAlign='left';
+}
+
+/* ---------------- Loop ---------------- */
+for(let i=0;i<5;i++) spawnEnemy();
+let last=performance.now();
+function loop(now){
+  const dt = Math.min((now-last)/1000, .05); last=now;
+  update(dt); draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
