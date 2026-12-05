@@ -14,6 +14,16 @@
 <body>
 <div id="wrap"><canvas id="c" width="960" height="540"></canvas></div>
 <div id="hint">鍵盤:A/D移動 · 空白跳 · J攻擊 · K技能 · E商店 · Q/R食藥 · C轉職 · 手機:左搖桿+右按鈕</div>
+<button id="lsw" style="position:fixed;top:6px;right:6px;z-index:5;background:rgba(20,26,38,.7);color:#9ab;border:1px solid #445;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer">切換帳號</button>
+<div id="login" style="position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:10">
+<div style="background:#141a26;border:2px solid #445577;border-radius:10px;padding:22px;width:280px;color:#dde;text-align:center">
+<div style="font-size:20px;font-weight:700;margin-bottom:4px">人工智能與異世界</div>
+<div style="font-size:12px;color:#9ab;margin-bottom:14px">輸入角色名與PIN，手機與電腦共用同一進度</div>
+<input id="ln" placeholder="角色名" maxlength="16" style="width:100%;box-sizing:border-box;margin-bottom:8px;padding:8px;background:#0b0f18;color:#eee;border:1px solid #456;border-radius:6px">
+<input id="lp" placeholder="PIN（至少4位）" maxlength="12" style="width:100%;box-sizing:border-box;margin-bottom:10px;padding:8px;background:#0b0f18;color:#eee;border:1px solid #456;border-radius:6px">
+<button id="lgo" style="width:100%;padding:9px;background:#3a86ff;border:0;border-radius:6px;color:#fff;font-weight:700;cursor:pointer">進入世界</button>
+<div id="lmsg" style="font-size:12px;color:#f88;margin-top:8px;min-height:16px"></div>
+</div></div>
 <script>
 "use strict";
 /* ============================================================
@@ -114,23 +124,33 @@ function gainProf(k, n){
 }
 /* ---------------- 存檔(localStorage,每部裝置各自一份) ---------------- */
 const SAVE_KEY='ai-isekai-save-v1';
+const SUPA_URL='https://myrrloahsftthlyctklc.supabase.co';
+const SUPA_KEY='sb_publishable_Sd0ua_usg_oNysjQ2QWIXg_h_QJe2LY';
+const ACCT_KEY='ai-isekai-acct-v1';
+let acct=null; try{acct=JSON.parse(localStorage.getItem(ACCT_KEY)||'null');}catch(e){}
+let cloudDirty=false,cloudBusy=false;
 let saveDirty=false;
+function buildSave(){return {cls:P.cls,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,changes:P.changes,ts:Date.now()};}
+function applySave(s){P.cls=s.cls||'commoner'; P.level=s.level||1; P.xp=s.xp||0; P.gold=s.gold||0; P.kills=s.kills||0;
+  Object.assign(P.base,s.base||{}); Object.assign(P.legacy,s.legacy||{});
+  Object.assign(P.skills,s.skills||{}); Object.assign(P.prof,s.prof||{});
+  Object.assign(P.pots,s.pots||{}); P.changes=s.changes||0;
+  P.hp=maxHP(); P.mp=maxMP();}
 function saveGame(){
   if(P.dead) return;
-  try{ localStorage.setItem(SAVE_KEY, JSON.stringify({cls:P.cls,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,changes:P.changes,ts:Date.now()})); saveDirty=false; }catch(e){}
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(buildSave())); saveDirty=false; cloudDirty=true; }catch(e){}
 }
 function loadGame(){
   try{
     const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
     if(!s) return false;
-    P.cls=s.cls||'commoner'; P.level=s.level||1; P.xp=s.xp||0; P.gold=s.gold||0; P.kills=s.kills||0;
-    Object.assign(P.base,s.base||{}); Object.assign(P.legacy,s.legacy||{});
-    Object.assign(P.skills,s.skills||{}); Object.assign(P.prof,s.prof||{});
-    Object.assign(P.pots,s.pots||{}); P.changes=s.changes||0;
-    P.hp=maxHP(); P.mp=maxMP();
+    applySave(s);
     return true;
   }catch(e){ return false; }
 }
+async function cloudPull(){if(!acct)return null;try{const r=await fetch(SUPA_URL+'/rest/v1/saves?name=eq.'+encodeURIComponent(acct.name)+'&select=pin,data',{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY}});const arr=await r.json();const row=arr&&arr[0];if(!row)return 'new';if(row.pin!==acct.pin)return 'badpin';return row.data;}catch(e){return null;}}
+async function cloudPush(){if(!acct||cloudBusy)return;cloudBusy=true;try{await fetch(SUPA_URL+'/rest/v1/saves',{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({name:acct.name,pin:acct.pin,data:buildSave(),updated_at:new Date().toISOString()})});cloudDirty=false;}catch(e){}cloudBusy=false;}
+setInterval(()=>{if(cloudDirty)cloudPush();},10000);
 function skillName(k){return {life:'生命',mana:'魔力',power:'力量',guard:'防禦'}[k];}
 
 function levelUp(){
@@ -642,14 +662,32 @@ function drawClassMenu(){
 /* ---------------- Loop ---------------- */
 for(let i=0;i<6;i++) spawnEnemy();
 let loadedSave=loadGame();
+let loginOpen=!acct;
+const loginEl=document.getElementById('login');
+async function tryLogin(){
+  const n=document.getElementById('ln').value.trim(),p=document.getElementById('lp').value.trim(),m=document.getElementById('lmsg');
+  if(!n||p.length<4){m.style.color='#f88';m.textContent='請輸入角色名與至少4位PIN';return;}
+  m.style.color='#9ab';m.textContent='連接雲端…';
+  acct={name:n,pin:p};
+  const res=await cloudPull();
+  if(res==='badpin'){acct=null;m.style.color='#f88';m.textContent='PIN 不正確（此角色名已被使用）';return;}
+  localStorage.setItem(ACCT_KEY,JSON.stringify(acct));
+  loginEl.style.display='none';loginOpen=false;
+  if(res==='new'){cloudPush();floatText(P.x,P.y-40,'已建立雲端存檔','#8f8');}
+  else if(res&&typeof res==='object'){applySave(res);saveGame();floatText(P.x,P.y-40,'已從雲端載入進度','#8f8');}
+  else floatText(P.x,P.y-40,'離線模式：僅本機存檔','#fc6');
+}
+document.getElementById('lgo').onclick=tryLogin;
+document.getElementById('lsw').onclick=()=>{loginOpen=true;loginEl.style.display='flex';document.getElementById('lmsg').textContent='';};
+if(acct){loginEl.style.display='none';(async()=>{const r=await cloudPull();if(r==='badpin'){acct=null;localStorage.removeItem(ACCT_KEY);loginOpen=true;loginEl.style.display='flex';}else if(r&&typeof r==='object'){applySave(r);saveGame();floatText(P.x,P.y-40,'已同步雲端進度','#8f8');}})();}
 if(loadedSave) floats.push({x:300,y:GROUND_Y-90,txt:'已載入自動存檔',color:'#8ecaff',size:15,t:3});
 let saveTick=0;
 let last=performance.now();
 function loop(now){
   const dt = Math.min((now-last)/1000, .05); last=now;
-  update(dt); draw();
+  if(!loginOpen) update(dt); draw();
   saveTick+=dt;
-  if(saveTick>10){ saveTick=0; if(!P.dead) saveGame(); }
+  if(saveTick>10){ saveTick=0; if(!P.dead) saveGame(); if(cloudDirty) cloudPush(); }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
