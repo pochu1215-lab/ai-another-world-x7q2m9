@@ -8,7 +8,7 @@
   html,body{margin:0;padding:0;background:#0b0e1a;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
   #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
   canvas{background:#0b0e1a;display:block}
-  #hint{position:fixed;left:8px;bottom:6px;color:#8a93b8;font:12px/1.4 system-ui;opacity:.8;pointer-events:none}
+  #hint{position:fixed;left:6px;right:6px;bottom:4px;color:#e8edff;background:rgba(8,10,22,.78);border-radius:8px;padding:5px 10px;font:600 clamp(16px,2.3vw,22px)/1.35 system-ui;text-align:center;pointer-events:none;z-index:3}
 </style>
 </head>
 <body>
@@ -631,33 +631,33 @@ function drawWeapons(){
   ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText('(點此返回)',W/2,H-16); ctx.textAlign='left';
 }
 const SP=[
- {id:'fire1',n:'火球一',req:1,mp:8,cd:.6,price:0,sk:'mana'},
- {id:'tackle',n:'衝撞',cls:['commoner'],kit:1,req:0,mp:10,cd:.8,sk:'mana'},
- {id:'stone',n:'投石',cls:['commoner'],kit:1,req:0,mp:15,cd:1.2,sk:'mana'},
- {id:'charge',n:'蓄力斬',cls:['commoner'],kit:1,req:0,mp:25,cd:2,sk:'mana'},
- {id:'spin',n:'旋斬',cls:['warrior'],kit:1,req:0,mp:10,cd:.8,sk:'mana'},
- {id:'dashatk',n:'突進斬',cls:['warrior'],kit:1,req:0,mp:15,cd:1.2,sk:'mana'},
- {id:'army',n:'破軍',cls:['warrior'],kit:1,req:0,mp:25,cd:2,sk:'mana'},
- {id:'wolf',n:'狼襲',cls:['tamer'],kit:1,req:0,mp:10,cd:.8,sk:'mana'},
- {id:'roar',n:'獅子吼',cls:['tamer'],kit:1,req:0,mp:15,cd:1.2,sk:'mana'},
- {id:'wolves',n:'狼群',cls:['tamer'],kit:1,req:0,mp:25,cd:2,sk:'mana'},
- {id:'fire2',n:'火球二',req:10,mp:14,cd:.8,price:150,sk:'mana'},
- {id:'flame1',n:'火焰一',req:20,mp:18,cd:1,price:400,sk:'mana'},
- {id:'wind',n:'旋風',cls:['mage','summoner','monk'],req:15,mp:16,cd:1,price:300,sk:'mana'},
- {id:'knife',n:'飛刀',cls:['mage'],req:25,mp:5,cd:.35,price:350,sk:'mana'},
- {id:'ice1',n:'冰凍一',cls:['mage'],req:40,mp:22,cd:1.2,price:800,sk:'mana'},
- {id:'ice2',n:'冰凍二',cls:['mage'],req:80,mp:50,cd:2.2,price:3000,sk:'mana'},
- {id:'heal1',n:'治療一',cls:['monk'],req:5,mp:10,cd:1,price:100,sk:'mana',f:.2},
- {id:'heal2',n:'治療二',cls:['monk'],req:20,mp:16,cd:1,price:500,sk:'mana',f:.3},
- {id:'heal3',n:'治療三',cls:['monk'],req:35,mp:24,cd:1,price:1000,sk:'mana',f:.45},
- {id:'heal4',n:'治療四',cls:['monk'],req:50,mp:32,cd:1,price:1800,sk:'mana',f:.6},
- {id:'heal5',n:'治療五',cls:['monk'],req:65,mp:42,cd:1.2,price:3000,sk:'mana',f:.8},
- {id:'sm0',n:'召喚草靈',cls:['summoner'],req:1,mp:8,cd:.8,price:80,sk:'summon',m:0},
- {id:'sm1',n:'召喚露珠',cls:['summoner'],req:10,mp:12,cd:1,price:250,sk:'summon',m:1},
- {id:'sm2',n:'召喚夜翼',cls:['summoner'],req:25,mp:16,cd:1,price:600,sk:'summon',m:2},
- {id:'sm3',n:'召喚鏽劍',cls:['summoner'],req:40,mp:22,cd:1.2,price:1200,sk:'summon',m:3},
- {id:'msword',n:'幽冥魔劍',cls:['summoner'],req:50,mp:24,cd:1.2,price:2000,sk:'summon'},
- {id:'sm4',n:'召喚巨妖',cls:['summoner'],req:80,mp:40,cd:2,price:3500,sk:'summon'},
+ {id:'fire1',n:'火球一',req:1,mp:2,cd:.6,price:0,sk:'mana'},
+ {id:'tackle',n:'衝撞',cls:['commoner'],kit:1,req:0,mp:3,cd:.8,sk:'mana'},
+ {id:'stone',n:'投石',cls:['commoner'],kit:1,req:0,mp:4,cd:1.2,sk:'mana'},
+ {id:'charge',n:'蓄力斬',cls:['commoner'],kit:1,req:0,mp:7,cd:2,sk:'mana'},
+ {id:'spin',n:'旋斬',cls:['warrior'],kit:1,req:0,mp:3,cd:.8,sk:'mana'},
+ {id:'dashatk',n:'突進斬',cls:['warrior'],kit:1,req:0,mp:4,cd:1.2,sk:'mana'},
+ {id:'army',n:'破軍',cls:['warrior'],kit:1,req:0,mp:7,cd:2,sk:'mana'},
+ {id:'wolf',n:'狼襲',cls:['tamer'],kit:1,req:0,mp:3,cd:.8,sk:'mana'},
+ {id:'roar',n:'獅子吼',cls:['tamer'],kit:1,req:0,mp:4,cd:1.2,sk:'mana'},
+ {id:'wolves',n:'狼群',cls:['tamer'],kit:1,req:0,mp:7,cd:2,sk:'mana'},
+ {id:'fire2',n:'火球二',req:10,mp:4,cd:.8,price:150,sk:'mana'},
+ {id:'flame1',n:'火焰一',req:20,mp:5,cd:1,price:400,sk:'mana'},
+ {id:'wind',n:'旋風',cls:['mage','summoner','monk'],req:15,mp:4,cd:1,price:300,sk:'mana'},
+ {id:'knife',n:'飛刀',cls:['mage'],req:25,mp:1,cd:.35,price:350,sk:'mana'},
+ {id:'ice1',n:'冰凍一',cls:['mage'],req:40,mp:6,cd:1.2,price:800,sk:'mana'},
+ {id:'ice2',n:'冰凍二',cls:['mage'],req:80,mp:14,cd:2.2,price:3000,sk:'mana'},
+ {id:'heal1',n:'治療一',cls:['monk'],req:5,mp:3,cd:1,price:100,sk:'mana',f:.2},
+ {id:'heal2',n:'治療二',cls:['monk'],req:20,mp:4,cd:1,price:500,sk:'mana',f:.3},
+ {id:'heal3',n:'治療三',cls:['monk'],req:35,mp:7,cd:1,price:1000,sk:'mana',f:.45},
+ {id:'heal4',n:'治療四',cls:['monk'],req:50,mp:9,cd:1,price:1800,sk:'mana',f:.6},
+ {id:'heal5',n:'治療五',cls:['monk'],req:65,mp:12,cd:1.2,price:3000,sk:'mana',f:.8},
+ {id:'sm0',n:'召喚草靈',cls:['summoner'],req:1,mp:2,cd:.8,price:80,sk:'summon',m:0},
+ {id:'sm1',n:'召喚露珠',cls:['summoner'],req:10,mp:3,cd:1,price:250,sk:'summon',m:1},
+ {id:'sm2',n:'召喚夜翼',cls:['summoner'],req:25,mp:4,cd:1,price:600,sk:'summon',m:2},
+ {id:'sm3',n:'召喚鏽劍',cls:['summoner'],req:40,mp:6,cd:1.2,price:1200,sk:'summon',m:3},
+ {id:'msword',n:'幽冥魔劍',cls:['summoner'],req:50,mp:7,cd:1.2,price:2000,sk:'summon'},
+ {id:'sm4',n:'召喚巨妖',cls:['summoner'],req:80,mp:11,cd:2,price:3500,sk:'summon'},
 ];
 const SPBY=Object.fromEntries(SP.map(x=>[x.id,x]));
 const classOK=x=>!x.cls||x.cls.includes(P.cls);
