@@ -73,21 +73,39 @@ function resize(){
 }
 addEventListener('resize', resize); resize();
 
-const WORLD_W = 12000, GROUND_Y = 470;
-const platforms = [
-  {x:0,y:GROUND_Y,w:WORLD_W,h:70},
-  {x:420,y:380,w:180,h:18},{x:760,y:310,w:160,h:18},{x:1150,y:360,w:200,h:18},
-  {x:1560,y:290,w:170,h:18},{x:1980,y:370,w:190,h:18},{x:2400,y:300,w:180,h:18},
-  {x:2820,y:360,w:200,h:18},{x:900,y:220,w:140,h:16},{x:2200,y:210,w:150,h:16},
+let WORLD_W = 1300; const GROUND_Y = 470;
+let platforms = [{x:0,y:GROUND_Y,w:WORLD_W,h:70}];
+/* ---------------- 地圖(版圖):一次只模擬玩家所在嘅地圖 ---------------- */
+const MAPS=[
+ {id:0,name:'晨曦鎮',zname:'晨曦鎮(安全區)',w:1300,safe:true,theme:'town',tele:300,
+  exits:[{kind:'edge',side:'R',to:1,tx:90,label:'微風草原'},{kind:'edge',side:'L',blocked:'城牆'}]},
+ {id:1,name:'微風草原',zname:'微風草原 · 草靈',w:3200,mon:[['sprout',1]],count:7,theme:'grass',tele:170,
+  exits:[{kind:'edge',side:'L',to:0,tx:1210,label:'晨曦鎮'},{kind:'edge',side:'R',to:2,tx:90,label:'露珠谷'}]},
+ {id:2,name:'露珠谷',zname:'露珠谷 · 史萊姆',w:3600,mon:[['blob',1]],count:8,theme:'valley',tele:170,
+  exits:[{kind:'edge',side:'L',to:1,tx:3110,label:'微風草原'},{kind:'edge',side:'R',to:4,tx:90,label:'夜翼林'},
+         {kind:'door',x:2000,to:3,tx:170,label:'洞穴入口'}]},
+ {id:3,name:'眼球洞穴',zname:'眼球洞穴 · 眼球怪',w:2600,mon:[['eye',3],['blob',1]],count:9,theme:'cave',tele:320,
+  exits:[{kind:'door',x:110,to:2,tx:2000,label:'出口(返露珠谷)'},{kind:'wall',x:2540,to:4,tx:700,label:'裂縫石壁(穿過去)'},{kind:'edge',side:'L',blocked:'岩壁'},{kind:'edge',side:'R',blocked:'岩壁'}]},
+ {id:4,name:'夜翼林',zname:'夜翼林 · 蝙蝠',w:4000,mon:[['bat',3],['eye',1]],count:9,theme:'forest',tele:170,
+  exits:[{kind:'edge',side:'L',to:2,tx:3510,label:'露珠谷'},{kind:'edge',side:'R',to:5,tx:90,label:'鏽劍嶺'}]},
+ {id:5,name:'鏽劍嶺',zname:'鏽劍嶺 · 劍兵',w:4200,mon:[['skel',3],['bat',1]],count:10,theme:'ridge',tele:170,
+  exits:[{kind:'edge',side:'L',to:4,tx:3910,label:'夜翼林'},{kind:'ladder',x:3000,dir:'up',to:6,tx:300,label:'梯 ↑ 嶺頂關隘'},{kind:'edge',side:'R',blocked:'巨石封路'}]},
+ {id:6,name:'嶺頂關隘',zname:'嶺頂關隘(安全區)',w:1400,safe:true,theme:'pass',tele:700,
+  exits:[{kind:'ladder',x:300,dir:'down',to:5,tx:3000,label:'梯 ↓ 鏽劍嶺'},{kind:'edge',side:'L',blocked:'關牆'},{kind:'edge',side:'R',blocked:'更多地區開發中'}]},
 ];
-// 區域牌
-const ZONES = [
-  {x:320, name:'晨曦鎮(安全區)'},
-  {x:1000, name:'微風草原 · 草靈'},
-  {x:5000, name:'露珠谷 · 史萊姆'},
-  {x:8000, name:'夜翼林 · 蝙蝠'},
-  {x:10500, name:'鏽劍嶺 · 劍兵'},
-];
+const ZONES = MAPS.map(m=>({x:m.tele,name:m.zname,map:m.id}));
+let MAP=null, arriveT=0, banner={t:0,txt:''};
+function buildPlatforms(m){
+  const pl=[{x:0,y:GROUND_Y,w:m.w,h:70}]; if(m.safe) return pl;
+  let seed=m.id*977+13; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+  for(let x=420;x<m.w-300;x+=300+Math.floor(rnd()*260)){
+    const w=140+Math.floor(rnd()*80), y=290+Math.floor(rnd()*100);
+    if(m.exits.some(e=>e.x!==undefined&&Math.abs(e.x-x)<120)) continue;
+    pl.push({x,y,w,h:18});
+    if(rnd()<0.3) pl.push({x:x+40,y:y-95,w:120,h:16});
+  }
+  return pl;
+}
 const ri = (a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 
@@ -139,7 +157,7 @@ const ACCT_KEY='ai-isekai-acct-v1';
 let acct=null; try{acct=JSON.parse(localStorage.getItem(ACCT_KEY)||'null');}catch(e){}
 let cloudDirty=false,cloudBusy=false;
 let saveDirty=false;
-function buildSave(){return {cls:P.cls,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,weapons:P.weapons,weapon:P.weapon,armors:P.armors,armor:P.armor,quest:P.quest,medals:P.medals,visited:P.visited,starIron:P.starIron,changes:P.changes,ts:Date.now()};}
+function buildSave(){return {cls:P.cls,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,weapons:P.weapons,weapon:P.weapon,armors:P.armors,armor:P.armor,quest:P.quest,medals:P.medals,visited:P.visited,starIron:P.starIron,map:P.map,px:Math.round(P.x),changes:P.changes,ts:Date.now()};}
 function applySave(s){P.cls=s.cls||'commoner'; P.level=s.level||1; P.xp=s.xp||0; P.gold=s.gold||0; P.kills=s.kills||0;
   Object.assign(P.base,s.base||{}); Object.assign(P.legacy,s.legacy||{});
   Object.assign(P.skills,s.skills||{}); Object.assign(P.prof,s.prof||{});
@@ -147,7 +165,8 @@ function applySave(s){P.cls=s.cls||'commoner'; P.level=s.level||1; P.xp=s.xp||0;
   Object.assign(P.throws,s.throws||{}); P.tfruit=s.tfruit||0;
   P.weapons=s.weapons||{}; P.weapon=s.weapon||null; P.armors=s.armors||{}; P.armor=s.armor||null;
   P.quest=s.quest||null; P.medals=s.medals||0; P.visited=s.visited||{}; P.starIron=s.starIron||0;
-  P.hp=maxHP(); P.mp=maxMP();}
+  P.hp=maxHP(); P.mp=maxMP();
+  if(s.map!==undefined&&MAPS[s.map]&&!MAPS[s.map].blocked) loadMap(s.map, s.px||MAPS[s.map].tele); else loadMap(0,BALANCE.RESPAWN_X);}
 function saveGame(){
   if(P.dead) return;
   try{ localStorage.setItem(SAVE_KEY, JSON.stringify(buildSave())); saveDirty=false; cloudDirty=true; }catch(e){}
@@ -209,7 +228,7 @@ function die(){
   floatText(P.x, P.y-50, '死亡…能力-2 經驗熟練歸零 金錢減半', '#ff6b6b', 15);
 }
 function respawn(){
-  P.dead=false; P.x=BALANCE.RESPAWN_X; P.y=GROUND_Y-46; P.vx=P.vy=0;
+  P.dead=false; loadMap(0,BALANCE.RESPAWN_X);
   P.hp=maxHP(); P.mp=maxMP(); P.iframes=BALANCE.RESPAWN_INVULN;
   saveGame();
 }
@@ -231,21 +250,40 @@ const ETYPES = [
   {key:'blob',  name:'露珠史萊姆', tier:1, hp:22, touch:3, atk:6,  spd:1.1, w:30,h:24, color:'#67e8f9', fly:false, chase:true,  regen:0, def:0,  zone:[4500,7500], gold:1},
   {key:'bat',   name:'夜翼蝠',    tier:2, hp:16, touch:4, atk:8,  spd:2.2, w:26,h:18, color:'#c084fc', fly:true,  chase:true,  regen:0, def:0,  zone:[7500,10000], gold:1},
   {key:'skel',  name:'鏽劍衛兵',  tier:3, hp:42, touch:5, atk:12, spd:1.4, w:26,h:42, color:'#e2e8f0', fly:false, chase:true,  regen:0, def:1,  zone:[10000,11500], gold:2},
+  {key:'eye',   name:'眼球怪',    tier:1, hp:30, touch:3, atk:6,  spd:0.8, w:28,h:28, color:'#f87171', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:1},
 ];
 const drops=[];
 let magicMode=false;
+const TEST_GOLD=true; // 試玩功能:之後可以刪走
+function giveTestGold(){ P.gold+=10000; floatText(P.x,P.y-60,'試玩 +10,000金','#ffd166',18); spawnRing(P.x,P.y,'#ffd166'); saveGame(); }
+const TG_BTN={x:W-176,y:44,w:164,h:30};
+function tgHit(p){ return TEST_GOLD&&MAP&&MAP.safe&&!showShop&&!showClassMenu&&!showTele&&!showQuest&&p.x>TG_BTN.x&&p.x<TG_BTN.x+TG_BTN.w&&p.y>TG_BTN.y&&p.y<TG_BTN.y+TG_BTN.h; }
 const enemies=[], projectiles=[], allies=[], floats=[], rings=[], orbs=[], treasures=[];
+const ETBY=()=>Object.fromEntries(ETYPES.map(t=>[t.key,t]));
 function spawnEnemy(){
-  const eff=P.level+P.changes*BALANCE.CLASS_CHANGE_LEVEL;
-  const gates=[1,3,6,10], wts=[44,30,18,8];
-  const avail=ETYPES.map((t,i)=>({t,w:eff>=gates[i]?wts[i]:0})).filter(o=>o.w>0);
-  let sum=avail.reduce((a,o)=>a+o.w,0), r=Math.random()*sum, t=avail[0].t;
-  for(const o of avail){ r-=o.w; if(r<0){ t=o.t; break; } }
-  const x = ri(t.zone[0], t.zone[1]);
+  if(!MAP||MAP.safe||!MAP.mon) return;
+  const by=ETBY(); const sum=MAP.mon.reduce((a,m)=>a+m[1],0); let r=Math.random()*sum, t=by[MAP.mon[0][0]];
+  for(const m of MAP.mon){ r-=m[1]; if(r<0){ t=by[m[0]]; break; } }
+  let x=ri(260,MAP.w-260);
+  for(let k=0;k<8;k++){ const ok=Math.abs(x-P.x)>380 && !MAP.exits.some(e=>e.x!==undefined&&Math.abs(e.x-x)<140); if(ok) break; x=ri(260,MAP.w-260); }
   enemies.push({t, x, y: t.fly? GROUND_Y-140-Math.random()*80 : GROUND_Y-t.h,
     w:t.w,h:t.h, vx:0,vy:0, hp:t.hp, maxhp:t.hp, face:-1,
     touchCd:0, hurtT:0, phase:Math.random()*6.28, tele:0, xpPool:BALANCE.MON_XP(t)});
 }
+/* 進入地圖:清走舊地圖嘅怪/掉落,寵物跟隨 */
+function loadMap(id,tx){
+  const m=MAPS[id]||MAPS[0]; MAP=m; P.map=m.id; WORLD_W=m.w; platforms=buildPlatforms(m);
+  enemies.length=0; drops.length=0; orbs.length=0; projectiles.length=0; treasures.length=0;
+  P.x=clamp(tx,30,m.w-30); P.y=GROUND_Y-P.h; P.vx=P.vy=0; arriveT=0.9; camX=clamp(P.x-W/2,0,Math.max(0,m.w-W));
+  for(const a of allies){ a.x=P.x+ri(-50,50); a.y=P.y; }
+  banner={t:3,txt:m.zname}; 
+  for(let i=0;i<(m.count||0);i++) spawnEnemy();
+}
+function goExit(ex){
+  floatText(P.x,P.y-50,'→ '+MAPS[ex.to].name,'#8ecaff',16);
+  loadMap(ex.to,ex.tx); saveGame();
+}
+function nearExit(){ return MAP.exits.find(e=>(e.kind==='door'||e.kind==='ladder')&&Math.abs(P.x-e.x)<70); }
 function hurtEnemy(e, dmg, kx){
   dmg = Math.max(1, Math.round(dmg - (e.t.def||0)));
   e.hp -= dmg; e.hurtT = .18; e.vx += kx; e.vy = Math.min(e.vy, -3);
@@ -315,12 +353,13 @@ addEventListener('keydown', e=>{
   if(e.code==='KeyB'){ spellOff+=3; if(spellOff>=mySpells().length) spellOff=0; }
   if(e.code==='KeyQ') usePotion('hp');
   if(e.code==='KeyR') usePotion('mp');
-  if(e.code==='KeyE'){ if(Math.abs(P.x-BALANCE.KING_X)<90) showQuest=true; else if(Math.abs(P.x-BALANCE.MAGIC_X)<90){ showShop=true; showScrolls=true; magicMode=true; } else if(Math.abs(P.x-BALANCE.SHOP_X)<90){ showShop=true; magicMode=false; } else usePotion('hp'); }
+  if(e.code==='KeyE'){ const nx=nearExit(); if(TEST_GOLD&&MAP.id===0&&Math.abs(P.x-150)<70&&!nx){ giveTestGold(); return; } if(nx) goExit(nx); else if(MAP.id===0&&Math.abs(P.x-BALANCE.KING_X)<90) showQuest=true; else if(MAP.id===0&&Math.abs(P.x-BALANCE.MAGIC_X)<90){ showShop=true; showScrolls=true; magicMode=true; } else if(MAP.id===0&&Math.abs(P.x-BALANCE.SHOP_X)<90){ showShop=true; magicMode=false; } else usePotion('hp'); }
   if(e.code==='KeyT' && P.level>=BALANCE.CLASS_CHANGE_LEVEL){ showClassMenu=true; classNotice=false; }
   if(e.code==='KeyG'){ showTele=true; }
   if(e.code==='KeyZ'||e.code==='KeyW'||e.code==='ArrowUp') doJump();
 });
 addEventListener('keyup', e=>keys[e.code]=false);
+cv.addEventListener('mousedown', e=>{ const r=cv.getBoundingClientRect(); const p={x:(e.clientX-r.left)/(r.width/W), y:(e.clientY-r.top)/(r.height/H)}; if(tgHit(p)) giveTestGold(); });
 
 function buyScroll(x){
   if(P.scrolls[x.id]){ floatText(P.x,P.y-60,'已經學咗','#9aa'); return; }
@@ -333,7 +372,7 @@ function buyPotion(kind){
   P.gold -= price; P.pots[kind]++;
   saveGame();
 }
-const inTown = ()=> P.x < BALANCE.TOWN_END;
+const inTown = ()=> !!(MAP&&MAP.safe);
 
 /* ---------------- 國王任務 ×4 + 勛章 ---------------- */
 const QUESTS=[
@@ -365,7 +404,7 @@ function teleportTo(i){
   if(!P.visited[z.name]){ floatText(P.x,P.y-60,'未到過「'+z.name+'」,行過去先開到傳送','#ffb86b'); return; }
   const cost=i===0?0:100;
   if(P.gold<cost){ floatText(P.x,P.y-60,'傳送費 '+cost+' 金唔夠','#ff6b6b'); return; }
-  P.gold-=cost; P.x=z.x; P.y=GROUND_Y-P.h; P.vx=P.vy=0; showTele=false;
+  P.gold-=cost; showTele=false; loadMap(z.map,z.x);
   floatText(P.x,P.y-50,'傳送到 '+z.name,'#8ecaff',18); spawnRing(P.x,P.y,'#8ecaff'); saveGame();
 }
 /* ---------------- 神秘寶物(紫色問號) ---------------- */
@@ -420,6 +459,7 @@ const btnSkill2={x:W-160,y:H-152,r:24,label:'技2'}, btnSkill3={x:W-52,y:H-250,r
 function tpos(t){ const r=cv.getBoundingClientRect(); return {x:(t.clientX-r.left)/(r.width/W), y:(t.clientY-r.top)/(r.height/H)}; }
 cv.addEventListener('touchstart', e=>{ e.preventDefault();
   for(const t of e.changedTouches){ const p=tpos(t);
+    if(tgHit(p)){ giveTestGold(); continue; }
     if(p.y>96&&p.y<118&&p.x<340&&!showShop&&!showClassMenu){ spellOff+=3; if(spellOff>=mySpells().length) spellOff=0; }
     else if(p.x<W*0.45 && p.y>H*0.45 && !touch.joy){ touch.joy=t.identifier; touch.jx=p.x; touch.jy=p.y; touch.ox=p.x; touch.oy=p.y; }
     else if(showShop){ pickShopTouch(p); }
@@ -433,8 +473,9 @@ cv.addEventListener('touchstart', e=>{ e.preventDefault();
     else if(dist(p,btnPotHp)<btnPotHp.r+10){ usePotion('hp'); }
     else if(dist(p,btnPotMp)<btnPotMp.r+10){ usePotion('mp'); }
     else if(showClassMenu) pickClassTouch(p);
-    else if(Math.abs(p.x+camX-BALANCE.MAGIC_X)<90 && p.y>H*0.3 && p.y<H*0.95){ showShop=true; showScrolls=true; magicMode=true; }
-    else if(Math.abs(p.x+camX-BALANCE.SHOP_X)<80 && p.y>H*0.5 && p.y<H*0.95){ showShop=true; magicMode=false; }
+    else if(MAP.exits.some(x=>(x.kind==='door'||x.kind==='ladder')&&Math.abs(p.x+camX-x.x)<80&&Math.abs(P.x-x.x)<160)){ goExit(MAP.exits.find(x=>(x.kind==='door'||x.kind==='ladder')&&Math.abs(p.x+camX-x.x)<80)); }
+    else if(MAP.id===0&&Math.abs(p.x+camX-BALANCE.MAGIC_X)<90 && p.y>H*0.3 && p.y<H*0.95){ showShop=true; showScrolls=true; magicMode=true; }
+    else if(MAP.id===0&&Math.abs(p.x+camX-BALANCE.SHOP_X)<80 && p.y>H*0.5 && p.y<H*0.95){ showShop=true; magicMode=false; }
     else if(P.level>=BALANCE.CLASS_CHANGE_LEVEL && p.y<120 && p.x>W-160){ showClassMenu=true; classNotice=false; }
   }},{passive:false});
 cv.addEventListener('touchmove', e=>{ e.preventDefault();
@@ -590,6 +631,7 @@ function drawWeapons(){
   ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText('(點此返回)',W/2,H-16); ctx.textAlign='left';
 }
 const SP=[
+ {id:'fire1',n:'火球一',req:1,mp:8,cd:.6,price:0,sk:'mana'},
  {id:'tackle',n:'衝撞',cls:['commoner'],kit:1,req:0,mp:10,cd:.8,sk:'mana'},
  {id:'stone',n:'投石',cls:['commoner'],kit:1,req:0,mp:15,cd:1.2,sk:'mana'},
  {id:'charge',n:'蓄力斬',cls:['commoner'],kit:1,req:0,mp:25,cd:2,sk:'mana'},
@@ -599,7 +641,6 @@ const SP=[
  {id:'wolf',n:'狼襲',cls:['tamer'],kit:1,req:0,mp:10,cd:.8,sk:'mana'},
  {id:'roar',n:'獅子吼',cls:['tamer'],kit:1,req:0,mp:15,cd:1.2,sk:'mana'},
  {id:'wolves',n:'狼群',cls:['tamer'],kit:1,req:0,mp:25,cd:2,sk:'mana'},
- {id:'fire1',n:'火球一',req:1,mp:8,cd:.6,price:0,sk:'mana'},
  {id:'fire2',n:'火球二',req:10,mp:14,cd:.8,price:150,sk:'mana'},
  {id:'flame1',n:'火焰一',req:20,mp:18,cd:1,price:400,sk:'mana'},
  {id:'wind',n:'旋風',cls:['mage','summoner','monk'],req:15,mp:16,cd:1,price:300,sk:'mana'},
@@ -749,6 +790,17 @@ function update(dt){
   if(mv!==0) P.face = mv>0?1:-1;
   P.vy += 0.62; if(P.vy>16)P.vy=16;
   P.x += P.vx; P.y += P.vy;
+  arriveT-=dt; banner.t-=dt;
+  { let moved=false;
+    if(arriveT<=0){
+      for(const ex of MAP.exits){
+        if(ex.kind==='edge' && ex.side==='L' && P.x<=18 && P.vx<0){ if(ex.blocked){ if(!P.blockMsg||P.blockMsg<time){ floatText(P.x+30,P.y-50,ex.blocked+'(去唔到)','#ffb86b'); P.blockMsg=time+2; } } else { goExit(ex); moved=true; break; } }
+        if(ex.kind==='edge' && ex.side==='R' && P.x>=WORLD_W-18 && P.vx>0){ if(ex.blocked){ if(!P.blockMsg||P.blockMsg<time){ floatText(P.x-30,P.y-50,ex.blocked+'(去唔到)','#ffb86b'); P.blockMsg=time+2; } } else { goExit(ex); moved=true; break; } }
+        if(ex.kind==='wall' && Math.abs(P.x-ex.x)<26){ goExit(ex); moved=true; break; }
+      }
+    }
+    if(moved) return;
+  }
   P.x = clamp(P.x, 16, WORLD_W-16);
   P.onGround=false;
   for(const pl of platforms){
@@ -756,12 +808,12 @@ function update(dt){
       P.y=pl.y-P.h; P.vy=0; P.onGround=true; P.jumps=0;
     }
   }
-  if(P.y>H+200){ P.y=GROUND_Y-P.h; P.vy=0; P.x=BALANCE.RESPAWN_X; }
+  if(P.y>H+200){ P.y=GROUND_Y-P.h; P.vy=0; P.x=Math.min(P.x,WORLD_W-100); }
   P.atkCd-=dt; P.skillCd-=dt; P.comboT-=dt; P.iframes-=dt; P.hurtT-=dt; swing-=dt;
   // 自然回復 = floor(技能等級/2) 每秒
   P.hp = clamp(P.hp + Math.floor(P.skills.life/2)*dt, 0, maxHP());
   P.mp = clamp(P.mp + Math.floor(P.skills.mana/2)*dt, 0, maxMP());
-  if(enemies.length < BALANCE.MONSTERS_ON_MAP && Math.random()<0.03) spawnEnemy();
+  if(MAP.mon && enemies.length < MAP.count && Math.random()<0.03) spawnEnemy();
   for(const e of [...enemies]){
     e.phase+=dt; e.touchCd-=dt; e.hurtT-=dt;
     if(e.t.regen) e.hp = Math.min(e.maxhp, e.hp + e.t.regen*dt);
@@ -773,7 +825,7 @@ function update(dt){
       const wantChase = e.t.chase && !playerInTown;
       e.x += wantChase? clamp(dx,-1,1)*e.t.spd : Math.sin(e.phase*0.8)*0.6;
       e.y += Math.sin(e.phase*3)*0.8 + (wantChase? clamp((P.y-40-e.y),-1,1)*0.6 : 0);
-      e.x = Math.max(e.x, BALANCE.TOWN_END+20);
+      e.x = clamp(e.x,16,WORLD_W-16);
       e.face = dx>0?1:-1;
     } else {
       if(e.t.chase && !playerInTown){ e.vx += clamp(dx,-1,1)*e.t.spd*0.1; e.face = dx>0?1:-1; }
@@ -783,7 +835,6 @@ function update(dt){
       if(e.t.key==='blob' && e.onG && Math.random()<0.02) e.vy=-8;
       e.onG=false;
       for(const pl of platforms) if(e.vy>=0 && e.x+e.w/2>pl.x && e.x-e.w/2<pl.x+pl.w && e.y+e.h>=pl.y && e.y+e.h-e.vy<=pl.y+8){ e.y=pl.y-e.h; e.vy=0; e.onG=true; }
-      if(e.x < BALANCE.TOWN_END+10){ e.x = BALANCE.TOWN_END+10; e.vx = Math.abs(e.vx)*0.5; } // 唔入安全區
       e.x=clamp(e.x,16,WORLD_W-16);
     }
     // 劍兵主動攻擊(用 atk,唔係 touch)
@@ -897,27 +948,27 @@ function draw(){
   ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0);
   ctx.clearRect(0,0,W,H);
   const sx = (Math.random()-0.5)*shake, sy=(Math.random()-0.5)*shake;
-  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#141a35'); g.addColorStop(.7,'#23304f'); g.addColorStop(1,'#31456b');
+  const TH=THEMES[MAP.theme]||THEMES.town; const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,TH.sky[0]); g.addColorStop(.7,TH.sky[1]); g.addColorStop(1,TH.sky[2]);
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   ctx.fillStyle='rgba(255,255,255,.5)';
-  for(let i=0;i<40;i++){ const x=(i*173)%W, y=(i*97)%260; ctx.globalAlpha=0.3+0.3*Math.sin(time*2+i); ctx.fillRect(x,y,2,2); }
+  if(!TH.cave) for(let i=0;i<40;i++){ const x=(i*173)%W, y=(i*97)%260; ctx.globalAlpha=0.3+0.3*Math.sin(time*2+i); ctx.fillRect(x,y,2,2); }
   ctx.globalAlpha=1;
-  ctx.fillStyle='#1c2542';
+  ctx.fillStyle=TH.hill1;
   for(let i=0;i<8;i++){ const bx=i*520-(camX*0.3%520); hill(bx-80, 400, 300, 130); }
-  ctx.fillStyle='#232f52';
+  ctx.fillStyle=TH.hill2;
   for(let i=0;i<6;i++){ const bx=i*640-(camX*0.55%640); hill(bx-100, 440, 360, 110); }
   ctx.save(); ctx.translate(-camX+sx, sy);
   for(const pl of platforms){
-    ctx.fillStyle = pl.y>=GROUND_Y? '#2f3d28' : '#3a4a33';
+    ctx.fillStyle = pl.y>=GROUND_Y? TH.gd : TH.pd;
     ctx.fillRect(pl.x,pl.y,pl.w,pl.h);
-    ctx.fillStyle = pl.y>=GROUND_Y? '#4d6b3c' : '#5c7a4a';
+    ctx.fillStyle = pl.y>=GROUND_Y? TH.gt : TH.pt;
     ctx.fillRect(pl.x,pl.y,pl.w,5);
   }
-  // 安全區結界線
-  ctx.strokeStyle='rgba(142,202,255,.5)'; ctx.setLineDash([6,8]); ctx.lineWidth=2;
-  ctx.beginPath(); ctx.moveTo(BALANCE.TOWN_END,120); ctx.lineTo(BALANCE.TOWN_END,GROUND_Y); ctx.stroke(); ctx.setLineDash([]);
+  drawScenery(TH);
+  if(MAP.id===0){
   // 主城建築
   house(120, GROUND_Y, '#7c5a3a', '旅館');
+  if(TEST_GOLD&&Math.abs(P.x-150)<70){ ctx.fillStyle='#ffd166'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText('按 E 試玩 +10,000金(測試功能)',175,GROUND_Y-136); ctx.textAlign='left'; }
   house(260, GROUND_Y, '#5a6b8c', '雜貨店');
   house(430, GROUND_Y, '#6b4d7c', '轉職所');
   house(530, GROUND_Y, '#8c7c3a', '皇宮');
@@ -940,14 +991,7 @@ function draw(){
     ctx.fillStyle='#ffe066'; ctx.font='bold 13px system-ui'; ctx.textAlign='center';
     ctx.fillText('按 E 開雜貨店', BALANCE.SHOP_X+30, GROUND_Y-108); ctx.textAlign='left';
   }
-  // 區域牌
-  ctx.font='bold 13px system-ui'; ctx.textAlign='center';
-  for(const z of ZONES){
-    ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fillRect(z.x-70, 132, 140, 22);
-    ctx.fillStyle = z.x<BALANCE.TOWN_END? '#8ecaff':'#cfd3e6';
-    ctx.fillText(z.name, z.x, 148);
   }
-  ctx.textAlign='left';
   for(const tr of treasures){ ctx.fillStyle='#b78bff'; ctx.fillRect(tr.x-8,tr.y-8,16,16); ctx.strokeStyle='#e5c6ff'; ctx.strokeRect(tr.x-8.5,tr.y-8.5,16,16); ctx.fillStyle='#fff'; ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.fillText('?',tr.x,tr.y+4); ctx.textAlign='left'; }
   for(const d of drops){
     if(d.life<8 && Math.floor(d.life*6)%2) continue;
@@ -979,12 +1023,56 @@ function draw(){
   ctx.textAlign='left';
   ctx.restore();
   drawHUD();
+  if(MAP&&banner.t>0){ ctx.globalAlpha=Math.min(1,banner.t); ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(W/2-170,76,340,40); ctx.fillStyle='#fff'; ctx.font='bold 20px system-ui'; ctx.textAlign='center'; ctx.fillText(banner.txt,W/2,103); ctx.textAlign='left'; ctx.globalAlpha=1; }
+  if(TEST_GOLD&&MAP&&MAP.safe&&!showShop&&!showClassMenu&&!showTele&&!showQuest){ ctx.fillStyle='rgba(255,209,102,.18)'; ctx.fillRect(TG_BTN.x,TG_BTN.y,TG_BTN.w,TG_BTN.h); ctx.strokeStyle='#ffd166'; ctx.strokeRect(TG_BTN.x+.5,TG_BTN.y+.5,TG_BTN.w,TG_BTN.h); ctx.fillStyle='#ffd166'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText('試玩 +10,000金',TG_BTN.x+TG_BTN.w/2,TG_BTN.y+20); ctx.font='9px system-ui'; ctx.fillStyle='#bba'; ctx.fillText('測試功能',TG_BTN.x+TG_BTN.w/2,TG_BTN.y+42); ctx.textAlign='left'; }
   if(showShop) drawShop();
   else if(showClassMenu) drawClassMenu();
   else if(showTele) drawTele();
   else if(showQuest) drawQuest();
   else if(classNotice){ ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(W/2-230,64,460,34); ctx.fillStyle='#ffe066'; ctx.font='bold 15px system-ui'; ctx.textAlign='center'; ctx.fillText('可以轉職了!按 C 或點右上「轉職」',W/2,86); ctx.textAlign='left'; }
   if(P.dead){ ctx.fillStyle='rgba(10,10,20,.6)'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#ff6b6b'; ctx.font='bold 30px system-ui'; ctx.textAlign='center'; ctx.fillText('你倒下了…',W/2,H/2-10); ctx.fillStyle='#fff'; ctx.font='15px system-ui'; ctx.fillText(Math.ceil(P.deadT)+' 秒後在晨曦鎮重生(短暫無敵)',W/2,H/2+22); ctx.textAlign='left'; }
+}
+const THEMES={
+ town:{sky:['#141a35','#23304f','#31456b'],hill1:'#1c2542',hill2:'#232f52',gd:'#2f3d28',gt:'#4d6b3c',pd:'#3a4a33',pt:'#5c7a4a'},
+ grass:{sky:['#1d3b5c','#3a6b7a','#6a9a78'],hill1:'#24503f',hill2:'#2d6a47',gd:'#3a5a28',gt:'#6fae3c',pd:'#4a6a33',pt:'#7cc04a'},
+ valley:{sky:['#16304a','#255a6e','#3a8a8a'],hill1:'#1b4a55',hill2:'#226a6a',gd:'#2b4a3a',gt:'#4fae9a',pd:'#33564a',pt:'#5fc2aa'},
+ cave:{cave:1,sky:['#0c0a12','#17121f','#241a2a'],hill1:'#1a1424',hill2:'#221a30',gd:'#2a2230',gt:'#5a4a66',pd:'#352a3f',pt:'#6a5a76'},
+ forest:{sky:['#0c1226','#142a3a','#1e3d3a'],hill1:'#0f2a2a',hill2:'#143a30',gd:'#1f3324',gt:'#3e7a3a',pd:'#27402b',pt:'#4a8a44'},
+ ridge:{sky:['#1a1a2e','#3a2a3a','#6a4a4a'],hill1:'#2a2230',hill2:'#3a2c38',gd:'#3a3030',gt:'#8a6a5a',pd:'#4a3a3a',pt:'#9a7a6a'},
+ pass:{sky:['#16203a','#2a3a5a','#4a5a7a'],hill1:'#222c46',hill2:'#2c3a5a',gd:'#3a3f4a',gt:'#7a8a9a',pd:'#444a58',pt:'#8a9aaa'},
+};
+function drawScenery(TH){
+  ctx.textAlign='center';
+  if(TH.cave){ ctx.fillStyle='#120e1a'; for(let i=0;i<MAP.w/90;i++){ const x=i*90+((i*37)%30), h=30+((i*53)%60); ctx.beginPath(); ctx.moveTo(x-18,0); ctx.lineTo(x,h); ctx.lineTo(x+18,0); ctx.fill(); } }
+  // 傳送點
+  const tp=MAP.tele; ctx.fillStyle='rgba(142,202,255,.25)'; ctx.fillRect(tp-16,GROUND_Y-70,32,70);
+  ctx.fillStyle=P.visited&&P.visited[ZONES[MAP.id].name]?'#8ecaff':'#556'; ctx.fillRect(tp-12,GROUND_Y-8,24,8);
+  ctx.fillStyle='#8ecaff'; ctx.font='11px system-ui'; ctx.fillText('傳送點',tp,GROUND_Y-76);
+  for(const ex of MAP.exits){
+    if(ex.kind==='edge'){
+      const x= ex.side==='L'? 40 : MAP.w-40;
+      if(ex.blocked){ ctx.fillStyle='#3a3a44'; ctx.fillRect(ex.side==='L'?0:MAP.w-30,GROUND_Y-150,30,150);
+        ctx.fillStyle='#ffb86b'; ctx.font='bold 12px system-ui'; ctx.fillText(ex.blocked,x+(ex.side==='L'?20:-20),GROUND_Y-160); }
+      else { ctx.fillStyle='#ffe066'; ctx.font='bold 14px system-ui'; ctx.fillText((ex.side==='L'?'← ':'')+ex.label+(ex.side==='R'?' →':''),x+(ex.side==='L'?50:-50),GROUND_Y-30);
+        ctx.fillStyle='rgba(255,224,102,.12)'; ctx.fillRect(ex.side==='L'?0:MAP.w-60,GROUND_Y-200,60,200); }
+    } else if(ex.kind==='door'){
+      ctx.fillStyle='#14101c'; ctx.beginPath(); ctx.moveTo(ex.x-34,GROUND_Y); ctx.lineTo(ex.x-34,GROUND_Y-70); ctx.arc(ex.x,GROUND_Y-70,34,Math.PI,0); ctx.lineTo(ex.x+34,GROUND_Y); ctx.fill();
+      ctx.strokeStyle='#6a5a76'; ctx.lineWidth=4; ctx.stroke();
+      ctx.fillStyle='#e5c6ff'; ctx.font='bold 13px system-ui'; ctx.fillText(ex.label,ex.x,GROUND_Y-122);
+      if(Math.abs(P.x-ex.x)<70){ ctx.fillStyle='#ffe066'; ctx.fillText('按 E 進入',ex.x,GROUND_Y-140); }
+    } else if(ex.kind==='ladder'){
+      const top=GROUND_Y-200; ctx.strokeStyle='#a07a4a'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(ex.x-12,GROUND_Y); ctx.lineTo(ex.x-12,top); ctx.moveTo(ex.x+12,GROUND_Y); ctx.lineTo(ex.x+12,top); ctx.stroke();
+      ctx.lineWidth=3; for(let y=GROUND_Y-14;y>top;y-=22){ ctx.beginPath(); ctx.moveTo(ex.x-12,y); ctx.lineTo(ex.x+12,y); ctx.stroke(); }
+      ctx.fillStyle='#e5c6ff'; ctx.font='bold 13px system-ui'; ctx.fillText(ex.label,ex.x,top-10);
+      if(Math.abs(P.x-ex.x)<70){ ctx.fillStyle='#ffe066'; ctx.fillText('按 E 爬梯',ex.x,top-28); }
+    } else if(ex.kind==='wall'){
+      ctx.fillStyle='#3d3446'; ctx.fillRect(ex.x-22,GROUND_Y-140,44,140);
+      ctx.strokeStyle='#120e1a'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(ex.x-4,GROUND_Y-140); ctx.lineTo(ex.x+6,GROUND_Y-100); ctx.lineTo(ex.x-8,GROUND_Y-60); ctx.lineTo(ex.x+4,GROUND_Y); ctx.stroke();
+      ctx.fillStyle='rgba(229,198,255,.25)'; ctx.fillRect(ex.x-22,GROUND_Y-140,44,140);
+      ctx.fillStyle='#e5c6ff'; ctx.font='bold 13px system-ui'; ctx.fillText(ex.label,ex.x-30,GROUND_Y-152);
+    }
+  }
+  ctx.textAlign='left';
 }
 function hill(x,y,w,h){ ctx.beginPath(); ctx.ellipse(x+w/2,y,w/2,h,0,Math.PI,0); ctx.fill(); }
 function house(x,gy,c,label){
@@ -1061,7 +1149,7 @@ function drawHUD(){
   ctx.fillText(CLASSES[P.cls].name+' Lv'+P.level, 212, 26);
   ctx.font='11px system-ui'; ctx.fillStyle='#cfd3e6';
   ctx.fillText('HP '+Math.ceil(P.hp)+'/'+maxHP()+'  MP '+Math.floor(P.mp)+'/'+maxMP(), 212, 42);
-  ctx.fillText('金幣 '+P.gold+'  擊殺 '+P.kills+'  勛章 '+P.medals+(inTown()?'  ·安全區':''), 212, 57);
+  ctx.fillText('金幣 '+P.gold+'  擊殺 '+P.kills+'  勛章 '+P.medals+'  ·'+(MAP?MAP.name+(MAP.safe?'(安全區)':''):''), 212, 57);
   ctx.fillStyle='#8a93b8';
   ctx.fillText('技能 生命'+P.skills.life+' 魔力'+P.skills.mana+' 力量'+P.skills.power+' 防禦'+P.skills.guard+(P.changes?('  轉職×'+P.changes):''), 14, 76);
   ctx.fillText('藥水 HP×'+P.pots.hp+'(Q)  MP×'+P.pots.mp+'(R)  武器:'+(P.weapon? WBY[P.weapon].n+' '+(P.weapons[P.weapon]<0?'∞':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur) : '空手')+'  ·自動存檔', 14, 92);
@@ -1155,8 +1243,8 @@ function drawClassMenu(){
 }
 
 /* ---------------- Loop ---------------- */
-for(let i=0;i<6;i++) spawnEnemy();
 let loadedSave=loadGame();
+if(!MAP) loadMap(0,BALANCE.RESPAWN_X);
 let loginOpen=!acct;
 const loginEl=document.getElementById('login');
 async function tryLogin(){
