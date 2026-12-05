@@ -13,7 +13,7 @@
 </head>
 <body>
 <div id="wrap"><canvas id="c" width="960" height="540"></canvas></div>
-<div id="hint">鍵盤:A/D移動 · Z跳 · 空白攻擊 · X/C/V魔法(B換頁) · E用道具/開店/見國王 · Q/R食藥 · I狀態 · T轉職 · G傳送 · 手機:左搖桿+右按鈕</div>
+<div id="hint">鍵盤:A/D移動 · Z或N跳 · 空白或/攻擊 · X/C/V或M/,/.魔法(B換頁) · 按住攻擊/魔法=連發 · E用道具/開店 · Q/R食藥 · I狀態 · T轉職 · G傳送</div>
 <button id="lsw" style="position:fixed;top:6px;right:6px;z-index:5;background:rgba(20,26,38,.7);color:#9ab;border:1px solid #445;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer">切換帳號</button>
 <div id="login" style="position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:10">
 <div style="background:#141a26;border:2px solid #445577;border-radius:10px;padding:22px;width:280px;color:#dde;text-align:center">
@@ -414,7 +414,7 @@ let shake=0, hitstop=0, classNotice=false, showClassMenu=false, showShop=false;
 const keys={};
 addEventListener('keydown', e=>{
   keys[e.code]=true;
-  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Slash','Comma','Period'].includes(e.code)) e.preventDefault();
   if(showShop){
     if(showScrolls){ const L=shopScrolls(); const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code); if(i>=0&&L[i]) buyScroll(L[i]); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE'){ showScrolls=false; if(magicMode){ showShop=false; magicMode=false; } } return; }
     if(showThrows){ const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code); if(i>=0) buyThrow(i); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showThrows=false; return; }
@@ -441,10 +441,10 @@ addEventListener('keydown', e=>{
     return;
   }
   if(e.code==='KeyI'){ showStatus=true; statusTab='basic'; return; }
-  if(e.code==='Space'||e.code==='KeyJ') doAttack();
-  if(e.code==='KeyX'||e.code==='KeyK') doSkill(1);
-  if(e.code==='KeyC') doSkill(2);
-  if(e.code==='KeyV') doSkill(3);
+  if(e.code==='Space'||e.code==='KeyJ'||e.code==='Slash'){ if(!e.repeat) doAttack(); }
+  if(e.code==='KeyX'||e.code==='KeyK'||e.code==='KeyM'){ if(!e.repeat) doSkill(1); }
+  if(e.code==='KeyC'||e.code==='Comma'){ if(!e.repeat) doSkill(2); }
+  if(e.code==='KeyV'||e.code==='Period'){ if(!e.repeat) doSkill(3); }
   if(e.code==='KeyB'){ spellOff+=3; if(spellOff>=mySpells().length) spellOff=0; }
   if(e.code==='KeyQ') usePotion('hp');
   if(e.code==='KeyR') usePotion('mp');
@@ -460,7 +460,7 @@ addEventListener('keydown', e=>{
   }
   if(e.code==='KeyT' && P.level>=BALANCE.CLASS_CHANGE_LEVEL){ showClassMenu=true; classNotice=false; }
   if(e.code==='KeyG'){ showTele=true; }
-  if(e.code==='KeyZ'||e.code==='KeyW'||e.code==='ArrowUp') doJump();
+  if(e.code==='KeyZ'||e.code==='KeyN'||e.code==='KeyW'||e.code==='ArrowUp') doJump();
 });
 addEventListener('keyup', e=>keys[e.code]=false);
 cv.addEventListener('mousedown', e=>{ const r=cv.getBoundingClientRect(); const p={x:(e.clientX-r.left)/(r.width/W), y:(e.clientY-r.top)/(r.height/H)}; if(tgHit(p)) giveTestGold(); });
@@ -836,8 +836,8 @@ function doSkill(slot){
   if(P.dead||showClassMenu||showShop||showStatus||showTele||showQuest||showGuild||P.skillCd>0) return;
   const L=mySpells(); const sp=L[spellOff+slot-1]; if(!sp) return;
   const sk=P.skills[sp.sk]||0;
-  if(sk<sp.req){ floatText(P.x,P.y-30,sp.n+'需要'+skillName(sp.sk)+'技'+sp.req,'#ffb86b'); return; }
-  if(P.mp<sp.mp){ floatText(P.x,P.y-30,'MP 不足','#8ecaff'); return; }
+  if(sk<sp.req){ if(time>=skillMsgT){ floatText(P.x,P.y-30,sp.n+'需要'+skillName(sp.sk)+'技'+sp.req,'#ffb86b'); skillMsgT=time+0.9; } return; }
+  if(P.mp<sp.mp){ if(time>=skillMsgT){ floatText(P.x,P.y-30,'MP 不足','#8ecaff'); skillMsgT=time+0.9; } return; }
   if(sp.dyn){ doDynamic(sp); return; }
   P.mp-=sp.mp; P.skillCd=sp.cd;
   gainProf(sp.sk==='summon'?'summon':'mana', BALANCE.PROF_PER_CAST);
@@ -881,12 +881,17 @@ function doKit(key,m){
 
 
 /* ---------------- Update ---------------- */
-let swing=0, swingCombo=1, camX=0, time=0;
+let swing=0, swingCombo=1, camX=0, time=0, skillMsgT=0;
 function update(dt){
   time+=dt;
   if(!P.dead){ P.hp=Math.min(maxHP(),P.hp+P.skills.life*0.5*dt); P.mp=Math.min(maxMP(),P.mp+P.skills.mana*0.5*dt); }
   if(hitstop>0){ hitstop--; return; }
   if(P.dead){ P.deadT-=dt; if(P.deadT<=0) respawn(); return; }
+  // 按住攻擊/技能鍵:冷卻同MP一許可立即再放 (doAttack/doSkill 自己擋冷卻同菜單)
+  if(keys['Space']||keys['KeyJ']||keys['Slash']) doAttack();
+  if(keys['KeyX']||keys['KeyK']||keys['KeyM']) doSkill(1);
+  if(keys['KeyC']||keys['Comma']) doSkill(2);
+  if(keys['KeyV']||keys['Period']) doSkill(3);
   let mv=0;
   if(keys['ArrowLeft']||keys['KeyA']) mv-=1;
   if(keys['ArrowRight']||keys['KeyD']) mv+=1;
