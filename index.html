@@ -78,7 +78,7 @@ let platforms = [{x:0,y:GROUND_Y,w:WORLD_W,h:70}];
 /* ---------------- 地圖(版圖):一次只模擬玩家所在嘅地圖 ---------------- */
 const MAPS=[
  {id:0,name:'晨曦鎮',zname:'晨曦鎮(安全區)',w:1300,safe:true,theme:'town',tele:300,
-  exits:[{kind:'edge',side:'R',to:1,tx:90,label:'微風草原'},{kind:'edge',side:'L',blocked:'城牆'}]},
+  exits:[{kind:'edge',side:'R',to:1,tx:90,label:'微風草原'},{kind:'edge',side:'L',blocked:'城牆'},{kind:'door',x:1050,to:7,tx:640,label:'幫屋'}]},
  {id:1,name:'微風草原',zname:'微風草原 · 草靈',w:3200,mon:[['sprout',1]],count:7,theme:'grass',tele:170,
   exits:[{kind:'edge',side:'L',to:0,tx:1210,label:'晨曦鎮'},{kind:'edge',side:'R',to:2,tx:90,label:'露珠谷'}]},
  {id:2,name:'露珠谷',zname:'露珠谷 · 史萊姆',w:3600,mon:[['blob',1]],count:8,theme:'valley',tele:170,
@@ -92,6 +92,16 @@ const MAPS=[
   exits:[{kind:'edge',side:'L',to:4,tx:3910,label:'夜翼林'},{kind:'ladder',x:3000,dir:'up',to:6,tx:300,label:'梯 ↑ 嶺頂關隘'},{kind:'edge',side:'R',blocked:'巨石封路'}]},
  {id:6,name:'嶺頂關隘',zname:'嶺頂關隘(安全區)',w:1400,safe:true,theme:'pass',tele:700,
   exits:[{kind:'ladder',x:300,dir:'down',to:5,tx:3000,label:'梯 ↓ 鏽劍嶺'},{kind:'edge',side:'L',blocked:'關牆'},{kind:'edge',side:'R',blocked:'更多地區開發中'}]},
+ {id:7,name:'幫屋大廳',zname:'幫屋大廳(安全區)',w:1300,safe:true,theme:'hall',tele:640,
+  exits:[{kind:'door',x:200,to:0,tx:1050,label:'出口(晨曦鎮)'},{kind:'door',x:460,to:8,tx:500,label:'靜心房',cond:'med'},{kind:'door',x:860,to:9,tx:500,label:'練功房',cond:'train'},{kind:'door',x:1140,to:10,tx:500,label:'儲物室',cond:'store'}]},
+ {id:8,name:'靜心房',zname:'靜心房(安全區)',w:1000,safe:true,theme:'med',tele:500,
+  exits:[{kind:'door',x:110,to:7,tx:460,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'靜心結界'}]},
+ {id:9,name:'練功房',zname:'練功房',w:1600,theme:'train',tele:170,count:8,
+  exits:[{kind:'door',x:110,to:7,tx:860,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}],
+  trainLv:()=>P.guild.train2?2:(P.guild.train1?1:0)},
+ {id:10,name:'儲物室',zname:'儲物室(安全區)',w:1000,safe:true,theme:'store',tele:500,
+  exits:[{kind:'door',x:110,to:7,tx:1140,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}]},
+
 ];
 const ZONES = MAPS.map(m=>({x:m.tele,name:m.zname,map:m.id}));
 let MAP=null, arriveT=0, banner={t:0,txt:''};
@@ -131,6 +141,8 @@ const P = {
   throws:{dart:0,knife:0,boom:0}, tfruit:0,
   weapons:{}, weapon:null, armors:{}, armor:null,
   quest:null, medals:0, visited:{}, starIron:0,
+  guild:{owned:false, med:false, train:false, store:false, gsk:false, train1:false, train2:false, gskills:{}, fund:0, stash:{}},
+  inMed:false,
   scrolls:{fire1:true},
   hp:30, mp:15,
   pots:{hp:0,mp:0},
@@ -146,7 +158,7 @@ const xpNext = ()=>Math.ceil(BALANCE.XP_BASE * Math.pow(P.level, BALANCE.XP_EXP)
 const profNext = k =>Math.ceil(BALANCE.PROF_BASE * Math.pow(P.skills[k], BALANCE.PROF_EXP));
 
 function gainProf(k, n){
-  P.prof[k]+=n;
+  P.prof[k]+=n*profMult(k);
   while(P.prof[k] >= profNext(k)){ P.prof[k]-=profNext(k); P.skills[k]++; floatText(P.x,P.y-30, skillName(k)+'技 Lv'+P.skills[k], '#9fd0ff'); }
 }
 /* ---------------- 存檔(localStorage,每部裝置各自一份) ---------------- */
@@ -157,7 +169,7 @@ const ACCT_KEY='ai-isekai-acct-v1';
 let acct=null; try{acct=JSON.parse(localStorage.getItem(ACCT_KEY)||'null');}catch(e){}
 let cloudDirty=false,cloudBusy=false;
 let saveDirty=false;
-function buildSave(){return {cls:P.cls,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,weapons:P.weapons,weapon:P.weapon,armors:P.armors,armor:P.armor,quest:P.quest,medals:P.medals,visited:P.visited,starIron:P.starIron,map:P.map,px:Math.round(P.x),changes:P.changes,ts:Date.now()};}
+function buildSave(){return {cls:P.cls,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,weapons:P.weapons,weapon:P.weapon,armors:P.armors,armor:P.armor,quest:P.quest,medals:P.medals,visited:P.visited,starIron:P.starIron,guild:P.guild,map:P.map,px:Math.round(P.x),changes:P.changes,ts:Date.now()};}
 function applySave(s){P.cls=s.cls||'commoner'; P.level=s.level||1; P.xp=s.xp||0; P.gold=s.gold||0; P.kills=s.kills||0;
   Object.assign(P.base,s.base||{}); Object.assign(P.legacy,s.legacy||{});
   Object.assign(P.skills,s.skills||{}); Object.assign(P.prof,s.prof||{});
@@ -165,7 +177,7 @@ function applySave(s){P.cls=s.cls||'commoner'; P.level=s.level||1; P.xp=s.xp||0;
   Object.assign(P.throws,s.throws||{}); P.tfruit=s.tfruit||0;
   P.weapons=s.weapons||{}; P.weapon=s.weapon||null; P.armors=s.armors||{}; P.armor=s.armor||null;
   P.quest=s.quest||null; P.medals=s.medals||0; P.visited=s.visited||{}; P.starIron=s.starIron||0;
-  P.hp=maxHP(); P.mp=maxMP();
+  P.hp=maxHP(); P.mp=maxMP(); P.guild=Object.assign(P.guild,s.guild||{});
   if(s.map!==undefined&&MAPS[s.map]&&!MAPS[s.map].blocked) loadMap(s.map, s.px||MAPS[s.map].tele); else loadMap(0,BALANCE.RESPAWN_X);}
 function saveGame(){
   if(P.dead) return;
@@ -250,18 +262,26 @@ const ETYPES = [
   {key:'blob',  name:'露珠史萊姆', tier:1, hp:22, touch:3, atk:6,  spd:1.1, w:30,h:24, color:'#67e8f9', fly:false, chase:true,  regen:0, def:0,  zone:[4500,7500], gold:1},
   {key:'bat',   name:'夜翼蝠',    tier:2, hp:16, touch:4, atk:8,  spd:2.2, w:26,h:18, color:'#c084fc', fly:true,  chase:true,  regen:0, def:0,  zone:[7500,10000], gold:1},
   {key:'skel',  name:'鏽劍衛兵',  tier:3, hp:42, touch:5, atk:12, spd:1.4, w:26,h:42, color:'#e2e8f0', fly:false, chase:true,  regen:0, def:1,  zone:[10000,11500], gold:2},
+  {key:'gblob', name:'巨型史萊姆',tier:3, hp:100,touch:6, atk:14, spd:0.6, w:46,h:40, color:'#38bdf8', fly:false, chase:true,  regen:0, def:0,  zone:[0,0], gold:4},
   {key:'eye',   name:'眼球怪',    tier:1, hp:30, touch:3, atk:6,  spd:0.8, w:28,h:28, color:'#f87171', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:1},
 ];
 const drops=[];
 let magicMode=false;
 const TEST_GOLD=true; // 試玩功能:之後可以刪走
-function giveTestGold(){ P.gold+=10000; floatText(P.x,P.y-60,'試玩 +10,000金','#ffd166',18); spawnRing(P.x,P.y,'#ffd166'); saveGame(); }
+const GUILD_PRICE={hall:50000, med:30000, train:40000, store:20000, gsk:25000, train1:15000, train2:15000}; // 指南冇講價錢,呢啲係自訂數
+const GSK_PRICE=(lv)=>lv<1?5000:lv<5?15000:50000; const GSK_MAX=10;
+function gskLv(k){ return P.guild.gskills[k]||0; }
+function profMult(k){ return 1 + gskLv(k)*0.2; }
+function giveTestGold(){ P.gold+=100000; floatText(P.x,P.y-60,'試玩 +100,000金','#ffd166',18); spawnRing(P.x,P.y,'#ffd166'); saveGame(); }
 const TG_BTN={x:W-176,y:44,w:164,h:30};
 function tgHit(p){ return TEST_GOLD&&MAP&&MAP.safe&&!showShop&&!showClassMenu&&!showTele&&!showQuest&&p.x>TG_BTN.x&&p.x<TG_BTN.x+TG_BTN.w&&p.y>TG_BTN.y&&p.y<TG_BTN.y+TG_BTN.h; }
 const enemies=[], projectiles=[], allies=[], floats=[], rings=[], orbs=[], treasures=[];
 const ETBY=()=>Object.fromEntries(ETYPES.map(t=>[t.key,t]));
 function spawnEnemy(){
-  if(!MAP||MAP.safe||!MAP.mon) return;
+  if(!MAP||MAP.safe) return;
+  if(MAP.trainLv!==undefined){ const lv=MAP.trainLv(); if(lv<1) return; const by=ETBY(); const list= lv===1?['blob','eye']:['skel','gblob']; const t=by[list[ri(0,list.length-1)]];
+    enemies.push({t, x:ri(400,MAP.w-260), y:GROUND_Y-t.h, w:t.w,h:t.h, vx:0,vy:0, hp:t.hp, maxhp:t.hp, face:-1, touchCd:0, hurtT:0, phase:Math.random()*6.28, tele:0, xpPool:BALANCE.MON_XP(t)});
+    return; }
   const by=ETBY(); const sum=MAP.mon.reduce((a,m)=>a+m[1],0); let r=Math.random()*sum, t=by[MAP.mon[0][0]];
   for(const m of MAP.mon){ r-=m[1]; if(r<0){ t=by[m[0]]; break; } }
   let x=ri(260,MAP.w-260);
@@ -276,10 +296,85 @@ function loadMap(id,tx){
   enemies.length=0; drops.length=0; orbs.length=0; projectiles.length=0; treasures.length=0;
   P.x=clamp(tx,30,m.w-30); P.y=GROUND_Y-P.h; P.vx=P.vy=0; arriveT=0.9; camX=clamp(P.x-W/2,0,Math.max(0,m.w-W));
   for(const a of allies){ a.x=P.x+ri(-50,50); a.y=P.y; }
-  banner={t:3,txt:m.zname}; 
+  banner={t:3,txt:m.zname}; P.inMed=m.theme==='med';
   for(let i=0;i<(m.count||0);i++) spawnEnemy();
 }
+function exitLocked(ex){ if(!ex.cond) return null; if(P.guild[ex.cond]) return null; return GUILD_PRICE[ex.cond]; }
+function buyGuildHall(){
+  if(P.guild.owned){ showGuild=true; guildTab=0; return; }
+  if(P.gold<GUILD_PRICE.hall){ floatText(P.x,P.y-60,'金幣唔夠,需要 '+GUILD_PRICE.hall+' 金','#ff6b6b'); return; }
+  P.gold-=GUILD_PRICE.hall; P.guild.owned=true;
+  floatText(P.x,P.y-60,'購入幫屋!你係幫主','#ffd166',18); spawnRing(P.x,P.y,'#ffd166'); saveGame();
+}
+let guildTab=0;
+const ROOMS=[['med','靜心房'],['train','練功房'],['store','儲物室'],['gsk','幫技開發(技能開發室)'],['train1','練功房等級1(史萊姆+眼球怪)'],['train2','練功房等級2(鏽劍衛兵+巨型史萊姆)']];
+const GSK_KEYS=['life','mana','power','guard','summon','tame','throw','msword','fist','sword','blade','staff'];
+function payFund(cost){
+  if(P.guild.fund<cost){ const need=cost-P.guild.fund;
+    if(P.gold>=need){ P.gold-=need; } else { floatText(P.x,P.y-60,'金幣唔夠(連幫財差 '+(cost-P.guild.fund-P.gold)+' 金)','#ff6b6b'); return false; }
+  } else P.guild.fund-=cost;
+  return true;
+}
+const STASH_ITEMS=[['hp','HP藥'],['mp','MP藥'],['dart','飛鏢'],['knife','小刀'],['boom','回力鏢'],['tfruit','馴獸果'],['starIron','星隕鐵']];
+function stashGet(k){ return k==='hp'?P.pots.hp : k==='mp'?P.pots.mp : k==='tfruit'?P.tfruit : k==='starIron'?P.starIron : P.throws[k]; }
+function stashDec(k){ if(k==='hp')P.pots.hp--; else if(k==='mp')P.pots.mp--; else if(k==='tfruit')P.tfruit--; else if(k==='starIron')P.starIron--; else P.throws[k]--; }
+function stashInc(k){ if(k==='hp')P.pots.hp++; else if(k==='mp')P.pots.mp++; else if(k==='tfruit')P.tfruit++; else if(k==='starIron')P.starIron++; else P.throws[k]++; }
+function stashQty(k){ return P.guild.stash[k]||0; }
+function stashTake(i){ const k=STASH_ITEMS[i][0]; if(stashQty(k)>0){ P.guild.stash[k]--; stashInc(k); saveGame(); } }
+function stashStore(i){ const k=STASH_ITEMS[i][0]; if(stashGet(k)>0&&stashQty(k)<999){ stashDec(k); P.guild.stash[k]=stashQty(k)+1; saveGame(); } }
+const TREASURY=[['入金 10,000 入幫財',p=>p.gold>=10000,()=>{P.gold-=10000;P.guild.fund+=10000;saveGame();}],
+ ['入金 100,000 入幫財',p=>p.gold>=100000,()=>{P.gold-=100000;P.guild.fund+=100000;saveGame();}],
+ ['由幫財提取 10,000',p=>p.guild.fund>=10000,()=>{P.guild.fund-=10000;P.gold+=10000;saveGame();}],
+ ['由幫財提取全部',p=>p.guild.fund>0,()=>{P.gold+=P.guild.fund;P.guild.fund=0;saveGame();}]];
+let guildActs=[], guildYs=[];
+function gRow(i,y,txt,ok,fn){ guildActs.push(fn); guildYs.push(y);
+  ctx.fillStyle=ok?'rgba(255,255,255,.07)':'rgba(255,255,255,.03)'; ctx.fillRect(W/2-300,y-14,600,30);
+  ctx.strokeStyle=ok?'#7be3a8':'#556'; ctx.strokeRect(W/2-300.5,y-14.5,600,30);
+  ctx.fillStyle=ok?'#dfe6ff':'#889'; ctx.font='13px system-ui'; ctx.fillText((i+1)+'. '+txt,W/2-288,y+5);
+}
+function guildKey(i,shift){
+  if(guildTab===1){ if(shift) stashStore(i); else stashTake(i); return; }
+  if(guildActs[i]) guildActs[i]();
+}
+function drawGuild(){
+  guildActs=[]; guildYs=[];
+  ctx.fillStyle='rgba(8,10,22,.95)'; ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center'; ctx.fillStyle='#ffd166'; ctx.font='bold 20px system-ui'; ctx.fillText('幫屋錢莊',W/2,64);
+  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui';
+  ctx.fillText('金幣:'+P.gold+'  幫財:'+P.guild.fund+'   [0]錢莊/房間  [-]儲物  [=]幫技 · 按數字執行 · Esc 離開',W/2,90);
+  ctx.textAlign='left';
+  let y=128;
+  if(guildTab===0){
+    TREASURY.forEach((r,i)=>{ gRow(i,y,r[0],r[1](P),r[2]); y+=34; });
+    y+=8;
+    ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('房間解鎖(一次付清,優先用幫財):',W/2-288,y); y+=26;
+    ROOMS.forEach((r,i)=>{
+      const owned=P.guild[r[0]], cost=GUILD_PRICE[r[0]];
+      gRow(4+i,y,(owned?'✔ ':'')+r[1]+(owned?'  (已解鎖)':'  '+cost+' 金'),!owned,()=>{ if(!P.guild[r[0]]&&payFund(cost)){ P.guild[r[0]]=true; floatText(P.x,P.y-60,'解鎖 '+r[1],'#7be3a8',16); saveGame(); } }); y+=34;
+    });
+  } else if(guildTab===1){
+    ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('按 1-7 取出1件 · Shift+1-7 存入1件 · 倉庫每種上限999(跟指南)',W/2-288,y); y+=28;
+    STASH_ITEMS.forEach((it,i)=>{
+      const k=it[0];
+      gRow(i,y,it[1]+':身上 '+stashGet(k)+'  倉庫 '+stashQty(k), true,()=>stashTake(i)); y+=34;
+    });
+  } else {
+    ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('幫技:每級令相應技能嘅熟練獲得 +20%,最多10級(升級費 5,000/15,000/50,000)',W/2-288,y); y+=28;
+    GSK_KEYS.forEach((k,i)=>{
+      const lv=gskLv(k), cost=GSK_PRICE(lv), maxed=lv>=GSK_MAX;
+      gRow(i,y,'幫技·'+skillName(k)+' Lv'+lv+'/10 '+(maxed?'(滿級)':'→ 升級 '+cost+' 金'),!maxed,()=>{ if(!P.guild.gsk){ floatText(P.x,P.y-60,'先解鎖技能開發室','#ffb86b'); return; } if(lv<GSK_MAX&&payFund(cost)){ P.guild.gskills[k]=lv+1; saveGame(); } }); y+=30;
+    });
+  }
+  ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText('(點此離開)',W/2,H-14); ctx.textAlign='left';
+}
+function pickGuildTouch(p){
+  for(let i=0;i<guildYs.length&&i<guildActs.length;i++){ if(p.x>W/2-300&&p.x<W/2+300&&p.y>guildYs[i]-14&&p.y<guildYs[i]+16){ guildActs[i](); return; } }
+  if(guildTab===1){ for(let i=0;i<STASH_ITEMS.length;i++){ if(p.x>W/2+40&&p.x<W/2+300&&p.y>guildYs[i]-14&&p.y<guildYs[i]+16){ stashStore(i); return; } } }
+  if(p.y>H-36) showGuild=false;
+}
 function goExit(ex){
+  const price=exitLocked(ex);
+  if(price!==null){ floatText(P.x,P.y-50,'未解鎖,需要 '+price+' 金 (儲物室錢莊購買)','#ffb86b'); return; }
   floatText(P.x,P.y-50,'→ '+MAPS[ex.to].name,'#8ecaff',16);
   loadMap(ex.to,ex.tx); saveGame();
 }
@@ -353,7 +448,16 @@ addEventListener('keydown', e=>{
   if(e.code==='KeyB'){ spellOff+=3; if(spellOff>=mySpells().length) spellOff=0; }
   if(e.code==='KeyQ') usePotion('hp');
   if(e.code==='KeyR') usePotion('mp');
-  if(e.code==='KeyE'){ const nx=nearExit(); if(TEST_GOLD&&MAP.id===0&&Math.abs(P.x-150)<70&&!nx){ giveTestGold(); return; } if(nx) goExit(nx); else if(MAP.id===0&&Math.abs(P.x-BALANCE.KING_X)<90) showQuest=true; else if(MAP.id===0&&Math.abs(P.x-BALANCE.MAGIC_X)<90){ showShop=true; showScrolls=true; magicMode=true; } else if(MAP.id===0&&Math.abs(P.x-BALANCE.SHOP_X)<90){ showShop=true; magicMode=false; } else usePotion('hp'); }
+  if(e.code==='KeyE'){ const nx=nearExit(); if(MAP.id===7&&Math.abs(P.x-640)<90&&!nx){ if(P.guild.owned){showGuild=true;guildTab=0;} else buyGuildHall(); return; } if(TEST_GOLD&&MAP.id===0&&Math.abs(P.x-150)<70&&!nx){ giveTestGold(); return; } if(nx) goExit(nx); else if(MAP.id===0&&Math.abs(P.x-BALANCE.KING_X)<90) showQuest=true; else if(MAP.id===0&&Math.abs(P.x-BALANCE.MAGIC_X)<90){ showShop=true; showScrolls=true; magicMode=true; } else if(MAP.id===0&&Math.abs(P.x-BALANCE.SHOP_X)<90){ showShop=true; magicMode=false; } else usePotion('hp'); }
+  if(showGuild){
+    if(e.code==='Digit0'){ guildTab=0; return; }
+    if(e.code==='Minus'){ guildTab=1; return; }
+    if(e.code==='Equal'){ guildTab=2; return; }
+    const gi=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code);
+    if(gi>=0) guildKey(gi,e.shiftKey);
+    if(e.code==='Escape'||e.code==='KeyE') showGuild=false;
+    return;
+  }
   if(e.code==='KeyT' && P.level>=BALANCE.CLASS_CHANGE_LEVEL){ showClassMenu=true; classNotice=false; }
   if(e.code==='KeyG'){ showTele=true; }
   if(e.code==='KeyZ'||e.code==='KeyW'||e.code==='ArrowUp') doJump();
@@ -465,6 +569,7 @@ cv.addEventListener('touchstart', e=>{ e.preventDefault();
     else if(showShop){ pickShopTouch(p); }
     else if(showTele){ pickTeleTouch(p); }
     else if(showQuest){ pickQuestTouch(p); }
+    else if(showGuild){ pickGuildTouch(p); }
     else if(dist(p,btnAtk)<btnAtk.r+14){ showClassMenu? pickClassTouch(p) : doAttack(); }
     else if(dist(p,btnJump)<btnJump.r+14){ if(!showClassMenu) doJump(); }
     else if(dist(p,btnSkill)<btnSkill.r+14){ if(!showClassMenu) doSkill(1); else showClassMenu=false; }
@@ -473,6 +578,7 @@ cv.addEventListener('touchstart', e=>{ e.preventDefault();
     else if(dist(p,btnPotHp)<btnPotHp.r+10){ usePotion('hp'); }
     else if(dist(p,btnPotMp)<btnPotMp.r+10){ usePotion('mp'); }
     else if(showClassMenu) pickClassTouch(p);
+    else if(MAP.id===7&&Math.abs(p.x+camX-640)<90&&p.y>H*0.5){ if(P.guild.owned){showGuild=true;guildTab=0;} else buyGuildHall(); }
     else if(MAP.exits.some(x=>(x.kind==='door'||x.kind==='ladder')&&Math.abs(p.x+camX-x.x)<80&&Math.abs(P.x-x.x)<160)){ goExit(MAP.exits.find(x=>(x.kind==='door'||x.kind==='ladder')&&Math.abs(p.x+camX-x.x)<80)); }
     else if(MAP.id===0&&Math.abs(p.x+camX-BALANCE.MAGIC_X)<90 && p.y>H*0.3 && p.y<H*0.95){ showShop=true; showScrolls=true; magicMode=true; }
     else if(MAP.id===0&&Math.abs(p.x+camX-BALANCE.SHOP_X)<80 && p.y>H*0.5 && p.y<H*0.95){ showShop=true; magicMode=false; }
@@ -499,12 +605,12 @@ function pickClassTouch(p){
 }
 
 function doJump(){
-  if(P.dead||showClassMenu||showShop||showTele||showQuest) return;
+  if(P.dead||showClassMenu||showShop||showTele||showQuest||showGuild) return;
   if(P.onGround){ P.vy=-13.2; P.onGround=false; P.jumps=1; }
   else if(P.jumps<2){ P.vy=-11; P.jumps++; spawnRing(P.x,P.y+P.h/2,'#8ecaff'); }
 }
 function doAttack(){
-  if(P.dead||showClassMenu||showShop||showTele||showQuest||P.atkCd>0) return;
+  if(P.dead||showClassMenu||showShop||showTele||showQuest||showGuild||P.atkCd>0) return;
   P.combo = (P.comboT>0)? P.combo%3+1 : 1;
   P.comboT=.55; P.atkCd = P.combo===3? .42 : .26;
   gainProf('power', BALANCE.PROF_PER_SWING); // 揮空都有熟練
@@ -692,7 +798,7 @@ function doDynamic(sp){
   saveGame();
 }
 const shopScrolls=()=>SP.filter(x=>!x.kit&&x.id!=='fire1'&&classOK(x));
-let spellOff=0, showScrolls=false, showThrows=false, showWeapons=false, showTele=false, showQuest=false;
+let showGuild=false; let spellOff=0, showScrolls=false, showThrows=false, showWeapons=false, showTele=false, showQuest=false;
 const THROW_SHOP=[['dart','飛鏢',10,'投擲技0 · 快而平,射程隨投擲技'],['knife','小刀',15,'投擲技10 · 傷害較高'],['boom','回力鏢',40,'投擲技20 · 飛返嚟打兩次'],['tfruit','馴獸果',50,'馴獸技5 · 馴服虛弱(HP<60%)魔物做寵物']];
 function buyThrow(i){
   const it=THROW_SHOP[i]; if(!it) return;
@@ -727,7 +833,7 @@ function summonAlly(o,demand){
 function frontTarget(range){let b=null,d=1e9;for(const e of enemies){const dx=(e.x-P.x)*P.face;if(dx>-20&&dx<range&&Math.abs(e.y-P.y)<120&&dx<d){d=dx;b=e;}}return b;}
 function doSkill(slot){
   slot=slot||1;
-  if(P.dead||showClassMenu||showShop||showStatus||showTele||showQuest||P.skillCd>0) return;
+  if(P.dead||showClassMenu||showShop||showStatus||showTele||showQuest||showGuild||P.skillCd>0) return;
   const L=mySpells(); const sp=L[spellOff+slot-1]; if(!sp) return;
   const sk=P.skills[sp.sk]||0;
   if(sk<sp.req){ floatText(P.x,P.y-30,sp.n+'需要'+skillName(sp.sk)+'技'+sp.req,'#ffb86b'); return; }
@@ -812,8 +918,8 @@ function update(dt){
   P.atkCd-=dt; P.skillCd-=dt; P.comboT-=dt; P.iframes-=dt; P.hurtT-=dt; swing-=dt;
   // 自然回復 = floor(技能等級/2) 每秒
   P.hp = clamp(P.hp + Math.floor(P.skills.life/2)*dt, 0, maxHP());
-  P.mp = clamp(P.mp + Math.floor(P.skills.mana/2)*dt, 0, maxMP());
-  if(MAP.mon && enemies.length < MAP.count && Math.random()<0.03) spawnEnemy();
+  P.mp = clamp(P.mp + Math.floor(P.skills.mana/2)*dt + (P.inMed?P.skills.mana*dt:0), 0, maxMP());
+  if((MAP.mon||MAP.trainLv!==undefined) && enemies.length < MAP.count && Math.random()<0.03) spawnEnemy();
   for(const e of [...enemies]){
     e.phase+=dt; e.touchCd-=dt; e.hurtT-=dt;
     if(e.t.regen) e.hp = Math.min(e.maxhp, e.hp + e.t.regen*dt);
@@ -968,11 +1074,13 @@ function draw(){
   if(MAP.id===0){
   // 主城建築
   house(120, GROUND_Y, '#7c5a3a', '旅館');
-  if(TEST_GOLD&&Math.abs(P.x-150)<70){ ctx.fillStyle='#ffd166'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText('按 E 試玩 +10,000金(測試功能)',175,GROUND_Y-136); ctx.textAlign='left'; }
+  if(TEST_GOLD&&Math.abs(P.x-150)<70){ ctx.fillStyle='#ffd166'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText('按 E 試玩 +100,000金(測試功能)',175,GROUND_Y-136); ctx.textAlign='left'; }
   house(260, GROUND_Y, '#5a6b8c', '雜貨店');
   house(430, GROUND_Y, '#6b4d7c', '轉職所');
   house(530, GROUND_Y, '#8c7c3a', '皇宮');
   house(BALANCE.MAGIC_X-46, GROUND_Y, '#3b4a9c', '');
+  house(995, GROUND_Y, '#5a7a6b', '');
+  ctx.fillStyle='#7be3a8'; ctx.font='bold 15px system-ui'; ctx.textAlign='center'; ctx.fillText('幫 屋',1050,GROUND_Y-100); ctx.textAlign='left';
   ctx.fillStyle='#b78bff'; ctx.fillRect(BALANCE.MAGIC_X-46,GROUND_Y-84,110,6);
   ctx.fillStyle='#e5c6ff'; ctx.font='bold 16px system-ui'; ctx.textAlign='center'; ctx.fillText('✦ 魔法店 ✦',BALANCE.MAGIC_X+9,GROUND_Y-124); ctx.textAlign='left';
   npc(BALANCE.MAGIC_X+9+50, GROUND_Y, '#b78bff');
@@ -1024,7 +1132,8 @@ function draw(){
   ctx.restore();
   drawHUD();
   if(MAP&&banner.t>0){ ctx.globalAlpha=Math.min(1,banner.t); ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(W/2-170,76,340,40); ctx.fillStyle='#fff'; ctx.font='bold 20px system-ui'; ctx.textAlign='center'; ctx.fillText(banner.txt,W/2,103); ctx.textAlign='left'; ctx.globalAlpha=1; }
-  if(TEST_GOLD&&MAP&&MAP.safe&&!showShop&&!showClassMenu&&!showTele&&!showQuest){ ctx.fillStyle='rgba(255,209,102,.18)'; ctx.fillRect(TG_BTN.x,TG_BTN.y,TG_BTN.w,TG_BTN.h); ctx.strokeStyle='#ffd166'; ctx.strokeRect(TG_BTN.x+.5,TG_BTN.y+.5,TG_BTN.w,TG_BTN.h); ctx.fillStyle='#ffd166'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText('試玩 +10,000金',TG_BTN.x+TG_BTN.w/2,TG_BTN.y+20); ctx.font='9px system-ui'; ctx.fillStyle='#bba'; ctx.fillText('測試功能',TG_BTN.x+TG_BTN.w/2,TG_BTN.y+42); ctx.textAlign='left'; }
+  if(TEST_GOLD&&MAP&&MAP.safe&&!showShop&&!showClassMenu&&!showTele&&!showQuest){ ctx.fillStyle='rgba(255,209,102,.18)'; ctx.fillRect(TG_BTN.x,TG_BTN.y,TG_BTN.w,TG_BTN.h); ctx.strokeStyle='#ffd166'; ctx.strokeRect(TG_BTN.x+.5,TG_BTN.y+.5,TG_BTN.w,TG_BTN.h); ctx.fillStyle='#ffd166'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText('試玩 +100,000金',TG_BTN.x+TG_BTN.w/2,TG_BTN.y+20); ctx.font='9px system-ui'; ctx.fillStyle='#bba'; ctx.fillText('測試功能',TG_BTN.x+TG_BTN.w/2,TG_BTN.y+42); ctx.textAlign='left'; }
+  if(showGuild) drawGuild();
   if(showShop) drawShop();
   else if(showClassMenu) drawClassMenu();
   else if(showTele) drawTele();
@@ -1039,9 +1148,16 @@ const THEMES={
  cave:{cave:1,sky:['#0c0a12','#17121f','#241a2a'],hill1:'#1a1424',hill2:'#221a30',gd:'#2a2230',gt:'#5a4a66',pd:'#352a3f',pt:'#6a5a76'},
  forest:{sky:['#0c1226','#142a3a','#1e3d3a'],hill1:'#0f2a2a',hill2:'#143a30',gd:'#1f3324',gt:'#3e7a3a',pd:'#27402b',pt:'#4a8a44'},
  ridge:{sky:['#1a1a2e','#3a2a3a','#6a4a4a'],hill1:'#2a2230',hill2:'#3a2c38',gd:'#3a3030',gt:'#8a6a5a',pd:'#4a3a3a',pt:'#9a7a6a'},
- pass:{sky:['#16203a','#2a3a5a','#4a5a7a'],hill1:'#222c46',hill2:'#2c3a5a',gd:'#3a3f4a',gt:'#7a8a9a',pd:'#444a58',pt:'#8a9aaa'},
+  pass:{sky:['#16203a','#2a3a5a','#4a5a7a'],hill1:'#222c46',hill2:'#2c3a5a',gd:'#3a3f4a',gt:'#7a8a9a',pd:'#444a58',pt:'#8a9aaa'},
+  hall:{sky:['#241a2a','#3a2a38','#5a4a48'],hill1:'#2c2028',hill2:'#3c2e36',gd:'#4a3f36',gt:'#b08a5a',pd:'#554a40',pt:'#c09a6a'},
+  med:{sky:['#10222e','#1e4a52','#3a8a80'],hill1:'#143a42',hill2:'#1d5250',gd:'#2c4a40',gt:'#6fc2a0',pd:'#38564c',pt:'#7fd2ae'},
+  train:{sky:['#2a1414','#462020','#6a3a2a'],hill1:'#341c1c',hill2:'#442828',gd:'#4a3630',gt:'#a87a50',pd:'#55403a',pt:'#b88a60'},
+  store:{sky:['#1e1a28','#332a44','#4a3f5c'],hill1:'#282234',hill2:'#342c44',gd:'#3e3644',gt:'#8a7a9a',pd:'#484058',pt:'#9a8aaa'},
 };
 function drawScenery(TH){
+  if(MAP.theme==='med'&&P.inMed){ ctx.fillStyle='rgba(111,194,160,.18)'; for(let i=0;i<6;i++){ const x=200+i*110; ctx.beginPath(); ctx.arc(x,GROUND_Y-40-Math.sin(time*1.5+i)*14,7,0,7); ctx.fill(); } }
+  if(MAP.id===9&&P.guild.train&&!P.guild.train1){ ctx.fillStyle='#ffb86b'; ctx.font='bold 14px system-ui'; ctx.textAlign='center'; ctx.fillText('練功房未開放等級:去錢莊解鎖(第一級 '+GUILD_PRICE.train1+' 金)',MAP.w/2,140); ctx.textAlign='left'; }
+  if(MAP.id===7){ npc(640,GROUND_Y,'#ffd166'); if(Math.abs(P.x-640)<90){ ctx.fillStyle='#ffe066'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText(P.guild.owned?'按 E 錢莊/幫技/買房間':'按 E 購買幫屋 ('+GUILD_PRICE.hall+' 金)',640,GROUND_Y-90); ctx.textAlign='left'; } }
   ctx.textAlign='center';
   if(TH.cave){ ctx.fillStyle='#120e1a'; for(let i=0;i<MAP.w/90;i++){ const x=i*90+((i*37)%30), h=30+((i*53)%60); ctx.beginPath(); ctx.moveTo(x-18,0); ctx.lineTo(x,h); ctx.lineTo(x+18,0); ctx.fill(); } }
   // 傳送點
