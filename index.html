@@ -8,12 +8,14 @@
   html,body{margin:0;padding:0;background:#0b0e1a;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
   #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
   canvas{background:#0b0e1a;display:block}
+  #latch{position:fixed;top:112px;right:10px;color:#231a00;background:#ffd166;border:2px solid #fff3b0;border-radius:8px;padding:4px 12px;font:700 clamp(14px,2vw,19px)/1.3 system-ui;display:none;z-index:4;box-shadow:0 0 10px #ffd16688}
   #hint{position:fixed;left:6px;right:6px;bottom:4px;color:#e8edff;background:rgba(8,10,22,.78);border-radius:8px;padding:5px 10px;font:600 clamp(16px,2.3vw,22px)/1.35 system-ui;text-align:center;pointer-events:none;z-index:3}
 </style>
 </head>
 <body>
 <div id="wrap"><canvas id="c" width="960" height="540"></canvas></div>
-<div id="hint">鍵盤:A/D移動 · Z或N跳 · 空白或/攻擊 · X/C/V或M/,/.魔法(B換頁) · 按住攻擊/魔法=連發 · E用道具/開店 · Q/R食藥 · I狀態 · T轉職 · G傳送</div>
+<div id="latch"></div>
+<div id="hint">鍵盤:A/D移動 · Z跳 · 空白攻擊 · X/C/V魔法(B換頁) · 按住=連發 · N M , . / 撳一下=自動連發,再撳停 · E用道具/開店 · Q/R食藥 · I狀態 · T轉職 · G傳送</div>
 <button id="lsw" style="position:fixed;top:6px;right:6px;z-index:5;background:rgba(20,26,38,.7);color:#9ab;border:1px solid #445;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer">切換帳號</button>
 <div id="login" style="position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:10">
 <div style="background:#141a26;border:2px solid #445577;border-radius:10px;padding:22px;width:280px;color:#dde;text-align:center">
@@ -412,6 +414,10 @@ let shake=0, hitstop=0, classNotice=false, showClassMenu=false, showShop=false;
 
 /* ---------------- Input ---------------- */
 const keys={};
+/* 自動連發 latch: N=跳 M=技1 ,=技2 .=技3 /=攻,撳一下開,再撳停;死/開菜單自動停 */
+const latch={jump:false,atk:false,sk1:false,sk2:false,sk3:false};
+function updateLatchUI(){ const el=document.getElementById('latch'); if(!el) return; const on=[]; if(latch.jump)on.push('跳(N)'); if(latch.atk)on.push('攻(/)'); if(latch.sk1)on.push('技1(M)'); if(latch.sk2)on.push('技2(,)'); if(latch.sk3)on.push('技3(.)'); el.style.display=on.length?'block':'none'; el.textContent='\u26a1\u81ea\u52d5\u9023\u767c: '+on.join(' ')+' \u00b7 \u518d\u6473\u4e00\u6b21\u505c'; }
+function clearLatch(){ if(latch.jump||latch.atk||latch.sk1||latch.sk2||latch.sk3){ latch.jump=latch.atk=latch.sk1=latch.sk2=latch.sk3=false; updateLatchUI(); } }
 addEventListener('keydown', e=>{
   keys[e.code]=true;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Slash','Comma','Period'].includes(e.code)) e.preventDefault();
@@ -441,10 +447,14 @@ addEventListener('keydown', e=>{
     return;
   }
   if(e.code==='KeyI'){ showStatus=true; statusTab='basic'; return; }
-  if(e.code==='Space'||e.code==='KeyJ'||e.code==='Slash'){ if(!e.repeat) doAttack(); }
-  if(e.code==='KeyX'||e.code==='KeyK'||e.code==='KeyM'){ if(!e.repeat) doSkill(1); }
-  if(e.code==='KeyC'||e.code==='Comma'){ if(!e.repeat) doSkill(2); }
-  if(e.code==='KeyV'||e.code==='Period'){ if(!e.repeat) doSkill(3); }
+  if(e.code==='Space'||e.code==='KeyJ'){ if(!e.repeat) doAttack(); }
+  if(e.code==='KeyX'||e.code==='KeyK'){ if(!e.repeat) doSkill(1); }
+  if(e.code==='KeyC'){ if(!e.repeat) doSkill(2); }
+  if(e.code==='KeyV'){ if(!e.repeat) doSkill(3); }
+  if(e.code==='Slash'&&!e.repeat){ latch.atk=!latch.atk; updateLatchUI(); }
+  if(e.code==='KeyM'&&!e.repeat){ latch.sk1=!latch.sk1; updateLatchUI(); }
+  if(e.code==='Comma'&&!e.repeat){ latch.sk2=!latch.sk2; updateLatchUI(); }
+  if(e.code==='Period'&&!e.repeat){ latch.sk3=!latch.sk3; updateLatchUI(); }
   if(e.code==='KeyB'){ spellOff+=3; if(spellOff>=mySpells().length) spellOff=0; }
   if(e.code==='KeyQ') usePotion('hp');
   if(e.code==='KeyR') usePotion('mp');
@@ -460,7 +470,8 @@ addEventListener('keydown', e=>{
   }
   if(e.code==='KeyT' && P.level>=BALANCE.CLASS_CHANGE_LEVEL){ showClassMenu=true; classNotice=false; }
   if(e.code==='KeyG'){ showTele=true; }
-  if(e.code==='KeyZ'||e.code==='KeyN'||e.code==='KeyW'||e.code==='ArrowUp') doJump();
+  if(e.code==='KeyN'&&!e.repeat){ latch.jump=!latch.jump; updateLatchUI(); }
+  if(e.code==='KeyZ'||e.code==='KeyW'||e.code==='ArrowUp') doJump();
 });
 addEventListener('keyup', e=>keys[e.code]=false);
 cv.addEventListener('mousedown', e=>{ const r=cv.getBoundingClientRect(); const p={x:(e.clientX-r.left)/(r.width/W), y:(e.clientY-r.top)/(r.height/H)}; if(tgHit(p)) giveTestGold(); });
@@ -886,12 +897,16 @@ function update(dt){
   time+=dt;
   if(!P.dead){ P.hp=Math.min(maxHP(),P.hp+P.skills.life*0.5*dt); P.mp=Math.min(maxMP(),P.mp+P.skills.mana*0.5*dt); }
   if(hitstop>0){ hitstop--; return; }
-  if(P.dead){ P.deadT-=dt; if(P.deadT<=0) respawn(); return; }
-  // 按住攻擊/技能鍵:冷卻同MP一許可立即再放 (doAttack/doSkill 自己擋冷卻同菜單)
-  if(keys['Space']||keys['KeyJ']||keys['Slash']) doAttack();
-  if(keys['KeyX']||keys['KeyK']||keys['KeyM']) doSkill(1);
-  if(keys['KeyC']||keys['Comma']) doSkill(2);
-  if(keys['KeyV']||keys['Period']) doSkill(3);
+  if(P.dead){ clearLatch(); P.deadT-=dt; if(P.deadT<=0) respawn(); return; }
+  // 按住舊鍵或自動連發 latch:冷卻同MP一許可立即再放 (doAttack/doSkill 自己擋冷卻同菜單)
+  if(showClassMenu||showShop||showStatus||showTele||showQuest||showGuild){ clearLatch(); }
+  else {
+    if(latch.atk||keys['Space']||keys['KeyJ']) doAttack();
+    if(latch.sk1||keys['KeyX']||keys['KeyK']) doSkill(1);
+    if(latch.sk2||keys['KeyC']) doSkill(2);
+    if(latch.sk3||keys['KeyV']) doSkill(3);
+    if(latch.jump) doJump();
+  }
   let mv=0;
   if(keys['ArrowLeft']||keys['KeyA']) mv-=1;
   if(keys['ArrowRight']||keys['KeyD']) mv+=1;
