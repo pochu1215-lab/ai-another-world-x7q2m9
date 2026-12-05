@@ -1397,7 +1397,7 @@ function drawHUD(){
   ctx.fillText('藥水 HP×'+P.pots.hp+'(Q)  MP×'+P.pots.mp+'(R)  武器:'+(P.weapon? WBY[P.weapon].n+' '+(P.weapons[P.weapon]<0?'∞':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur) : '空手')+'  ·自動存檔', 14, 92);
   ctx.fillStyle='#6ea8ff';
   { const L=mySpells(); const g=[0,1,2].map(i=>L[spellOff+i]?(['X','C','V'][i]+'·'+L[spellOff+i].n):''); ctx.fillText('技 '+g.join('  ')+'  [B換頁 '+(Math.floor(spellOff/3)+1)+'/'+Math.max(1,Math.ceil(L.length/3))+']',14,108); }
-  if(P.guild.ultSel&&P.guild.ult&&P.guild.ult[P.guild.ultSel]){ ctx.fillStyle=P.ultCd>0?'#8a93b8':'#c89af0'; ctx.fillText('F必殺 '+ULTS[P.guild.ultSel].n+(P.ultCd>0?' 冷卻'+Math.ceil(P.ultCd)+'s':' 可使用'),14,124); }
+  if(P.guild.ultSel&&P.guild.ult&&P.guild.ult[P.guild.ultSel]){ ctx.fillStyle=P.ultCd>0?'#8a93b8':'#c89af0'; ctx.fillText('F必殺 '+ULTS[P.guild.ultSel].n+(P.ultCd>0?' 冷卻'+Math.ceil(P.ultCd)+'s':' 可使用'),212,73); }
   if(P.quest){ const q=QUESTS[P.quest.i]; ctx.fillStyle='#ffd166'; ctx.fillText('任務 '+q.n+': '+q.desc+' ('+Math.min(P.quest.prog,q.need)+'/'+q.need+')',14,140); }
   else if(P.medals<4){ ctx.fillStyle='#8a93b8'; ctx.fillText('皇宮有國王任務(按E見國王) · G傳送',14,140); }
   else { ctx.fillStyle='#7be3a8'; ctx.fillText('國王任務全完成!勛章×4',14,140); }
@@ -1519,4 +1519,4 @@ function loop(now){
 requestAnimationFrame(loop);
 </script>
 </body>
-</html>
+      </html>
