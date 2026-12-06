@@ -648,14 +648,19 @@ function goExit(ex){
   loadMap(ex.to,ex.tx); saveGame();
 }
 function nearExit(){ return MAP.exits.find(e=>(e.kind==='door'||e.kind==='ladder')&&Math.abs(P.x-e.x)<70); }
-function hurtEnemy(e, dmg, kx, phys){
+let burnPop=0, burnSfxT=0;   // 持續燒傷(soft)用:每幀跳字上限、音效節流
+function hurtEnemy(e, dmg, kx, phys, soft){
   dmg = Math.max(1, Math.round(dmg - (e.t.def||0)));
   e.hp -= dmg; e.hurtT = .18;
   const kbM = clamp(BALANCE.KB_MON_MIN + dmg*BALANCE.KB_MON_PER_DMG, BALANCE.KB_MON_MIN, BALANCE.KB_MON_MAX) * (e.t.boss? BALANCE.KB_BOSS_MULT : 1);
-  e.vx += kx*kbM; e.vy = Math.min(e.vy, -3);
+  e.vx += kx*kbM; if(!soft) e.vy = Math.min(e.vy, -3);
+  if(soft){   // 燒傷:唔震屏、唔停頓、唔放火花;每隻怪最多每0.6秒一個跳字、全場每幀最多3個;音效每0.25秒一次
+    if(burnPop<3 && !(e._bp>time)){ burnPop++; e._bp=time+.6; floatText(e.x, e.y-14, dmg, '#ff9f43', 16); }
+    if(time>=burnSfxT){ burnSfxT=time+.25; sfx('hit'); }
+  } else {
   floatText(e.x, e.y-14, dmg, dmg>=ATK()*1.5?'#ff9f43':'#ffd166', Math.min(30,14+Math.floor(dmg/4)));
   spawnSparks(e.x,e.y,'#fff3b0',7,5.5); spawnSparks(e.x,e.y,e.t.color,4,4);
-  shake = Math.min(shake+4, 10); hitstop = 4; sfx('hit');
+  shake = Math.min(shake+4, 10); hitstop = 4; sfx('hit'); }
   if(phys) gainProf('power', BALANCE.PROF_POWER_PER_HIT); // 只有近戰/物理命中先加力量,火球/召喚/治療唔加
   // 經驗按傷害比例即時吸收,唔使執,唔使補刀;草靈 xpPool=0 → 冇經驗
   if(e.xpPool>0){
@@ -679,11 +684,18 @@ function hurtEnemy(e, dmg, kx, phys){
 }
 
 /* ---------------- FX ---------------- */
-function floatText(x,y,txt,color,size){ floats.push({x,y,txt,color:color||'#fff',size:size||14,t:1.2}); }
+function floatText(x,y,txt,color,size){ if(floats.length>=36) floats.shift(); floats.push({x,y,txt,color:color||'#fff',size:size||14,t:1.2}); }
 /* 火焰粒子池:固定 EMB_N 粒,唔會 new 物件、唔會 splice;全場上限=EMB_N,每道火牆每秒約 EMB_RATE 粒 */
-const EMB_N=90, EMB_RATE=14, FIRE_MAX=4, EMB_COL=['#ff4d2e','#ff9f1c','#ffe08a'];
+const EMB_N=24, EMB_RATE=5, FIRE_MAX=2, EMB_COL=['#ff4d2e','#ff9f1c','#ffe08a'];
 const EMB={x:new Float32Array(EMB_N),y:new Float32Array(EMB_N),vx:new Float32Array(EMB_N),vy:new Float32Array(EMB_N),t:new Float32Array(EMB_N),s:new Float32Array(EMB_N),c:new Uint8Array(EMB_N)}; let embI=0;
 function emberSpawn(x,y,vx,vy,t,c,s){ const i=embI; embI=(embI+1)%EMB_N; EMB.x[i]=x;EMB.y[i]=y;EMB.vx[i]=vx;EMB.vy[i]=vy;EMB.t[i]=t;EMB.c[i]=c;EMB.s[i]=s; }
+let fxLow=false, fxOk=0;   // 自動低特效:幀間隔偏高就關粒子、火焰唔再動畫;穩定一段時間先恢復
+let _flF=null; function flameFrames(){ if(_flF) return _flF; _flF=[]; for(let k=0;k<4;k++){ const c=document.createElement('canvas'); c.width=48; c.height=72; const g=c.getContext('2d');
+    const gr=g.createRadialGradient(24,62,2,24,62,26); gr.addColorStop(0,'rgba(255,170,60,.55)'); gr.addColorStop(1,'rgba(255,80,20,0)'); g.fillStyle=gr; g.fillRect(0,26,48,46);   // 烘好嘅光暈
+    const T=[[8,.62,12],[16,.9,18],[24,1,26],[33,.85,34],[40,.58,40]];
+    for(let L=0;L<3;L++){ g.fillStyle=L===0?'#ff3c19':(L===1?'#ff961e':'#fff0aa'); const sc=L===0?1:(L===1?.72:.42); g.beginPath();
+      for(let i=0;i<T.length;i++){ const hh=68*sc*T[i][1]*(.78+.22*Math.sin(k*1.6+i*2.1)), bx=T[i][0], bw=7*(L===0?1:.8), sw=Math.sin(k*1.3+i)*4; g.moveTo(bx-bw,70); g.quadraticCurveTo(bx-bw*.9+sw*.3,70-hh*.55,bx+sw,70-hh); g.quadraticCurveTo(bx+bw*.9+sw*.3,70-hh*.55,bx+bw,70); g.closePath(); } g.fill(); }
+    _flF.push(c); } return _flF; }
 let _glowCv=null; function glowSprite(){ if(_glowCv) return _glowCv; const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), gr=g.createRadialGradient(32,32,2,32,32,32); gr.addColorStop(0,'rgba(255,190,80,.9)'); gr.addColorStop(.4,'rgba(255,110,30,.4)'); gr.addColorStop(1,'rgba(255,60,20,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64); return _glowCv=c; }
 function spawnSparks(x,y,color,n,sp){ n=n||8; sp=sp||5; for(let i=0;i<n;i++){ const a=Math.random()*6.283, v=sp*(0.4+Math.random()*0.8); sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1.5,t:.35+Math.random()*.3,c:color,s:2+Math.random()*3}); } if(sparks.length>400) sparks.splice(0,sparks.length-400); }
 function screenFlash(c,t){ flashC=c||'#fff'; flashT=t||.18; }
@@ -1243,10 +1255,10 @@ function doSkill(slot){
   if(id==='fire1') proj({dmg:M*0.7,color:'#ff9f43',kind:'fire'});
   else if(id==='fire2') proj({dmg:M*1.9,color:'#ff7a29',kind:'fire',r:13,vx:f*11});
   else if(id==='flame1'){ const wd=P.w, trav=(5+Math.floor((Math.max(sp.req,P.skills.mana)-1)/5))*wd;   // 火焰一:貼地慢速前進,寬約一個身位;行程=5身位+魔法技每5級加1身位(數值我設)
-    while(firewaves.length>=FIRE_MAX) firewaves.shift();
+    while(firewaves.length>=(fxLow?1:FIRE_MAX)) firewaves.shift();
     const hx=P.x+f*wd, hy=P.y+P.h*.35, feet=P.y+P.h; let pl0=null; for(const pl of platforms){ if(hx>=pl.x&&hx<=pl.x+pl.w&&pl.y>=feet-6&&(!pl0||pl.y<pl0.y)) pl0=pl; } if(!pl0) pl0={x:0,w:WORLD_W,y:GROUND_Y};
     firewaves.push({x:hx,x0:hx,y:hy,gy:pl0.y,px0:pl0.x,px1:pl0.x+pl0.w,drop:true,vy:0,follow:false,f,w:wd,h:wd*1.7,trav,dmg:M*0.4,v:100,t:0,fade:0,hit:new Map(),seed:Math.random()*9});   // 火焰一:由手出現,跌落最近嘅地面/平台,只喺嗰塊平台上前進(follow=true 留俾火焰二跨平台)
-    sfx('swing'); for(let k=0;k<6;k++) emberSpawn(hx,hy,(Math.random()-.5)*3,-1-Math.random()*2,.4+Math.random()*.3,1,2+Math.random()*2); flashT=Math.max(flashT,0.06); flashC='#ff7a29'; }
+    sfx('swing'); if(!fxLow) for(let k=0;k<3;k++) emberSpawn(hx,hy,(Math.random()-.5)*3,-1-Math.random()*2,.4+Math.random()*.3,1,2+Math.random()*2); flashT=Math.max(flashT,0.06); flashC='#ff7a29'; }
   else if(id==='wind') proj({dmg:M*1.1,vx:f*6,r:14,color:'#a5f3fc',kind:'wind',pierce:true,t:2.2});
   else if(id==='knife'){ proj({dmg:M*0.8,vx:f*17,r:5,color:'#e2e8f0',t:.9,y:P.y-12}); proj({dmg:M*0.8,vx:f*17,r:5,color:'#e2e8f0',t:.9,y:P.y+4}); }
   else if(id==='ice1'){ const e=frontTarget(420); if(e){ hurtEnemy(e,M*2.6+(e.t.def||0),f*3); spawnRing(e.x,e.y,'#8ee8ff'); } else floatText(P.x,P.y-30,'前方無目標','#8ee8ff'); }
@@ -1390,7 +1402,7 @@ function update(dt){
   }
   for(const pr of [...projectiles]){
     pr.t-=dt; pr.x+=pr.vx; pr.y+=pr.vy;
-    if(pr.kind==='fire'&&Math.random()<.35) emberSpawn(pr.x-Math.sign(pr.vx)*pr.r*.8,pr.y+(Math.random()-.5)*pr.r,-pr.vx*.08,-.5-Math.random(),.35+Math.random()*.25,Math.random()<.5?1:0,2+Math.random()*2);
+    if(pr.kind==='fire'&&!fxLow&&Math.random()<.12) emberSpawn(pr.x-Math.sign(pr.vx)*pr.r*.8,pr.y+(Math.random()-.5)*pr.r,-pr.vx*.08,-.5-Math.random(),.35+Math.random()*.25,Math.random()<.5?1:0,2+Math.random()*2);
     if(pr.boomer && !pr.flipped && pr.t<=pr.t0/2){ pr.vx=-pr.vx; pr.flipped=true; pr.hitSet=new Set(); } // 回力鏢回程再打一次
     if(pr.t<=0||pr.x<0||pr.x>WORLD_W){ projectiles.splice(projectiles.indexOf(pr),1); continue; }
     for(const e of [...enemies]){
@@ -1401,17 +1413,18 @@ function update(dt){
       if(!pr.pierce){ projectiles.splice(projectiles.indexOf(pr),1); break; }
     }
   }
+  burnPop=0;
   for(const w of [...firewaves]){   // 火焰一:貼地火牆,慢慢向前推,持續燒傷(每敵每0.3秒一下)
     w.t+=dt;
     if(w.drop){ w.vy+=1500*dt; w.y+=w.vy*dt; if(w.y>=w.gy){ w.y=w.gy; w.drop=false; w.x0=w.x; } }
     else if(w.fade<=0){ w.x+=w.f*w.v*dt; if(!w.follow&&(w.x<w.px0+w.w/2||w.x>w.px1-w.w/2)){ w.x=clamp(w.x,w.px0+w.w/2,w.px1-w.w/2); w.fade=.01; } if(w.fade<=0&&(w.x-w.x0)*w.f>=w.trav){ w.x=w.x0+w.f*w.trav; w.fade=.01; } }
     else if(w.fade>0){ w.fade+=dt; if(w.fade>.5){ firewaves.splice(firewaves.indexOf(w),1); continue; } }
-    if(Math.random()<EMB_RATE*dt) emberSpawn(w.x+(Math.random()-.5)*w.w,(w.drop?w.y:w.gy)-8-Math.random()*w.h*.6,(Math.random()-.5)*.8,-1.2-Math.random()*1.6,.5+Math.random()*.4,(Math.random()*3)|0,2+Math.random()*2);
+    if(!fxLow&&Math.random()<EMB_RATE*dt) emberSpawn(w.x+(Math.random()-.5)*w.w,(w.drop?w.y:w.gy)-8-Math.random()*w.h*.6,(Math.random()-.5)*.8,-1.2-Math.random()*1.6,.5+Math.random()*.4,(Math.random()*3)|0,2+Math.random()*2);
     if(!w.drop&&w.fade<=0) for(const e of [...enemies]){
       if(Math.abs(e.x-w.x)>=e.w/2+w.w/2 || e.y+e.h<w.gy-w.h || e.y+e.h>w.gy+24) continue;
       const nt=w.hit.get(e)||0; if(w.t<nt) continue; w.hit.set(e,w.t+.3);
       if(!nt) gainProf('mana',1);
-      hurtEnemy(e,w.dmg+(e.t.def||0),w.f*1.5);
+      hurtEnemy(e,w.dmg+(e.t.def||0),w.f*1.5,false,true);
     }
   }
   // 機關: 地刺 / 落石 / 火焰噴射
@@ -1718,16 +1731,11 @@ function draw(){
     ctx.fillStyle=pr.color; ctx.beginPath(); ctx.arc(pr.x,pr.y,pr.r*1.2,0,7); ctx.fill();
     ctx.fillStyle='rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(pr.x,pr.y,pr.r*0.4,0,7); ctx.fill();
   }
-  if(firewaves.length){ ctx.save(); ctx.globalCompositeOperation='lighter'; const gs=glowSprite();
-    for(const w of firewaves){ const al=w.fade>0?Math.max(0,1-w.fade*2):1, gy=w.drop?w.y:w.gy, N=4;
-      ctx.globalAlpha=.55*al; ctx.drawImage(gs,w.x-w.w*2.2,gy-w.h*1.6,w.w*4.4,w.h*2);   // 光暈(預畫好嘅圖,唔每幀整漸變)
-      for(let L=0;L<3;L++){ ctx.fillStyle=L===0?'#ff3c19':(L===1?'#ff961e':'#fff0aa'); ctx.globalAlpha=(L===2?.7:.6)*al; const sc=L===0?1:(L===1?.72:.4);
-        ctx.beginPath();   // 同一層所有火舌合成一條路徑,一次 fill
-        for(let i=0;i<N;i++){ const ph=time*13+i*1.9+w.seed, hh=w.h*sc*(.7+.35*Math.sin(ph)*Math.cos(ph*.6+i)), bx=w.x+(i-(N-1)/2)*w.w/N*1.2, bw=w.w/N*1.4*(L===0?1:.8), sw=Math.sin(ph*.8)*w.w*.18;
-          ctx.moveTo(bx-bw,gy); ctx.quadraticCurveTo(bx-bw*.9+sw*.3,gy-hh*.55,bx+sw,gy-hh); ctx.quadraticCurveTo(bx+bw*.9+sw*.3,gy-hh*.55,bx+bw,gy); ctx.closePath(); }
-        ctx.fill(); } }
-    ctx.restore(); }
-  ctx.globalCompositeOperation='lighter'; for(let c=0;c<3;c++){ ctx.fillStyle=EMB_COL[c]; for(let i=0;i<EMB_N;i++){ if(EMB.t[i]>0&&EMB.c[i]===c){ ctx.globalAlpha=Math.min(1,EMB.t[i]*2.5); ctx.fillRect(EMB.x[i],EMB.y[i],EMB.s[i],EMB.s[i]); } } } ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
+  if(firewaves.length){ const fr=flameFrames();   // 火焰=預先畫好嘅貼圖,每道火牆每幀只 drawImage 一次(冇漸變、冇路徑、冇疊加混色)
+    for(const w of firewaves){ const al=w.fade>0?Math.max(0,1-w.fade*2):1, gy=w.drop?w.y:w.gy, dw=w.w*1.9, dh=w.h*1.55, fi=((fxLow?time*4:time*11)+w.seed|0)&3;
+      ctx.globalAlpha=al; ctx.drawImage(fr[fi],w.x-dw/2,gy-dh,dw,dh); }
+    ctx.globalAlpha=1; }
+  if(!fxLow){ for(let c=0;c<3;c++){ ctx.fillStyle=EMB_COL[c]; for(let i=0;i<EMB_N;i++){ if(EMB.t[i]>0&&EMB.c[i]===c){ ctx.globalAlpha=Math.min(1,EMB.t[i]*2.5); ctx.fillRect(EMB.x[i],EMB.y[i],EMB.s[i],EMB.s[i]); } } } ctx.globalAlpha=1; }
   for(const r of rings){ ctx.strokeStyle=r.color; ctx.globalAlpha=Math.min(1,r.t*2); ctx.lineWidth=5; ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,7); ctx.stroke(); ctx.globalAlpha=1; }
   ctx.globalCompositeOperation='lighter'; for(const p of sparks){ ctx.globalAlpha=clamp(p.t*2.5,0,1); ctx.fillStyle=p.c; ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s); } ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
   for(const f of floats){ ctx.globalAlpha=clamp(f.t,0,1); ctx.fillStyle=f.color; ctx.font='bold '+f.size+'px system-ui'; ctx.textAlign='center'; ctx.fillText(f.txt,f.x,f.y); ctx.globalAlpha=1; }
@@ -2107,7 +2115,7 @@ let saveTick=0;
 let last=performance.now();
 function loop(now){
   const dt = Math.min((now-last)/1000, .05); last=now;
-  if(qLast){ qAcc+=now-qLast; qN++; if(qN>=60){ const av=qAcc/qN; qN=0; qAcc=0; if(av>26 && av<200 && !document.hidden && W*scale*dpr>980){ qMul*=0.75; resize(); } } } qLast=now;
+  if(qLast){ qAcc+=now-qLast; qN++; if(qN>=60){ const av=qAcc/qN; qN=0; qAcc=0; if(av>26 && av<200 && !document.hidden && W*scale*dpr>980){ qMul*=0.75; resize(); } if(!document.hidden&&av<200){ if(av>19){ fxLow=true; fxOk=0; } else if(fxLow&&av<15&&++fxOk>=5){ fxLow=false; fxOk=0; } } } } qLast=now;
   const _t0=performance.now();
   if(!loginOpen) update(dt); const _t1=performance.now(); draw(); drawStatus(); const _t2=performance.now();
   if(perfOn){ perfN++; perfAcc+= (now-perfLast); perfLast=now; perfUp+=_t1-_t0; perfDr+=_t2-_t1; if(perfN>=20){ perfTxt='FPS '+Math.round(1000/(perfAcc/perfN))+'  幀間隔 '+(perfAcc/perfN).toFixed(1)+'ms  update '+(perfUp/perfN).toFixed(1)+'ms  繪圖 '+(perfDr/perfN).toFixed(1)+'ms  怪 '+enemies.length; perfN=perfAcc=perfUp=perfDr=0; }
