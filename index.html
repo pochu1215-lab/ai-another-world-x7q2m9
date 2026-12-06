@@ -2123,11 +2123,14 @@ if(loadedSave) floats.push({x:300,y:GROUND_Y-90,txt:'已載入自動存檔',colo
 let perfOn=false, perfN=0, perfAcc=0, perfUp=0, perfDr=0, perfLast=performance.now(), perfTxt='';
 let saveTick=0;
 let last=performance.now();
+const STEP=1/60; let simAcc=0;   // 固定 60Hz 模擬步:遊戲邏輯(物理/怪/彈道)一向按「每步」調校,120/144Hz 或 30fps 都用同一速度
 function loop(now){
   const dt = Math.min((now-last)/1000, .05); last=now;
   if(qLast){ qAcc+=now-qLast; qN++; if(qN>=60){ const av=qAcc/qN; qN=0; qAcc=0; if(av>26 && av<200 && !document.hidden && W*scale*dpr>980){ qMul*=0.75; resize(); } if(!document.hidden&&av<200){ if(av>19){ fxLow=true; fxOk=0; } else if(fxLow&&av<15&&++fxOk>=5){ fxLow=false; fxOk=0; } } } } qLast=now;
   const _t0=performance.now();
-  if(!loginOpen) update(dt); const _t1=performance.now(); draw(); drawStatus(); const _t2=performance.now();
+  let fdt=dt; if(Math.abs(fdt-STEP)<0.0015) fdt=STEP;   // 貼近 60Hz 嘅幀唔好因為微小抖動多跑/少跑一步
+  simAcc=Math.min(simAcc+fdt,STEP*5); let _st=0; while(simAcc>=STEP-1e-6 && _st<5){ if(!loginOpen) update(STEP); simAcc-=STEP; _st++; } if(simAcc<0) simAcc=0;
+  const _t1=performance.now(); draw(); drawStatus(); const _t2=performance.now();
   if(perfOn){ perfN++; perfAcc+= (now-perfLast); perfLast=now; perfUp+=_t1-_t0; perfDr+=_t2-_t1; if(perfN>=20){ perfTxt='FPS '+Math.round(1000/(perfAcc/perfN))+'  幀間隔 '+(perfAcc/perfN).toFixed(1)+'ms  update '+(perfUp/perfN).toFixed(1)+'ms  繪圖 '+(perfDr/perfN).toFixed(1)+'ms  怪 '+enemies.length; perfN=perfAcc=perfUp=perfDr=0; }
     ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0); ctx.fillStyle='rgba(0,0,0,.65)'; ctx.fillRect(W-420,H-60,414,22); ctx.fillStyle='#7be3a8'; ctx.font='bold 12px system-ui'; ctx.textAlign='left'; ctx.fillText(perfTxt||'量度中…(` 關閉)',W-412,H-45); }
   saveTick+=dt;
