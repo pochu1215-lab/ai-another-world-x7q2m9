@@ -23,7 +23,12 @@
 <div style="font-size:20px;font-weight:700;margin-bottom:4px">人工智能與異世界</div>
 <div style="font-size:12px;color:#9ab;margin-bottom:14px">輸入角色名與PIN，手機與電腦共用同一進度</div>
 <input id="ln" placeholder="角色名" maxlength="16" style="width:100%;box-sizing:border-box;margin-bottom:8px;padding:8px;background:#0b0f18;color:#eee;border:1px solid #456;border-radius:6px">
-<input id="lp" placeholder="PIN（至少4位）" maxlength="12" style="width:100%;box-sizing:border-box;margin-bottom:10px;padding:8px;background:#0b0f18;color:#eee;border:1px solid #456;border-radius:6px">
+<input id="lp" placeholder="PIN（至少4位）" maxlength="12" style="width:100%;box-sizing:border-box;margin-bottom:8px;padding:8px;background:#0b0f18;color:#eee;border:1px solid #456;border-radius:6px">
+<div style="font-size:12px;color:#9ab;margin-bottom:6px">新角色性別（舊存檔會沿用原設定）</div>
+<div style="display:flex;gap:8px;margin-bottom:10px">
+<button id="lgm" style="flex:1;padding:8px;background:#3a86ff;border:2px solid #8ecaff;border-radius:6px;color:#fff;font-weight:700;cursor:pointer">♂ 男</button>
+<button id="lgf" style="flex:1;padding:8px;background:#0b0f18;border:2px solid #456;border-radius:6px;color:#eee;font-weight:700;cursor:pointer">♀ 女</button>
+</div>
 <button id="lgo" style="width:100%;padding:9px;background:#3a86ff;border:0;border-radius:6px;color:#fff;font-weight:700;cursor:pointer">進入世界</button>
 <div id="lmsg" style="font-size:12px;color:#f88;margin-top:8px;min-height:16px"></div>
 </div></div>
@@ -166,7 +171,7 @@ const CLASS_KEYS = ['warrior','mage','summoner','monk','tamer'];
 /* ---------------- Player ---------------- */
 const P = {
   x:300,y:GROUND_Y-46,w:26,h:44,vx:0,vy:0,face:1,onGround:false,
-  cls:'commoner', level:1, xp:0, gold:0, kills:0,
+  cls:'commoner', gender:'m', level:1, xp:0, gold:0, kills:0,
   base:{hp:30,mp:15,atk:8,def:4},
   legacy:{hp:0,mp:0,atk:0,def:0},
   skills:{life:1,mana:1,power:1,guard:1,summon:1,tame:1,throw:1,msword:1,fist:1,sword:1,blade:1,staff:1},
@@ -202,8 +207,8 @@ const ACCT_KEY='ai-isekai-acct-v1';
 let acct=null; try{acct=JSON.parse(localStorage.getItem(ACCT_KEY)||'null');}catch(e){}
 let cloudDirty=false,cloudBusy=false;
 let saveDirty=false;
-function buildSave(){return {cls:P.cls,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,weapons:P.weapons,weapon:P.weapon,armors:P.armors,armor:P.armor,quest:P.quest,medals:P.medals,visited:P.visited,starIron:P.starIron,guild:P.guild,map:P.map,px:Math.round(P.x),changes:P.changes,ts:Date.now()};}
-function applySave(s){P.cls=s.cls||'commoner'; P.level=s.level||1; P.xp=s.xp||0; P.gold=s.gold||0; P.kills=s.kills||0;
+function buildSave(){return {cls:P.cls,gender:P.gender,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,weapons:P.weapons,weapon:P.weapon,armors:P.armors,armor:P.armor,quest:P.quest,medals:P.medals,visited:P.visited,starIron:P.starIron,guild:P.guild,map:P.map,px:Math.round(P.x),changes:P.changes,ts:Date.now()};}
+function applySave(s){P.cls=s.cls||'commoner'; P.gender=s.gender||'m'; P.level=s.level||1; P.xp=s.xp||0; P.gold=s.gold||0; P.kills=s.kills||0;
   Object.assign(P.base,s.base||{}); Object.assign(P.legacy,s.legacy||{});
   Object.assign(P.skills,s.skills||{}); Object.assign(P.prof,s.prof||{});
   Object.assign(P.pots,s.pots||{}); P.scrolls=Object.assign({fire1:true},s.scrolls||{}); P.changes=s.changes||0;
@@ -230,6 +235,8 @@ async function cloudPush(){if(!acct||cloudBusy)return;cloudBusy=true;try{const r
 setInterval(()=>{if(cloudDirty)cloudPush();},10000);
 function skillName(k){return {life:'生命',mana:'魔法',power:'力量',guard:'防禦',summon:'召喚',tame:'馴獸',throw:'投擲',msword:'魔劍',fist:'格鬥',sword:'劍',blade:'刀',staff:'杖'}[k];}
 
+const genderName=()=>P.gender==='f'?'女':'男';
+function toggleGender(){ P.gender=P.gender==='f'?'m':'f'; floatText(P.x,P.y-40,'性別已轉為 '+genderName(),'#f0a8d0'); saveGame(); }
 function levelUp(){
   P.level++;
   const g = s => Math.floor(P.skills[s] / ri(BALANCE.GROW_DIV_MIN, BALANCE.GROW_DIV_MAX));
@@ -592,6 +599,7 @@ addEventListener('keydown', e=>{
   }
   if(showStatus){
     if(e.code==='KeyS'){ statusTab='skill'; }
+    if(e.code==='KeyN'&&!e.repeat){ toggleGender(); }
     if(e.code==='KeyI'||e.code==='Escape'){ showStatus=false; }
     return;
   }
@@ -726,6 +734,12 @@ function tpos(t){ const r=cv.getBoundingClientRect(); return {x:(t.clientX-r.lef
 cv.addEventListener('touchstart', e=>{ e.preventDefault();
   for(const t of e.changedTouches){ const p=tpos(t);
     if(tgHit(p)){ giveTestGold(); continue; }
+    if(showStatus){
+      if(statusTab==='basic'&&p.x>26&&p.x<360&&p.y>92&&p.y<116){ toggleGender(); }
+      else if(p.y>H-60){ showStatus=false; }
+      continue;
+    }
+    if(p.y<92&&p.x<420&&!showShop&&!showClassMenu){ showStatus=true; statusTab='basic'; continue; }
     if(p.y>96&&p.y<118&&p.x<340&&!showShop&&!showClassMenu){ spellOff+=3; if(spellOff>=mySpells().length) spellOff=0; }
     else if(p.x<W*0.45 && p.y>H*0.45 && !touch.joy){ touch.joy=t.identifier; touch.jx=p.x; touch.jy=p.y; touch.ox=p.x; touch.oy=p.y; }
     else if(showShop){ pickShopTouch(p); }
@@ -1264,7 +1278,7 @@ function drawStatus(){
   drawFormulas(statusTab);
   if(statusTab==='basic'){
     ctx.font='14px system-ui';
-    const rows=[['職業',CLASSES[P.cls].name],['等級','Lv'+P.level+'  經驗 '+P.xp+'/'+xpNext()],['HP',Math.ceil(P.hp)+' / '+maxHP()],['MP',Math.floor(P.mp)+' / '+maxMP()],['攻擊',ATK()],['防禦',DEF()],['金幣',P.gold],['擊殺(殺氣)',P.kills],['藥水','HP×'+P.pots.hp+'  MP×'+P.pots.mp],['武器',P.weapon?WBY[P.weapon].n+'(攻+'+WBY[P.weapon].atk+' 耐久'+(P.weapons[P.weapon]<0?'無限':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur)+')':'空手(格鬥)'],['防具',P.armor?ABY[P.armor].n+'(防+'+ABY[P.armor].def+')':'冇'],['勛章',P.medals+' / 4'+(P.medals>=4?' 全完成':'')],['星隕鐵',P.starIron+'(打造材料)'],['轉職次數',P.changes]];
+    const rows=[['性別',genderName()+'  （按 N 或點呢行隨時轉換）'],['職業',CLASSES[P.cls].name],['等級','Lv'+P.level+'  經驗 '+P.xp+'/'+xpNext()],['HP',Math.ceil(P.hp)+' / '+maxHP()],['MP',Math.floor(P.mp)+' / '+maxMP()],['攻擊',ATK()],['防禦',DEF()],['金幣',P.gold],['擊殺(殺氣)',P.kills],['藥水','HP×'+P.pots.hp+'  MP×'+P.pots.mp],['武器',P.weapon?WBY[P.weapon].n+'(攻+'+WBY[P.weapon].atk+' 耐久'+(P.weapons[P.weapon]<0?'無限':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur)+')':'空手(格鬥)'],['防具',P.armor?ABY[P.armor].n+'(防+'+ABY[P.armor].def+')':'冇'],['勛章',P.medals+' / 4'+(P.medals>=4?' 全完成':'')],['星隕鐵',P.starIron+'(打造材料)'],['轉職次數',P.changes]];
     rows.forEach((r,i)=>{ ctx.fillStyle='#9ab'; ctx.fillText(r[0],36,104+i*24); ctx.fillStyle='#dde'; ctx.fillText(String(r[1]),150,104+i*24); });
   }else{
     const names={life:'生命',mana:'魔法',power:'力量',guard:'防禦',summon:'召喚',tame:'馴獸',throw:'投擲',msword:'魔劍',fist:'格鬥',sword:'劍',blade:'刀',staff:'杖'};
@@ -1543,6 +1557,10 @@ function drawPlayer(){
   ctx.fillStyle=c;
   ctx.fillRect(-P.w/2, 12+bob, P.w, P.h-12-bob);
   ctx.beginPath(); ctx.arc(0, 6+bob, 9, 0, 7); ctx.fill();
+  // 頭髮(暫時造型,Gemini 美術到位後換真 sprite):男短髮,女長髮孖辮
+  ctx.fillStyle=P.gender==='f'?'#6a3428':'#3a2a1e';
+  ctx.beginPath(); ctx.arc(0, 4+bob, 9.4, Math.PI, 0); ctx.fill();
+  if(P.gender==='f'){ ctx.fillRect(-9.4, 4+bob, 3.6, 16); ctx.fillRect(5.8, 4+bob, 3.6, 16); ctx.beginPath(); ctx.arc(-P.face*8, 22+bob, 3.2, 0, 7); ctx.fill(); }
   ctx.fillStyle='#0b0e1a'; ctx.fillRect(P.face*3-1.5, 3+bob, 3, 3.5);
   ctx.fillStyle='rgba(255,255,255,.85)'; ctx.fillRect(-9, 0+bob, 18, 3);
   if(swing>0){
@@ -1567,7 +1585,7 @@ function drawHUD(){
   bar(14,33,190,11,P.mp/maxMP(),'#5aa9ff');
   bar(14,48,190,8,P.xp/xpNext(),'#ffe066');
   ctx.fillStyle='#fff'; ctx.font='bold 12px system-ui';
-  ctx.fillText(CLASSES[P.cls].name+' Lv'+P.level, 212, 26);
+  ctx.fillText(CLASSES[P.cls].name+' Lv'+P.level+(P.gender==='f'?' ♀':' ♂'), 212, 26);
   ctx.font='11px system-ui'; ctx.fillStyle='#cfd3e6';
   ctx.fillText('HP '+Math.ceil(P.hp)+'/'+maxHP()+'  MP '+Math.floor(P.mp)+'/'+maxMP(), 212, 42);
   ctx.fillText('金幣 '+P.gold+'  擊殺 '+P.kills+'  勛章 '+P.medals+'  ·'+(MAP?MAP.name+(MAP.safe?'(安全區)':''):''), 212, 57);
@@ -1678,10 +1696,13 @@ async function tryLogin(){
   if(res==='badpin'){acct=null;m.style.color='#f88';m.textContent='PIN 不正確（此角色名已被使用）';return;}
   localStorage.setItem(ACCT_KEY,JSON.stringify(acct));
   loginEl.style.display='none';loginOpen=false;
-  if(res==='new'){cloudPush();floatText(P.x,P.y-40,'已建立雲端存檔','#8f8');}
+  if(res==='new'){P.gender=pendingGender;cloudPush();floatText(P.x,P.y-40,'已建立雲端存檔','#8f8');}
   else if(res&&typeof res==='object'){applySave(res);saveGame();floatText(P.x,P.y-40,'已從雲端載入進度','#8f8');}
   else floatText(P.x,P.y-40,'離線模式：僅本機存檔','#fc6');
 }
+let pendingGender='m';
+document.getElementById('lgm').onclick=()=>{pendingGender='m';document.getElementById('lgm').style.background='#3a86ff';document.getElementById('lgm').style.borderColor='#8ecaff';document.getElementById('lgf').style.background='#0b0f18';document.getElementById('lgf').style.borderColor='#456';};
+document.getElementById('lgf').onclick=()=>{pendingGender='f';document.getElementById('lgf').style.background='#c05a9a';document.getElementById('lgf').style.borderColor='#f0a8d0';document.getElementById('lgm').style.background='#0b0f18';document.getElementById('lgm').style.borderColor='#456';};
 document.getElementById('lgo').onclick=tryLogin;
 document.getElementById('lsw').onclick=()=>{loginOpen=true;loginEl.style.display='flex';document.getElementById('lmsg').textContent='';};
 if(acct){loginEl.style.display='none';(async()=>{const r=await cloudPull();if(r==='badpin'){acct=null;localStorage.removeItem(ACCT_KEY);loginOpen=true;loginEl.style.display='flex';}else if(r&&typeof r==='object'){applySave(r);saveGame();floatText(P.x,P.y-40,'已同步雲端進度','#8f8');}})();}
@@ -1698,4 +1719,4 @@ function loop(now){
 requestAnimationFrame(loop);
 </script>
 </body>
-  </html>
+</html>
