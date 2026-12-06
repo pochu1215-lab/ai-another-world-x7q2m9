@@ -107,7 +107,7 @@ Object.assign(SPRITES,{
    神秘寶物(tier2+怪15%掉,開金/星隕鐵/藥) · 打造名劍(青鋒劍+星隕鐵×2+2000金=晨曦神劍,耐久無限)
    ============================================================ */
 const BALANCE = {
-  XP_BASE: 100, XP_EXP: 1.5,          // EXP(L)=100*L^1.5
+  XP_BASE: 25, XP_EXP: 1,             // 同幻界錄:EXP(L)=round(L×25×(1+L×0.25))
   GROW_DIV_MIN: 2, GROW_DIV_MAX: 5,   // 成長除數隨機 2..5
   HPMP_MIN_GROWTH: 1,
   PROF_BASE: 50, PROF_EXP: 1.3,       // 技能升級熟練需求
@@ -118,7 +118,7 @@ const BALANCE = {
   MP_PER_MANA: 2,                     // 升級 MP += ⌊魔法技÷d⌋ × 呢個數
   ATK_MIN_GROWTH: 0,                  // 升級攻擊最少加幾多
   DEF_MIN_GROWTH: 1,                  // 升級防禦最少加幾多(原本 0,令防禦長得太慢)
-  LEVELUP_HEAL: 0.3,                  // 升級即時回復 最大HP/MP 嘅比例
+  LEVELUP_HEAL: 1,                    // 升級即時回復 最大HP/MP 嘅比例
   DEF_REDUCE_DIV: 2,                  // 受傷 = max(1, 怪攻 − ⌊防禦÷呢個數⌋)
   XP_PER_HIT_TAKEN: 1,                // 被打一下得幾多經驗
   PROF_POWER_PER_HIT: 1,              // 力量熟練:近戰/物理(投擲)每命中一隻+呢個數;火球等法術唔加
@@ -152,11 +152,11 @@ const BALANCE = {
   DEATH_STAT_LOSS: 2,
   SKILL_MP_COST: 15,
   MONSTERS_ON_MAP: 9,
-  MON_XP: m => m.tier===0? 2 : Math.round(10 * Math.pow(m.tier, 1.2)),
+  MON_XP: m => m.tier===0? 5 : Math.round(10 * Math.pow(m.tier, 1.2)),
   TOWN_END: 900,                      // 主城安全區右界
   RESPAWN_X: 300, RESPAWN_INVULN: 3,
   SHOP_X: 300, KING_X: 600, MAGIC_X: 760,
-  POTION_HP_PRICE: 20, POTION_MP_PRICE: 15, POTION_HEAL_FRAC: 0.5,
+  POTION_HP:[60,250], POTION_MP:[40,150], POTION_HP_PRICE:[20,90], POTION_MP_PRICE:[25,100],   // 固定回復量(同幻界錄小/大藥水),唔用百分比
   TOUCH_DMG_CD: 1.2,                  // 怪物碰撞傷害冷卻(秒/隻)
 };
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -279,7 +279,7 @@ const CLASS_KEYS = ['warrior','mage','summoner','monk','tamer'];
 const P = {
   x:300,y:GROUND_Y-46,w:26,h:44,vx:0,vy:0,face:1,onGround:false,
   cls:'commoner', gender:'m', level:1, xp:0, gold:0, kills:0,
-  base:{hp:30,mp:15,atk:8,def:4},
+  base:{hp:30,mp:5,atk:8,def:4},
   legacy:{hp:0,mp:0,atk:0,def:0},
   skills:{life:1,mana:1,power:1,guard:1,summon:1,tame:1,throw:1,msword:1,fist:1,sword:1,blade:1,staff:1},
   prof:{life:0,mana:0,power:0,guard:0,summon:0,tame:0,throw:0,msword:0,fist:0,sword:0,blade:0,staff:0},
@@ -289,8 +289,8 @@ const P = {
   guild:{owned:false, med:false, train:false, store:false, gsk:false, train1:false, train2:false, train3:false, train4:false, train5:false, lab:false, gskills:{}, fund:0, stash:{}, ult:{}, ultSel:null},
   inMed:false,
   scrolls:{fire1:true},
-  hp:30, mp:15,
-  pots:{hp:0,mp:0},
+  hp:30, mp:5,
+  pots:{hp:0,mp:0,hp2:0,mp2:0},
   combo:0, comboT:0, atkCd:0, skillCd:0, iframes:0, hurtT:0, ultCd:0, timeStop:0, regenCd:0, regenT:0, stone:{own:false,on:false},
   dead:false, deadT:0, jumps:0, changes:0,
 };
@@ -299,7 +299,7 @@ const maxHP = ()=>Math.round((P.base.hp + P.legacy.hp));
 const maxMP = ()=>Math.round((P.base.mp + P.legacy.mp));
 const ATK   = ()=>Math.round((P.base.atk + P.legacy.atk + (P.weapon&&WBY[P.weapon]? WBY[P.weapon].atk : 0)) * clsMult().atk);
 const DEF   = ()=>Math.round(P.base.def + P.legacy.def) + (P.armor&&ABY[P.armor]? ABY[P.armor].def : 0);
-const xpNext = ()=>Math.ceil(BALANCE.XP_BASE * Math.pow(P.level, BALANCE.XP_EXP));
+const xpNext = ()=>Math.round(P.level*BALANCE.XP_BASE*(1+P.level*0.25));
 const profNext = k =>Math.ceil(BALANCE.PROF_BASE * Math.pow(P.skills[k], BALANCE.PROF_EXP));
 
 function gainProf(k, n){
@@ -394,7 +394,7 @@ function respawn(){
 }
 let aLatch=false, aLatchT=0;
 function stoneHeld(){ return !!(P.stone&&P.stone.own&&P.stone.on&&(keys['KeyA']||aLatch)); }
-function aLatchTick(dt){ if(!aLatch||P.dead||(P.stone&&P.stone.own&&P.stone.on)) return; aLatchT-=dt; if(aLatchT>0) return; aLatchT=0.6; const hf=P.hp/maxHP(), mf=P.mp/maxMP(); if(hf<0.5&&P.pots.hp>0) usePotion('hp'); else if(mf<0.5&&P.pots.mp>0) usePotion('mp'); }
+function aLatchTick(dt){ if(!aLatch||P.dead||(P.stone&&P.stone.own&&P.stone.on)) return; aLatchT-=dt; if(aLatchT>0) return; aLatchT=0.6; const hf=P.hp/maxHP(), mf=P.mp/maxMP(); if(hf<0.5&&potCnt('hp')>0) usePotion('hp'); else if(mf<0.5&&potCnt('mp')>0) usePotion('mp'); }
 function toggleStone(){ if(!P.stone.own){ floatText(P.x,P.y-60,'未有停止不死狀態石(雜貨店 按6買)','#ffb86b'); return; } P.stone.on=!P.stone.on; floatText(P.x,P.y-60,P.stone.on?'A鍵 → 無敵解除石(按住A=受擊訓練)':'A鍵 → 自動用藥','#e5c6ff',16); saveGame(); }
 function buyStone(){ if(P.stone.own){ floatText(P.x,P.y-60,'已擁有','#cfd3e6'); return; } if(P.gold<BALANCE.STONE_PRICE){ floatText(P.x,P.y-60,'金幣唔夠','#ff6b6b'); return; } P.gold-=BALANCE.STONE_PRICE; P.stone.own=true; P.stone.on=true; floatText(P.x,P.y-60,'獲得石!A鍵已設為石(按S切換 石/藥水)','#e5c6ff',16); saveGame(); }
 // A 鍵自動用藥:HP<50%先食HP藥;否則MP<50%食MP藥;否則HP未滿食HP藥;再否則MP未滿食MP藥。裝備石開啟時 A 唔食藥(改為按住受擊)
@@ -402,17 +402,22 @@ function autoPotion(){
   if(P.dead||(P.stone&&P.stone.own&&P.stone.on)) return;
   const hf=P.hp/maxHP(), mf=P.mp/maxMP();
   let k=null;
-  if(hf<0.5&&P.pots.hp>0) k='hp'; else if(mf<0.5&&P.pots.mp>0) k='mp'; else if(hf<1&&P.pots.hp>0) k='hp'; else if(mf<1&&P.pots.mp>0) k='mp';
+  if(hf<0.5&&potCnt('hp')>0) k='hp'; else if(mf<0.5&&potCnt('mp')>0) k='mp'; else if(hf<1&&potCnt('hp')>0) k='hp'; else if(mf<1&&potCnt('mp')>0) k='mp';
   if(k) usePotion(k); else floatText(P.x,P.y-60,'冇藥可用/已滿','#cfd3e6',13);
 }
+const potCnt=k=>(P.pots[k]||0)+(P.pots[k+'2']||0);
 function usePotion(kind){
-  if(P.pots[kind]<=0 || P.dead) return;
+  if(P.dead||potCnt(kind)<=0) return;
   if(kind==='hp' && P.hp>=maxHP()) return;
   if(kind==='mp' && P.mp>=maxMP()) return;
-  P.pots[kind]--;
+  const amt=kind==='hp'?BALANCE.POTION_HP:BALANCE.POTION_MP, need=kind==='hp'?maxHP()-P.hp:maxMP()-P.mp;
+  const hasS=(P.pots[kind]||0)>0, hasL=(P.pots[kind+'2']||0)>0;
+  const big = hasL && (!hasS || need>=amt[1]);
+  P.pots[big?kind+'2':kind]--;
   saveDirty=true;
-  if(kind==='hp'){ const h=Math.round(maxHP()*BALANCE.POTION_HEAL_FRAC); P.hp=clamp(P.hp+h,0,maxHP()); floatText(P.x,P.y-34,'+'+h+' HP','#7be3a8',16); }
-  else { const m=Math.round(maxMP()*BALANCE.POTION_HEAL_FRAC); P.mp=clamp(P.mp+m,0,maxMP()); floatText(P.x,P.y-34,'+'+m+' MP','#8ecaff',16); }
+  const v=amt[big?1:0];
+  if(kind==='hp'){ P.hp=clamp(P.hp+v,0,maxHP()); floatText(P.x,P.y-34,'+'+v+' HP','#7be3a8',16); }
+  else { P.mp=clamp(P.mp+v,0,maxMP()); floatText(P.x,P.y-34,'+'+v+' MP','#8ecaff',16); }
   spawnRing(P.x,P.y, kind==='hp'?'#7be3a8':'#8ecaff');
 }
 
@@ -743,6 +748,8 @@ addEventListener('keydown', e=>{
     if(showWeapons){ const TOT=WEAPONS.length+ARMORS.length+2, pages=Math.max(1,Math.ceil(TOT/WA_PAGE)); if((e.code==='Digit0'&&pages>1)||e.code==='ArrowRight'||e.code==='ArrowLeft'){ waPage=(waPage+1)%pages; return; } const i=WA_CODES.indexOf(e.code); if(i>=0){ const gi=waPage*WA_PAGE+i; if(gi<TOT) buyWA(gi); } if(e.code==='Escape'||e.code==='KeyE'||e.code==='Digit0'){ waPage=0; showWeapons=false; } return; }
     if(e.code==='Digit1') buyPotion('hp');
     if(e.code==='Digit2') buyPotion('mp');
+    if(e.code==='Digit7') buyPotion('hp',1);
+    if(e.code==='Digit8') buyPotion('mp',1);
     if(e.code==='Digit3'){ showScrolls=true; return; }
     if(e.code==='Digit4'){ showThrows=true; return; }
     if(e.code==='Digit5'){ showWeapons=true; return; }
@@ -807,10 +814,10 @@ function buyScroll(x){
   if(P.gold<x.price){ floatText(P.x,P.y-60,'金幣唔夠','#ff6b6b'); return; }
   P.gold-=x.price; P.scrolls[x.id]=true; floatText(P.x,P.y-60,'學會 '+x.n+'(需'+skillName(x.sk)+'技'+x.req+')','#ffe066'); saveGame();
 }
-function buyPotion(kind){
-  const price = kind==='hp'? BALANCE.POTION_HP_PRICE : BALANCE.POTION_MP_PRICE;
+function buyPotion(kind,big){
+  const price = (kind==='hp'? BALANCE.POTION_HP_PRICE : BALANCE.POTION_MP_PRICE)[big?1:0], key=big?kind+'2':kind;
   if(P.gold < price){ floatText(P.x,P.y-60,'金幣唔夠','#ff6b6b'); return; }
-  P.gold -= price; P.pots[kind]++;
+  P.gold -= price; P.pots[key]=(P.pots[key]||0)+1;
   saveGame();
 }
 const inTown = ()=> !!(MAP&&MAP.safe);
@@ -1229,6 +1236,7 @@ function drawThrows(){
   ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText('買咗之後會出現喺技能欄(X/C/V),(點此返回)',W/2,H-40); ctx.textAlign='left';
 }
 const RAWATK=()=>P.base.atk+P.legacy.atk+(P.weapon&&WBY[P.weapon]? WBY[P.weapon].atk : 0);
+const healAmt=k=>Math.max(1,Math.round(MAG()*k)); // 治療=魔法傷害×系數(固定值,唔係百分比)
 const MAG=()=>(RAWATK()*BALANCE.MAG_ATK_RATIO+P.skills.mana*BALANCE.MAG_PER_SKILL+BALANCE.MAG_BASE)*clsMult().mag;
 function summonAlly(o,demand){
   const kind=o.kind||'sum';
@@ -1265,7 +1273,7 @@ function doSkill(slot){
   else if(id==='knife'){ proj({dmg:M*0.8,vx:f*17,r:5,color:'#e2e8f0',t:.9,y:P.y-12}); proj({dmg:M*0.8,vx:f*17,r:5,color:'#e2e8f0',t:.9,y:P.y+4}); }
   else if(id==='ice1'){ const e=frontTarget(420); if(e){ hurtEnemy(e,M*2.6+(e.t.def||0),f*3); spawnRing(e.x,e.y,'#8ee8ff'); } else floatText(P.x,P.y-30,'前方無目標','#8ee8ff'); }
   else if(id==='ice2'){ const e=frontTarget(520); if(e){ const n=3+Math.floor(Math.random()*3); for(let i=0;i<n;i++) setTimeout(()=>{ if(enemies.includes(e)){ hurtEnemy(e,Math.min(M*3.4,e.maxhp*0.18)+(e.t.def||0),f*2); spawnRing(e.x,e.y,'#8ee8ff'); } },i*130); floatText(e.x,e.y-40,'冰凍×'+n,'#8ee8ff',16); } else floatText(P.x,P.y-30,'前方無目標','#8ee8ff'); }
-  else if(id.startsWith('heal')){ const h=Math.round(maxHP()*sp.f); P.hp=clamp(P.hp+h,0,maxHP()); floatText(P.x,P.y-34,'+'+h,'#7be3a8',18); for(const a of allies){ a.hp=Math.min(a.maxhp,a.hp+Math.round(a.maxhp*sp.f)); } spawnRing(P.x,P.y,'#7be3a8'); if(id==='heal5') P.iframes=Math.max(P.iframes,1.5); }
+  else if(id.startsWith('heal')){ const h=healAmt(sp.f*7.5); P.hp=clamp(P.hp+h,0,maxHP()); floatText(P.x,P.y-34,'+'+h,'#7be3a8',18); for(const a of allies){ a.hp=Math.min(a.maxhp,a.hp+h); } spawnRing(P.x,P.y,'#7be3a8'); if(id==='heal5') P.iframes=Math.max(P.iframes,1.5); }
   else if(id==='msword') summonAlly({x:P.x+f*20,y:P.y-30,hp:1,maxhp:1,t:10,kind:'msword',msword:1,atk:(8+P.skills.msword*0.5),color:'#e5c6ff',fly:true},50); // 魔劍攻擊力取決於魔劍技
   else if(id==='sm4') summonAlly({x:P.x+f*50,w:40,h:36,hp:(60+P.skills.summon*2),maxhp:(60+P.skills.summon*2),t:15,kind:'sm4',atk:(12+P.skills.summon*0.4),color:'#8d6ee0'},80);
   else if(sp.m!==undefined){ const t=ETYPES[sp.m]; const k=1+P.skills.summon/20; const hp=Math.max(10,t.hp)*k; summonAlly({x:P.x+f*40,w:t.w,h:t.h,hp:hp,maxhp:hp,t:12,kind:'sm'+sp.m,atk:Math.max(3,(t.atk||t.touch*2))*(1+P.skills.summon/40),color:t.color,fly:t.fly},sp.req); }
@@ -1284,9 +1292,9 @@ function doKit(key,m){
     case 'imp': summonAlly({x:P.x+P.face*40,hp:20,maxhp:20,t:12,kind:'imp',atk:6,color:'#b78bff'},10); break;
     case 'sword': summonAlly({x:P.x+P.face*20,y:P.y-30,hp:1,maxhp:1,t:10,kind:'msword',msword:1,atk:(8+P.skills.msword*0.5),color:'#e5c6ff',fly:true},50); break;
     case 'golem': summonAlly({x:P.x+P.face*50,w:38,h:34,hp:60,maxhp:60,t:15,kind:'sm4',atk:12,color:'#8d6ee0'},80); break;
-    case 'heal': { const h=Math.round(maxHP()*0.3); P.hp=clamp(P.hp+h,0,maxHP()); floatText(P.x,P.y-34,'+'+h,'#7be3a8',18); spawnRing(P.x,P.y,'#7be3a8'); break; }
+    case 'heal': { const h=healAmt(2.25); P.hp=clamp(P.hp+h,0,maxHP()); floatText(P.x,P.y-34,'+'+h,'#7be3a8',18); spawnRing(P.x,P.y,'#7be3a8'); break; }
     case 'bolt': projectiles.push({x:P.x+P.face*20,y:P.y-8,vx:P.face*10,vy:0,r:8,dmg:ATK()*1.8,color:'#fff3b0',t:1.3,kind:'holy'}); break;
-    case 'sanct': { const h=Math.round(maxHP()*0.5); P.hp=clamp(P.hp+h,0,maxHP()); P.iframes=Math.max(P.iframes,2); floatText(P.x,P.y-34,'+'+h+' 聖域','#7be3a8',18); spawnRing(P.x,P.y,'#fff3b0'); break; }
+    case 'sanct': { const h=healAmt(3.75); P.hp=clamp(P.hp+h,0,maxHP()); P.iframes=Math.max(P.iframes,2); floatText(P.x,P.y-34,'+'+h+' 聖域','#7be3a8',18); spawnRing(P.x,P.y,'#fff3b0'); break; }
     case 'wolf': projectiles.push({x:P.x+P.face*20,y:P.y,vx:P.face*11,vy:0,r:12,dmg:ATK()*2,color:'#ffd166',t:1.2,kind:'wolf',prof:'tame'}); break;
     case 'roar': { let n=0; for(const e of enemies) if(Math.hypot(e.x-P.x,e.y-P.y)<150){ e.fear=2+P.skills.power*0.05; n++; } floatText(P.x,P.y-30,'獅子吼!'+(n?(' 嚇退×'+n):''),'#ffd166',18); spawnRing(P.x,P.y,'#ffd166'); break; }
     case 'wolves': projectiles.push({x:P.x+P.face*20,y:P.y-14,vx:P.face*11,vy:-1,r:11,dmg:ATK()*1.6,color:'#ffd166',t:1.2,kind:'wolf',prof:'tame'},{x:P.x+P.face*20,y:P.y+8,vx:P.face*11,vy:1,r:11,dmg:ATK()*1.6,color:'#ffe3a0',t:1.2,kind:'wolf',prof:'tame'}); break;
@@ -1518,7 +1526,7 @@ function undUpdate(e,dt,inTownNow){
 }
 function hurtPlayer(dmg, pierce, dir, opt){
   if((P.iframes>0&&!(opt&&opt.combo))||P.dead) return;
-  const real = pierce? Math.max(1,Math.round(dmg)) : Math.max(1, dmg - Math.floor(DEF()/BALANCE.DEF_REDUCE_DIV));
+  const real = pierce? Math.max(1,Math.round(dmg)) : Math.max(1, Math.round(dmg*(0.8+Math.random()*0.4)) - Math.floor(DEF()/BALANCE.DEF_REDUCE_DIV)); // 同幻界錄:傷害 ×0.8~1.2 隨機
   P.hp -= real; P.iframes=stoneHeld()?0:((opt&&opt.combo&&!opt.last)?BALANCE.UND.COMBO_IFRAMES:BALANCE.INVULN_SEC); P.hurtT=BALANCE.HURT_FLASH_SEC; sfx('hurt');
   if(dir){ const kb=clamp(BALANCE.KB_PLAYER_MIN + real*BALANCE.KB_PLAYER_PER_DMG, BALANCE.KB_PLAYER_MIN, BALANCE.KB_PLAYER_MAX)*((opt&&opt.combo)?BALANCE.UND.COMBO_KB_MULT:1); P.vx += dir*kb; P.vy=Math.min(P.vy,-3.5); } // 擊退:傷害越大推得越遠,有上限,P.x 本來有 clamp 唔會出地圖
   floatText(P.x+(opt&&opt.combo?(opt.idx%2?14:-14):0), P.y-30-(opt&&opt.combo?opt.idx*12:0), '-'+real, '#ff6b6b');
@@ -1534,7 +1542,7 @@ function formulaLines(tab){
   const B=BALANCE, f=x=>String(Math.round(x*100)/100);
   if(tab==='basic') return [
     '【成長公式】數值喺程式 BALANCE 設定,改咗呢度自動跟住變',
-    '升級所需經驗 EXP(L)='+B.XP_BASE+'×L^'+B.XP_EXP+'  (而家Lv'+P.level+'要 '+xpNext()+')',
+    '升級所需經驗 EXP(L)=L×25×(1+L×0.25)  (而家Lv'+P.level+'要 '+xpNext()+')',
     '每次升級,每項各抽一個除數 d=隨機 '+B.GROW_DIV_MIN+'~'+B.GROW_DIV_MAX,
     'HP +=max('+B.HPMP_MIN_GROWTH+', ⌊生命技÷d⌋×'+B.HP_PER_LIFE+')',
     'MP +=max('+B.HPMP_MIN_GROWTH+', ⌊魔法技÷d⌋×'+B.MP_PER_MANA+')',
@@ -2017,7 +2025,7 @@ function drawHUD(){
   ctx.fillText('金幣 '+P.gold+'  擊殺 '+P.kills+'  勛章 '+P.medals+'  ·'+(MAP?MAP.name+(MAP.safe?'(安全區)':''):''), 212, 57);
   ctx.fillStyle='#8a93b8';
   ctx.fillText('技能 生命'+P.skills.life+' 魔力'+P.skills.mana+' 力量'+P.skills.power+' 防禦'+P.skills.guard+' · 防具'+(P.armor&&ABY[P.armor]?ABY[P.armor].n+'(防'+DEF()+')':'冇(防'+DEF()+')')+(P.changes?('  轉職×'+P.changes):''), 14, 76);
-  ctx.fillText('藥水 HP×'+P.pots.hp+'(Q)  MP×'+P.pots.mp+'(R)  武器:'+(P.weapon? WBY[P.weapon].n+' '+(P.weapons[P.weapon]<0?'∞':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur) : '空手')+'  ·自動存檔', 14, 92);
+  ctx.fillText('藥水 HP×'+potCnt('hp')+'(Q)  MP×'+potCnt('mp')+'(R)  武器:'+(P.weapon? WBY[P.weapon].n+' '+(P.weapons[P.weapon]<0?'∞':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur) : '空手')+'  ·自動存檔', 14, 92);
   { const on=P.stone&&P.stone.own&&P.stone.on; ctx.fillStyle=on?'#e5c6ff':'#8ee0b0'; ctx.font='bold 12px system-ui'; ctx.fillText('A鍵:'+(on?'【無敵解除石】按住A=受擊訓練':'【自動用藥】HP/MP低先用')+'   [S]切換'+(P.stone&&P.stone.own?'':'(買石後可切換)')+'   [D]持續:'+(aLatch?'開':'關'),14,178); ctx.font='11px system-ui'; }
   ctx.fillStyle='#6ea8ff';
   { const L=mySpells(); const g=[0,1,2].map(i=>L[spellOff+i]?(['X','C','V'][i]+'·'+L[spellOff+i].n):''); ctx.fillText('技 '+g.join('  ')+'  [B換頁 '+(Math.floor(spellOff/3)+1)+'/'+Math.max(1,Math.ceil(L.length/3))+']',14,108); }
@@ -2056,19 +2064,18 @@ function drawShop(){
   ctx.fillStyle='#ffd166'; ctx.font='bold 22px system-ui'; ctx.textAlign='center';
   ctx.fillText('雜貨店 — 出發前補給', W/2, 120);
   ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui';
-  ctx.fillText('金幣:'+P.gold+'   持有:HP藥×'+P.pots.hp+'  MP藥×'+P.pots.mp, W/2, 148);
-  const items=[['HP 藥水','回復 '+Math.round(BALANCE.POTION_HEAL_FRAC*100)+'% HP',BALANCE.POTION_HP_PRICE,'#7be3a8'],
-               ['MP 藥水','回復 '+Math.round(BALANCE.POTION_HEAL_FRAC*100)+'% MP',BALANCE.POTION_MP_PRICE,'#8ecaff']];
-  for(let i=0;i<2;i++){ const y=200+i*70, it=items[i];
-    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-190,y-28,380,56);
-    ctx.strokeStyle=it[3]; ctx.strokeRect(W/2-190.5,y-28.5,380,56);
-    ctx.fillStyle=it[3]; ctx.font='bold 16px system-ui';
-    ctx.fillText((i+1)+'. '+it[0], W/2-160, y-4);
-    ctx.fillStyle='#cfd3e6'; ctx.font='12px system-ui';
-    ctx.fillText(it[1], W/2-160, y+14);
-    ctx.fillStyle='#ffd166'; ctx.font='bold 14px system-ui';
-    ctx.fillText(it[2]+' 金幣', W/2+90, y+4);
+  ctx.fillText('金幣:'+P.gold+'   持有:HP藥 小×'+P.pots.hp+' 大×'+(P.pots.hp2||0)+'  MP藥 小×'+P.pots.mp+' 大×'+(P.pots.mp2||0), W/2, 148);
+  const PH=BALANCE.POTION_HP, PM=BALANCE.POTION_MP, PHP=BALANCE.POTION_HP_PRICE, PMP=BALANCE.POTION_MP_PRICE;
+  const items=[['1','小HP藥水','+'+PH[0]+' HP',PHP[0],'#7be3a8',0,0],['2','小MP藥水','+'+PM[0]+' MP',PMP[0],'#8ecaff',1,0],
+               ['7','大HP藥水','+'+PH[1]+' HP',PHP[1],'#7be3a8',0,1],['8','大MP藥水','+'+PM[1]+' MP',PMP[1],'#8ecaff',1,1]];
+  for(let i=0;i<4;i++){ const it=items[i], x=W/2-310+it[5]*320, y=190+it[6]*64;
+    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(x,y-26,300,52);
+    ctx.strokeStyle=it[4]; ctx.strokeRect(x+.5,y-26.5,300,52); ctx.textAlign='left';
+    ctx.fillStyle=it[4]; ctx.font='bold 16px system-ui'; ctx.fillText(it[0]+'. '+it[1], x+14, y-4);
+    ctx.fillStyle='#cfd3e6'; ctx.font='12px system-ui'; ctx.fillText(it[2]+'(固定回復)', x+14, y+14);
+    ctx.fillStyle='#ffd166'; ctx.font='bold 14px system-ui'; ctx.fillText(it[3]+' 金幣', x+210, y+4);
   }
+  ctx.textAlign='center';
   ctx.fillStyle='#b78bff'; ctx.font='bold 14px system-ui';
   ctx.fillText('3. 魔法卷軸店 →', W/2, 350);
   ctx.fillStyle='#7be3a8';
@@ -2078,7 +2085,7 @@ function drawShop(){
   ctx.fillStyle='#8ecaff';
   ctx.fillText('5. 武器·防具店 →', W/2, 420);
   ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui';
-  ctx.fillText('按 1/2 或點選購買 · 3/4/5 入分店 · 6 買石 · E/Esc 離開', W/2, 492);
+  ctx.fillText('按 1/2(小) 7/8(大) 購買 · 3/4/5 入分店 · 6 買石 · E/Esc 離開', W/2, 492);
   ctx.textAlign='left';
 }
 function drawClassMenu(){
