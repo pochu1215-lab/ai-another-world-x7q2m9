@@ -78,6 +78,8 @@ const BALANCE = {
   REGEN_HP_PER_LIFE: 0.5,             // 每秒自然回HP = 生命技 × 呢個數
   REGEN_PAUSE_SEC: 4,                 // 受傷後幾多秒內暫停自然回HP
   SPIKE_HP_FRAC: 0.10,                // 地刺每次傷害 = 最大HP × 呢個比例(固定,唔受防禦減免)
+  KB_PLAYER_MIN: 2, KB_PLAYER_PER_DMG: 0.3, KB_PLAYER_MAX: 10,   // 玩家受擊後退:基礎 + 實際傷害×比例,上限封頂
+  KB_MON_MIN: 0.5, KB_MON_PER_DMG: 0.06, KB_MON_MAX: 2.5, KB_BOSS_MULT: 0.3, // 怪物擊退倍率(乘原本 kx);首領減重
   REGEN_MP_PER_MANA: 0.5,             // 每秒自然回MP = 魔法技 × 呢個數
   MEDITATE_MP_PER_MANA: 1,            // 靜心房額外每秒回MP = 魔法技 × 呢個數
   MELEE_MAX_TARGETS: 1,               // 近戰(空手/劍刀杖)每下最多打幾隻;技能(旋斬/破軍等)另計
@@ -521,7 +523,9 @@ function goExit(ex){
 function nearExit(){ return MAP.exits.find(e=>(e.kind==='door'||e.kind==='ladder')&&Math.abs(P.x-e.x)<70); }
 function hurtEnemy(e, dmg, kx, phys){
   dmg = Math.max(1, Math.round(dmg - (e.t.def||0)));
-  e.hp -= dmg; e.hurtT = .18; e.vx += kx; e.vy = Math.min(e.vy, -3);
+  e.hp -= dmg; e.hurtT = .18;
+  const kbM = clamp(BALANCE.KB_MON_MIN + dmg*BALANCE.KB_MON_PER_DMG, BALANCE.KB_MON_MIN, BALANCE.KB_MON_MAX) * (e.t.boss? BALANCE.KB_BOSS_MULT : 1);
+  e.vx += kx*kbM; e.vy = Math.min(e.vy, -3);
   floatText(e.x, e.y-14, dmg, dmg>=ATK()*1.5?'#ff9f43':'#ffd166', Math.min(30,14+Math.floor(dmg/4)));
   spawnSparks(e.x,e.y,'#fff3b0',7,5.5); spawnSparks(e.x,e.y,e.t.color,4,4);
   shake = Math.min(shake+4, 10); hitstop = 4; sfx('hit');
@@ -1124,6 +1128,7 @@ function update(dt){
       const wantChase = e.t.chase && !playerInTown;
       e.x += wantChase? clamp(dx,-1,1)*e.t.spd : Math.sin(e.phase*0.8)*0.6;
       e.y += Math.sin(e.phase*3)*0.8 + (wantChase? clamp((P.y+8-e.y),-1,1)*0.8 : 0);
+      e.x += (e.vx||0); e.vx=(e.vx||0)*0.8;   // 飛行怪都受擊退
       e.x = clamp(e.x,16,WORLD_W-16);
       e.face = dx>0?1:-1;
     } else {
@@ -1138,10 +1143,10 @@ function update(dt){
     }
     // 劍兵主動攻擊(用 atk,唔係 touch)
     if((e.t.key==='skel'||e.t.melee) && !playerInTown && Math.abs(dx)<54 && Math.abs(e.y-P.y)<40 && e.tele<=0 && e.touchCd<0.4){ e.tele=0.4; e.touchCd=1.4; }
-    if(e.tele>0){ e.tele-=dt; if(e.tele<=0 && Math.abs(P.x-e.x)<64 && Math.abs(P.y-e.y)<46) hurtPlayer(e.t.atk); }
+    if(e.tele>0){ e.tele-=dt; if(e.tele<=0 && Math.abs(P.x-e.x)<64 && Math.abs(P.y-e.y)<46) hurtPlayer(e.t.atk, false, Math.sign(P.x-e.x)||1); }
     // 碰撞傷害(用 touch,獨立冷卻)
     else if(P.iframes<=0 && e.touchCd<=0 && Math.abs(dx)<(e.w+P.w)/2-4 && Math.abs((e.y+e.h/2)-(P.y+P.h/2))<(e.h+P.h)/2-4){
-      hurtPlayer(e.t.touch); e.touchCd = (e.t.key==='sprout'&&!e.t.boss)? 3 : BALANCE.TOUCH_DMG_CD; e.vx = -e.face*4;
+      hurtPlayer(e.t.touch, false, Math.sign(P.x-e.x)||1); e.touchCd = (e.t.key==='sprout'&&!e.t.boss)? 3 : BALANCE.TOUCH_DMG_CD; e.vx = -e.face*4;
     }
   }
   for(const a of [...allies]){
@@ -1176,7 +1181,7 @@ function update(dt){
   for(const tr of traps){
     if(tr.k==='spike'){
       if(P.x+P.w/2>tr.x && P.x-P.w/2<tr.x+tr.w && P.y+P.h>=tr.y-16 && P.y+P.h<=tr.y+12){
-        if(P.iframes<=0){ hurtPlayer(maxHP()*BALANCE.SPIKE_HP_FRAC, true); spawnRing(P.x,P.y+P.h,'#ffd166'); floatText(P.x,P.y-46,'地刺機關!','#ffd166'); }
+        if(P.iframes<=0){ hurtPlayer(maxHP()*BALANCE.SPIKE_HP_FRAC, true, Math.sign(P.x-(tr.x+tr.w/2))||1); spawnRing(P.x,P.y+P.h,'#ffd166'); floatText(P.x,P.y-46,'地刺機關!','#ffd166'); }
         P.y=tr.y-16-P.h; P.vy=-8.5;
       }
     } else if(tr.k==='rock'){
@@ -1186,7 +1191,7 @@ function update(dt){
       }
     } else if(tr.k==='flame'){
       tr.tt+=dt; if(tr.tt>=tr.cyc) tr.tt-=tr.cyc;
-      if(tr.tt>=3.2 && Math.abs(P.x-tr.x)<30 && P.y+P.h>GROUND_Y-130 && P.iframes<=0){ hurtPlayer(tr.dmg); if(Math.random()<0.1) floatText(P.x,P.y-46,'火焰機關!','#ffd166'); }
+      if(tr.tt>=3.2 && Math.abs(P.x-tr.x)<30 && P.y+P.h>GROUND_Y-130 && P.iframes<=0){ hurtPlayer(tr.dmg, false, Math.sign(P.x-tr.x)||1); if(Math.random()<0.1) floatText(P.x,P.y-46,'火焰機關!','#ffd166'); }
     }
   }
   for(const tr of [...treasures]){
@@ -1216,10 +1221,11 @@ function update(dt){
   shake*=0.85;
   camX = clamp(P.x - W/2, 0, WORLD_W-W);
 }
-function hurtPlayer(dmg, pierce){
+function hurtPlayer(dmg, pierce, dir){
   if(P.iframes>0||P.dead) return;
   const real = pierce? Math.max(1,Math.round(dmg)) : Math.max(1, dmg - Math.floor(DEF()/BALANCE.DEF_REDUCE_DIV));
   P.hp -= real; P.iframes=.8; P.hurtT=.3; P.regenCd=BALANCE.REGEN_PAUSE_SEC; sfx('hurt');
+  if(dir){ const kb=clamp(BALANCE.KB_PLAYER_MIN + real*BALANCE.KB_PLAYER_PER_DMG, BALANCE.KB_PLAYER_MIN, BALANCE.KB_PLAYER_MAX); P.vx += dir*kb; P.vy=Math.min(P.vy,-3.5); } // 擊退:傷害越大推得越遠,有上限,P.x 本來有 clamp 唔會出地圖
   floatText(P.x, P.y-30, '-'+real, '#ff6b6b');
   gainXP(BALANCE.XP_PER_HIT_TAKEN); // 被打一下 +1 經驗
   gainProf('guard',BALANCE.PROF_GUARD_PER_HIT);
