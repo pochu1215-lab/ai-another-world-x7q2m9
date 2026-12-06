@@ -1576,7 +1576,10 @@ function formulaLines(tab){
 function drawFormulas(tab){
   const L=formulaLines(tab); const x0= tab==='basic'? 420 : 440;
   ctx.strokeStyle='rgba(142,202,255,.3)'; ctx.beginPath(); ctx.moveTo(x0-12,86); ctx.lineTo(x0-12,498); ctx.stroke();
-  L.forEach((t,i)=>{ ctx.fillStyle= i===0? '#ffe066' : '#a9b4d6'; ctx.font= i===0? 'bold 12px system-ui' : '11px system-ui'; ctx.fillText(t,x0,100+i*20); });
+  const maxW=W-28-x0-8;   // 公式文字自動換行,唔再被面板邊切走
+  const wrap=(t,fs)=>{ ctx.font=fs; const out=[]; let cur=''; for(const ch of t){ if(ctx.measureText(cur+ch).width>maxW){ out.push(cur); cur='  '+ch; } else cur+=ch; } out.push(cur); return out; };
+  for(const fs of [11,10,9]){ const rows=[]; L.forEach((t,i)=>wrap(t,(i===0?'bold ':'')+fs+'px system-ui').forEach((s,j)=>rows.push([s,i===0]))); const lh=fs+4.5; if(100+rows.length*lh<=506||fs===9){
+      rows.forEach((r,i)=>{ ctx.fillStyle=r[1]?'#ffe066':'#a9b4d6'; ctx.font=(r[1]?'bold ':'')+fs+'px system-ui'; ctx.fillText(r[0],x0,100+i*lh); }); break; } }
 }
 function drawStatus(){
   if(!showStatus) return;
@@ -1751,6 +1754,7 @@ function draw(){
   for(const f of floats){ ctx.globalAlpha=clamp(f.t,0,1); ctx.fillStyle=f.color; ctx.font='bold '+f.size+'px system-ui'; ctx.textAlign='center'; ctx.fillText(f.txt,f.x,f.y); ctx.globalAlpha=1; }
   ctx.textAlign='left';
   ctx.restore();
+  if(P.hurtT>0&&!P.dead){ const vg=hurtVignette(); ctx.globalAlpha=clamp(P.hurtT/BALANCE.HURT_FLASH_SEC,0,1)*.75; ctx.drawImage(vg,0,0,W,H); ctx.globalAlpha=1; }   // 受傷紅邊(預畫貼圖,每幀一次 drawImage)
   drawHUD();
   { const bs=enemies.find(q=>q.t.boss); if(bs&&MAP&&!MAP.safe&&Math.abs(bs.x-P.x)<900){ const bw=420,bx=W/2-bw/2; ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(bx-4,126,bw+8,26); ctx.fillStyle='#3a1a1a'; ctx.fillRect(bx,130,bw,10); ctx.fillStyle='#ff5a4a'; ctx.fillRect(bx,130,bw*clamp(bs.hp/bs.maxhp,0,1),10); ctx.fillStyle='#ffd166'; ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.fillText('♛ '+bs.t.name+'  '+Math.max(0,Math.ceil(bs.hp))+'/'+bs.maxhp,W/2,149); ctx.textAlign='left'; } }
   if(MAP&&banner.t>0){ ctx.globalAlpha=Math.min(1,banner.t); ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(W/2-170,76,340,40); ctx.fillStyle='#fff'; ctx.font='bold 20px system-ui'; ctx.textAlign='center'; ctx.fillText(banner.txt,W/2,103); ctx.textAlign='left'; ctx.globalAlpha=1; }
@@ -2000,6 +2004,7 @@ function bar(x,y,w,h,frac,fc){
   ctx.fillStyle=fc; ctx.fillRect(x+1,y+1,(w-2)*clamp(frac,0,1),h-2);
   ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.strokeRect(x+.5,y+.5,w-1,h-1);
 }
+let _hvCv=null; function hurtVignette(){ if(_hvCv) return _hvCv; const c=document.createElement('canvas'); c.width=240; c.height=135; const g=c.getContext('2d'), gr=g.createRadialGradient(120,67,40,120,67,140); gr.addColorStop(0,'rgba(200,20,30,0)'); gr.addColorStop(1,'rgba(200,20,30,.7)'); g.fillStyle=gr; g.fillRect(0,0,240,135); return _hvCv=c; }
 function drawHUD(){
   bar(14,14,190,15,P.hp/maxHP(),'#ff5b6a');
   bar(14,33,190,11,P.mp/maxMP(),'#5aa9ff');
@@ -2015,7 +2020,7 @@ function drawHUD(){
   { const on=P.stone&&P.stone.own&&P.stone.on; ctx.fillStyle=on?'#e5c6ff':'#8ee0b0'; ctx.font='bold 12px system-ui'; ctx.fillText('A鍵:'+(on?'【無敵解除石】按住A=受擊訓練':'【自動用藥】HP/MP低先用')+'   [S]切換'+(P.stone&&P.stone.own?'':'(買石後可切換)')+'   [D]持續:'+(aLatch?'開':'關'),14,178); ctx.font='11px system-ui'; }
   ctx.fillStyle='#6ea8ff';
   { const L=mySpells(); const g=[0,1,2].map(i=>L[spellOff+i]?(['X','C','V'][i]+'·'+L[spellOff+i].n):''); ctx.fillText('技 '+g.join('  ')+'  [B換頁 '+(Math.floor(spellOff/3)+1)+'/'+Math.max(1,Math.ceil(L.length/3))+']',14,108); }
-  if(P.guild.ultSel&&P.guild.ult&&P.guild.ult[P.guild.ultSel]){ ctx.fillStyle=P.ultCd>0?'#8a93b8':'#c89af0'; ctx.fillText('F必殺 '+ULTS[P.guild.ultSel].n+(P.ultCd>0?' 冷卻'+Math.ceil(P.ultCd)+'s':' 可使用'),212,73); }
+  if(P.guild.ultSel&&P.guild.ult&&P.guild.ult[P.guild.ultSel]){ ctx.fillStyle=P.ultCd>0?'#8a93b8':'#c89af0'; ctx.fillText('F必殺 '+ULTS[P.guild.ultSel].n+(P.ultCd>0?' 冷卻'+Math.ceil(P.ultCd)+'s':' 可使用'),14,156); }
   if(P.quest){ const q=QUESTS[P.quest.i]; ctx.fillStyle='#ffd166'; ctx.fillText('任務 '+q.n+': '+q.desc+' ('+Math.min(P.quest.prog,q.need)+'/'+q.need+')',14,140); }
   else if(P.medals<QUESTS.length){ ctx.fillStyle='#8a93b8'; ctx.fillText('皇宮有國王任務(按E見國王) · G傳送(任何地方)',14,140); }
   else { ctx.fillStyle='#7be3a8'; ctx.fillText('國王任務全完成!勛章×'+P.medals+'',14,140); }
