@@ -147,7 +147,7 @@ const BALANCE = {
   KB_MON_MIN: 0.5, KB_MON_PER_DMG: 0.06, KB_MON_MAX: 2.5, KB_BOSS_MULT: 0.3, // 怪物擊退倍率(乘原本 kx);首領減重
   MELEE_MAX_TARGETS: 1,               // 近戰(空手/劍刀杖)每下最多打幾隻;技能(旋斬/破軍等)另計
   MAG_ATK_RATIO: 0.6, MAG_PER_SKILL: 1.2, MAG_BASE: 4,   // 魔法傷害 MAG=(攻×比例+魔法技×係數+底)×職業技能倍率
-  CLASS_CHANGE_LEVEL: 5,              // 原型暫用 5(正式 20)
+  CLASS_CHANGE_LEVEL: 10,             // 同幻界錄一致:Lv10 轉職
   LEGACY_KEEP: 0.10, LEGACY_CAP: 0.5,
   DEATH_STAT_LOSS: 2,
   SKILL_MP_COST: 15,
@@ -385,6 +385,7 @@ function die(){
   P.xp = 0; P.gold = Math.floor(P.gold/2);
   for(const k in P.prof) P.prof[k]=0;
   floatText(P.x, P.y-50, '死亡…能力-2 經驗熟練歸零 金錢減半', '#ff6b6b', 15);
+  saveGame(); // 死亡懲罰即時存檔(唔畀死後即刻重載避罰)
 }
 function respawn(){
   P.dead=false; loadMap(0,BALANCE.RESPAWN_X);
@@ -1298,7 +1299,7 @@ let swing=0, swingCombo=1, camX=0, time=0, skillMsgT=0;
 function update(dt){
   aLatchTick(dt);
   time+=dt;
-  if(!P.dead){ P.regenT=(P.regenT||0)+dt; if(P.regenT>=BALANCE.REGEN_TICK_SEC){ P.regenT-=BALANCE.REGEN_TICK_SEC;
+  if(!P.dead){ P.regenT=(P.regenT||0)+dt*(MAP&&MAP.safe?3:1); if(P.regenT>=BALANCE.REGEN_TICK_SEC){ P.regenT-=BALANCE.REGEN_TICK_SEC;
     P.hp=Math.min(maxHP(),P.hp+P.skills.life*BALANCE.REGEN_HP_TICK_PER_LIFE);
     P.mp=Math.min(maxMP(),P.mp+P.skills.mana*BALANCE.REGEN_MP_TICK_PER_MANA+(P.inMed?P.skills.mana*BALANCE.MEDITATE_TICK_PER_MANA:0)); } } // 自然回復:每10秒一跳,按生命/魔法技
   if(hitstop>0){ hitstop--; return; }
