@@ -50,8 +50,24 @@ const BALANCE = {
   GROW_DIV_MIN: 2, GROW_DIV_MAX: 5,   // 成長除數隨機 2..5
   HPMP_MIN_GROWTH: 1,
   PROF_BASE: 50, PROF_EXP: 1.3,       // 技能升級熟練需求
-  PROF_PER_SWING: 1,                  // 揮空都加力量熟練
+  PROF_PER_SWING: 0,                  // (已停用)揮空唔再加力量熟練;力量只靠命中
   PROF_PER_CAST: 2,                   // 施法就加魔力熟練
+  /* ===== 成長公式常數(全部喺呢度改,狀態頁/技能頁嘅公式會自動跟住變) ===== */
+  HP_PER_LIFE: 3,                     // 升級 HP += ⌊生命技÷d⌋ × 呢個數
+  MP_PER_MANA: 2,                     // 升級 MP += ⌊魔法技÷d⌋ × 呢個數
+  ATK_MIN_GROWTH: 0,                  // 升級攻擊最少加幾多
+  DEF_MIN_GROWTH: 1,                  // 升級防禦最少加幾多(原本 0,令防禦長得太慢)
+  LEVELUP_HEAL: 0.3,                  // 升級即時回復 最大HP/MP 嘅比例
+  DEF_REDUCE_DIV: 2,                  // 受傷 = max(1, 怪攻 − ⌊防禦÷呢個數⌋)
+  XP_PER_HIT_TAKEN: 1,                // 被打一下得幾多經驗
+  PROF_POWER_PER_HIT: 1,              // 力量熟練:近戰/物理(投擲)每命中一隻+呢個數;火球等法術唔加
+  PROF_GUARD_PER_HIT: 1,              // 防禦熟練:每被打一下
+  PROF_LIFE_PER_XP: 1,                // 生命熟練:每得 1 點人物經驗
+  REGEN_HP_PER_LIFE: 0.5,             // 每秒自然回HP = 生命技 × 呢個數
+  REGEN_MP_PER_MANA: 0.5,             // 每秒自然回MP = 魔法技 × 呢個數
+  MEDITATE_MP_PER_MANA: 1,            // 靜心房額外每秒回MP = 魔法技 × 呢個數
+  MELEE_MAX_TARGETS: 1,               // 近戰(空手/劍刀杖)每下最多打幾隻;技能(旋斬/破軍等)另計
+  MAG_ATK_RATIO: 0.6, MAG_PER_SKILL: 1.2, MAG_BASE: 4,   // 魔法傷害 MAG=(攻×比例+魔法技×係數+底)×職業技能倍率
   CLASS_CHANGE_LEVEL: 5,              // 原型暫用 5(正式 20)
   LEGACY_KEEP: 0.10, LEGACY_CAP: 0.5,
   DEATH_STAT_LOSS: 2,
@@ -217,19 +233,19 @@ function skillName(k){return {life:'生命',mana:'魔法',power:'力量',guard:'
 function levelUp(){
   P.level++;
   const g = s => Math.floor(P.skills[s] / ri(BALANCE.GROW_DIV_MIN, BALANCE.GROW_DIV_MAX));
-  const hpG = Math.max(BALANCE.HPMP_MIN_GROWTH, g('life')*3);
-  const mpG = Math.max(BALANCE.HPMP_MIN_GROWTH, g('mana')*2);
+  const hpG = Math.max(BALANCE.HPMP_MIN_GROWTH, g('life')*BALANCE.HP_PER_LIFE);
+  const mpG = Math.max(BALANCE.HPMP_MIN_GROWTH, g('mana')*BALANCE.MP_PER_MANA);
   P.base.hp += hpG; P.base.mp += mpG;
-  P.base.atk += g('power'); P.base.def += g('guard');
-  P.hp = clamp(P.hp + Math.round(maxHP()*0.3), 0, maxHP());
-  P.mp = clamp(P.mp + Math.round(maxMP()*0.3), 0, maxMP());
+  P.base.atk += Math.max(BALANCE.ATK_MIN_GROWTH, g('power')); P.base.def += Math.max(BALANCE.DEF_MIN_GROWTH, g('guard'));
+  P.hp = clamp(P.hp + Math.round(maxHP()*BALANCE.LEVELUP_HEAL), 0, maxHP());
+  P.mp = clamp(P.mp + Math.round(maxMP()*BALANCE.LEVELUP_HEAL), 0, maxMP());
   sfx('level'); floatText(P.x, P.y-40, 'LEVEL UP! Lv'+P.level, '#ffe066', 22);
   spawnRing(P.x, P.y, '#ffe066');
   if(P.level >= BALANCE.CLASS_CHANGE_LEVEL) classNotice = true;
   saveGame();
 }
 function gainXP(n){
-  gainProf('life', n); // 生命熟練跟人物經驗一齊加
+  gainProf('life', n*BALANCE.PROF_LIFE_PER_XP); // 生命熟練跟人物經驗一齊加
   P.xp += n;
   while(P.xp >= xpNext()){ P.xp -= xpNext(); levelUp(); }
 }
@@ -487,13 +503,13 @@ function goExit(ex){
   loadMap(ex.to,ex.tx); saveGame();
 }
 function nearExit(){ return MAP.exits.find(e=>(e.kind==='door'||e.kind==='ladder')&&Math.abs(P.x-e.x)<70); }
-function hurtEnemy(e, dmg, kx){
+function hurtEnemy(e, dmg, kx, phys){
   dmg = Math.max(1, Math.round(dmg - (e.t.def||0)));
   e.hp -= dmg; e.hurtT = .18; e.vx += kx; e.vy = Math.min(e.vy, -3);
   floatText(e.x, e.y-14, dmg, dmg>=ATK()*1.5?'#ff9f43':'#ffd166', Math.min(30,14+Math.floor(dmg/4)));
   spawnSparks(e.x,e.y,'#fff3b0',7,5.5); spawnSparks(e.x,e.y,e.t.color,4,4);
   shake = Math.min(shake+4, 10); hitstop = 4; sfx('hit');
-  gainProf('power', 1);
+  if(phys) gainProf('power', BALANCE.PROF_POWER_PER_HIT); // 只有近戰/物理命中先加力量,火球/召喚/治療唔加
   // 經驗按傷害比例即時吸收,唔使執,唔使補刀;草靈 xpPool=0 → 冇經驗
   if(e.xpPool>0){
     const share = Math.min(e.xpPool, Math.max(1, Math.round(dmg * BALANCE.MON_XP(e.t) / e.maxhp)));
@@ -760,19 +776,17 @@ function doJump(){
 }
 function doAttack(){
   if(P.dead||showClassMenu||showShop||showTele||showQuest||showGuild||showUlt||P.atkCd>0) return;
-  sfx('swing'); P.combo = (P.comboT>0)? P.combo%3+1 : 1;
+  P.swingCount=(P.swingCount||0)+1; sfx('swing'); P.combo = (P.comboT>0)? P.combo%3+1 : 1;
   P.comboT=.55; P.atkCd = P.combo===3? .42 : .26;
-  gainProf('power', BALANCE.PROF_PER_SWING); // 揮空都有熟練
+  if(BALANCE.PROF_PER_SWING) gainProf('power', BALANCE.PROF_PER_SWING);
   const wp=P.weapon?WBY[P.weapon]:null;
   if(wp && P.weapons[wp.id]>0){ P.weapons[wp.id]--; if(P.weapons[wp.id]<=0){ delete P.weapons[wp.id]; P.weapon=null; floatText(P.x,P.y-46,wp.n+' 耐久耗盡,碎咗!','#ff6b6b',16); saveGame(); } } // 武器隨使用磨損,0就消失(名劍耐久無限)
   const range = 52+P.combo*6+(wp?8:0), mult = [0,1,1.1,1.6][P.combo];
   const hx = P.x + P.face*range*0.6;
   let hit=false;
-  for(const e of [...enemies]){
-    if(Math.abs(e.x-hx)<range*0.65+e.w/2 && Math.abs(e.y-P.y)<60){
-      hurtEnemy(e, ATK()*mult*(0.9+Math.random()*0.2), P.face*(2+P.combo)); hit=true;
-    }
-  }
+  const cand=enemies.filter(e=>Math.abs(e.x-hx)<range*0.65+e.w/2 && Math.abs(e.y-P.y)<60 && (e.x-P.x)*P.face>-e.w/2)
+    .sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x)).slice(0,BALANCE.MELEE_MAX_TARGETS); // 近戰每下只打最近嗰隻
+  for(const e of cand){ hurtEnemy(e, ATK()*mult*(0.9+Math.random()*0.2), P.face*(2+P.combo), true); hit=true; }
   if(hit){ P.vx += P.face*1.5; gainProf(wp? wp.type : 'fist',1); } // 命中:武器技/空手格鬥熟練
   swing = .18; swingCombo = P.combo;
 }
@@ -792,9 +806,9 @@ const SKILLKEYS = {
   monk:['heal','bolt','sanct'],
   tamer:['wolf','roar','wolves'],
 };
-function aoe(cx,rad,dmg,kx){
+function aoe(cx,rad,dmg,kx,magic){
   let hits=0;
-  for(const e of [...enemies]) if(Math.hypot(e.x-cx,e.y-P.y)<rad){ hurtEnemy(e,dmg,Math.sign(e.x-P.x||P.face)*kx); hits++; }
+  for(const e of [...enemies]) if(Math.hypot(e.x-cx,e.y-P.y)<rad){ hurtEnemy(e,dmg,Math.sign(e.x-P.x||P.face)*kx,!magic); hits++; }
   return hits;
 }
 const ALLM=['commoner','warrior','mage','summoner','monk','tamer'];
@@ -968,7 +982,7 @@ function drawThrows(){
     ctx.fillStyle='#ffd166'; ctx.fillText(it[2]+' 金幣',W/2+150,y+5); });
   ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText('買咗之後會出現喺技能欄(X/C/V),(點此返回)',W/2,H-40); ctx.textAlign='left';
 }
-const MAG=()=>(ATK()*0.6+P.skills.mana*1.2+4)*clsMult().skill;
+const MAG=()=>(ATK()*BALANCE.MAG_ATK_RATIO+P.skills.mana*BALANCE.MAG_PER_SKILL+BALANCE.MAG_BASE)*clsMult().skill;
 function summonAlly(o,demand){
   const kind=o.kind||'sum';
   if(kind==='pet'){ if(allies.filter(a=>a.kind==='pet').length>=3){ floatText(P.x,P.y-30,'魔獸上限 3','#ffd166'); return false; } }
@@ -1014,7 +1028,7 @@ function doKit(key,m){
     case 'dashatk': { P.iframes=Math.max(P.iframes,.3); P.vx=P.face*18; const h=aoe(P.x+P.face*70,80,ATK()*1.6*m.skill,8); if(h>1) gainProf('mana',h-1); break; }
     case 'army': { const h=aoe(P.x,160,ATK()*3*m.skill,14); spawnRing(P.x,P.y,'#ffe066'); shake=Math.min(shake+9,14); if(h>1) gainProf('mana',h-1); break; }
     case 'fire': projectiles.push({x:P.x+P.face*20,y:P.y-6,vx:P.face*9,vy:0,r:9,dmg:ATK()*2.2*m.skill,color:'#ff9f43',t:1.4,kind:'fire'}); break;
-    case 'ring': { const h=aoe(P.x,130,ATK()*1.5*m.skill,4); spawnRing(P.x,P.y,'#ff9f43'); if(h>1) gainProf('mana',h-1); break; } // 命中越多熟練越多
+    case 'ring': { const h=aoe(P.x,130,ATK()*1.5*m.skill,4,true); spawnRing(P.x,P.y,'#ff9f43'); if(h>1) gainProf('mana',h-1); break; } // 命中越多熟練越多
     case 'wind': projectiles.push({x:P.x+P.face*20,y:P.y-10,vx:P.face*6,vy:0,r:14,dmg:ATK()*1.6*m.skill,color:'#a5f3fc',t:2.2,kind:'wind',pierce:true}); break;
     case 'imp': summonAlly({x:P.x+P.face*40,hp:20*m.summon,maxhp:20*m.summon,t:12,kind:'imp',atk:6*m.summon,color:'#b78bff'},10); break;
     case 'sword': summonAlly({x:P.x+P.face*20,y:P.y-30,hp:1,maxhp:1,t:10,kind:'msword',msword:1,atk:(8+P.skills.msword*0.5)*m.summon,color:'#e5c6ff',fly:true},50); break;
@@ -1033,7 +1047,7 @@ function doKit(key,m){
 let swing=0, swingCombo=1, camX=0, time=0, skillMsgT=0;
 function update(dt){
   time+=dt;
-  if(!P.dead){ P.hp=Math.min(maxHP(),P.hp+P.skills.life*0.5*dt); P.mp=Math.min(maxMP(),P.mp+P.skills.mana*0.5*dt+(P.inMed?P.skills.mana*dt:0)); } // 唯一自然回復:技能×0.5/秒,靜心房額外+魔力×1/秒
+  if(!P.dead){ P.hp=Math.min(maxHP(),P.hp+P.skills.life*BALANCE.REGEN_HP_PER_LIFE*dt); P.mp=Math.min(maxMP(),P.mp+P.skills.mana*BALANCE.REGEN_MP_PER_MANA*dt+(P.inMed?P.skills.mana*BALANCE.MEDITATE_MP_PER_MANA*dt:0)); } // 唯一自然回復:技能×0.5/秒,靜心房額外+魔力×1/秒
   if(hitstop>0){ hitstop--; return; }
   if(P.dead){ clearLatch(); P.deadT-=dt; if(P.deadT<=0) respawn(); return; }
   // 按住舊鍵或自動連發 latch:冷卻同MP一許可立即再放 (doAttack/doSkill 自己擋冷卻同菜單)
@@ -1130,7 +1144,7 @@ function update(dt){
     for(const e of [...enemies]){
       if(Math.abs(e.x-pr.x)>=e.w/2+pr.r || Math.abs(e.y+e.h/2-pr.y)>=e.h/2+pr.r) continue;
       if(pr.pierce){ pr.hitSet=pr.hitSet||new Set(); if(pr.hitSet.has(e)) continue; pr.hitSet.add(e); }
-      hurtEnemy(e, pr.dmg, Math.sign(pr.vx)*4);
+      hurtEnemy(e, pr.dmg, Math.sign(pr.vx)*4, pr.prof==='throw');
       gainProf(pr.prof||'mana',1); // 命中額外熟練:法術→魔力 投擲武器→投擲 狼→馴獸
       if(!pr.pierce){ projectiles.splice(projectiles.indexOf(pr),1); break; }
     }
@@ -1181,38 +1195,87 @@ function update(dt){
 }
 function hurtPlayer(dmg){
   if(P.iframes>0||P.dead) return;
-  const real = Math.max(1, dmg - Math.floor(DEF()/2));
+  const real = Math.max(1, dmg - Math.floor(DEF()/BALANCE.DEF_REDUCE_DIV));
   P.hp -= real; P.iframes=.8; P.hurtT=.3; sfx('hurt');
   floatText(P.x, P.y-30, '-'+real, '#ff6b6b');
-  gainXP(1); // 被打一下 +1 經驗
-  gainProf('guard',1);
+  gainXP(BALANCE.XP_PER_HIT_TAKEN); // 被打一下 +1 經驗
+  gainProf('guard',BALANCE.PROF_GUARD_PER_HIT);
   shake=Math.min(shake+5,10);
   if(P.hp<=0){ P.hp=0; die(); }
 }
 
 
 let showStatus=false, statusTab='basic';
+function formulaLines(tab){
+  const B=BALANCE, f=x=>String(Math.round(x*100)/100);
+  if(tab==='basic') return [
+    '【成長公式】數值喺程式 BALANCE 設定,改咗呢度自動跟住變',
+    '升級所需經驗 EXP(L)='+B.XP_BASE+'×L^'+B.XP_EXP+'  (而家Lv'+P.level+'要 '+xpNext()+')',
+    '每次升級,每項各抽一個除數 d=隨機 '+B.GROW_DIV_MIN+'~'+B.GROW_DIV_MAX,
+    'HP +=max('+B.HPMP_MIN_GROWTH+', ⌊生命技÷d⌋×'+B.HP_PER_LIFE+')',
+    'MP +=max('+B.HPMP_MIN_GROWTH+', ⌊魔法技÷d⌋×'+B.MP_PER_MANA+')',
+    '攻擊 +=max('+B.ATK_MIN_GROWTH+', ⌊力量技÷d⌋)',
+    '防禦 +=max('+B.DEF_MIN_GROWTH+', ⌊防禦技÷d⌋)',
+    '升級即時回復 HP/MP '+Math.round(B.LEVELUP_HEAL*100)+'%',
+    '最大HP=(底HP+遺留)×職業HP倍率    最大MP同理',
+    '攻擊=(底攻+遺留)×職業攻倍率+武器攻    防禦=底防+遺留+防具防',
+    '受傷=max(1, 怪攻 − ⌊防禦÷'+B.DEF_REDUCE_DIV+'⌋)',
+    '近戰傷害=攻擊×連擊倍率(1 / 1.1 / 1.6)×(0.9~1.1)',
+    '近戰每下最多打 '+B.MELEE_MAX_TARGETS+' 隻(最近嗰隻);範圍技能先會打多隻',
+    '魔法傷害 MAG=(攻擊×'+B.MAG_ATK_RATIO+'+魔法技×'+B.MAG_PER_SKILL+'+'+B.MAG_BASE+')×職業技能倍率',
+    '自然回復:HP 每秒 生命技×'+B.REGEN_HP_PER_LIFE+'  MP 每秒 魔法技×'+B.REGEN_MP_PER_MANA,
+    '靜心房 MP 額外每秒 魔法技×'+B.MEDITATE_MP_PER_MANA,
+    '人物經驗:打怪按「傷害÷怪HP」比例即時吸收;被打一下 +'+B.XP_PER_HIT_TAKEN,
+    '轉職:Lv'+B.CLASS_CHANGE_LEVEL+'起可轉;底數值÷2、技能÷2、遺留+'+Math.round(B.LEGACY_KEEP*100)+'%(上限'+Math.round(B.LEGACY_CAP*100)+'%)',
+    '死亡:損失 '+B.DEATH_STAT_LOSS+' 點底數值'
+  ];
+  return [
+    '【技能熟練公式】',
+    '升 1 級所需熟練 N(Lv)='+B.PROF_BASE+'×Lv^'+B.PROF_EXP+'  (Lv'+P.skills.power+'力量要 '+profNext('power')+')',
+    '幫技加成:熟練獲得 ×(1+0.2×幫技等級)',
+    '',
+    '力量:近戰/物理(投擲)每命中一隻 +'+B.PROF_POWER_PER_HIT,
+    '    揮空、火球、召喚、治療都唔加',
+    '魔法:每施放法術 +'+B.PROF_PER_CAST+',法術命中再 +1',
+    '防禦:每被打一下 +'+B.PROF_GUARD_PER_HIT,
+    '生命:每得 1 點人物經驗 +'+B.PROF_LIFE_PER_XP,
+    '格鬥/劍/刀/杖:用該武器(空手=格鬥)命中 +1',
+    '投擲:投擲武器命中 +1    馴獸:馴服 +2/失敗 +1/寵物撞怪 +1',
+    '魔劍:魔劍命中 +1    召喚:每召喚 +'+B.PROF_PER_CAST,
+    '',
+    '技能等級對應:',
+    '升級成長用到:生命技→HP  魔法技→MP  力量技→攻擊  防禦技→防禦',
+    '自然回復 HP=生命技×'+B.REGEN_HP_PER_LIFE+'/秒  MP=魔法技×'+B.REGEN_MP_PER_MANA+'/秒',
+    '召喚上限=(召喚技÷需求)+1    法術卷軸要求魔法技達標'
+  ];
+}
+function drawFormulas(tab){
+  const L=formulaLines(tab); const x0= tab==='basic'? 420 : 440;
+  ctx.strokeStyle='rgba(142,202,255,.3)'; ctx.beginPath(); ctx.moveTo(x0-12,86); ctx.lineTo(x0-12,498); ctx.stroke();
+  L.forEach((t,i)=>{ ctx.fillStyle= i===0? '#ffe066' : '#a9b4d6'; ctx.font= i===0? 'bold 12px system-ui' : '11px system-ui'; ctx.fillText(t,x0,100+i*20); });
+}
 function drawStatus(){
   if(!showStatus) return;
-  ctx.fillStyle='rgba(6,10,20,.9)'; ctx.fillRect(W/2-250,64,500,400);
-  ctx.strokeStyle='#8ecaff'; ctx.strokeRect(W/2-250.5,64.5,500,400);
+  ctx.fillStyle='rgba(6,10,20,.94)'; ctx.fillRect(14,40,W-28,470);
+  ctx.strokeStyle='#8ecaff'; ctx.strokeRect(14.5,40.5,W-28,470);
   ctx.textAlign='center'; ctx.fillStyle='#ffe066'; ctx.font='bold 18px system-ui';
-  ctx.fillText(statusTab==='basic'?'狀態 (I/Esc 關閉 · S 技能)':'技能狀態 (I/Esc 關閉)', W/2, 96);
+  ctx.fillText(statusTab==='basic'?'狀態 (I/Esc 關閉 · S 技能)':'技能狀態 (I/Esc 關閉)', W/2, 72);
   ctx.textAlign='left';
+  drawFormulas(statusTab);
   if(statusTab==='basic'){
     ctx.font='14px system-ui';
     const rows=[['職業',CLASSES[P.cls].name],['等級','Lv'+P.level+'  經驗 '+P.xp+'/'+xpNext()],['HP',Math.ceil(P.hp)+' / '+maxHP()],['MP',Math.floor(P.mp)+' / '+maxMP()],['攻擊',ATK()],['防禦',DEF()],['金幣',P.gold],['擊殺(殺氣)',P.kills],['藥水','HP×'+P.pots.hp+'  MP×'+P.pots.mp],['武器',P.weapon?WBY[P.weapon].n+'(攻+'+WBY[P.weapon].atk+' 耐久'+(P.weapons[P.weapon]<0?'無限':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur)+')':'空手(格鬥)'],['防具',P.armor?ABY[P.armor].n+'(防+'+ABY[P.armor].def+')':'冇'],['勛章',P.medals+' / 4'+(P.medals>=4?' 全完成':'')],['星隕鐵',P.starIron+'(打造材料)'],['轉職次數',P.changes]];
-    rows.forEach((r,i)=>{ ctx.fillStyle='#9ab'; ctx.fillText(r[0],W/2-210,128+i*24); ctx.fillStyle='#dde'; ctx.fillText(String(r[1]),W/2-90,128+i*24); });
+    rows.forEach((r,i)=>{ ctx.fillStyle='#9ab'; ctx.fillText(r[0],36,104+i*24); ctx.fillStyle='#dde'; ctx.fillText(String(r[1]),150,104+i*24); });
   }else{
     const names={life:'生命',mana:'魔法',power:'力量',guard:'防禦',summon:'召喚',tame:'馴獸',throw:'投擲',msword:'魔劍',fist:'格鬥',sword:'劍',blade:'刀',staff:'杖'};
     const desc={life:'每秒回復HP·被打成長',mana:'回復MP·施法成長·卷軸門檻',power:'攻擊成長·命中成長',guard:'防禦成長·被打成長',summon:'上限=(技/需求)+1',tame:'馴獸成功率·魔獸能力·獸戰鬥成長',throw:'飛射射程·投擲命中成長',msword:'幽冥魔劍攻擊·魔劍命中成長',fist:'空手命中成長',sword:'裝備劍類·劍命中成長',blade:'裝備刀類·刀命中成長',staff:'裝備杖類·杖命中成長'};
-    Object.keys(names).forEach((k,i)=>{ const col=i<6?0:1, row=i%6, cx=W/2-240+col*245, y=124+row*56;
+    Object.keys(names).forEach((k,i)=>{ const col=i<6?0:1, row=i%6, cx=36+col*205, y=100+row*60;
       ctx.fillStyle='#9fd0ff'; ctx.font='bold 14px system-ui'; ctx.fillText(names[k]+' Lv'+P.skills[k],cx,y);
       ctx.fillStyle='#7a86a8'; ctx.font='10px system-ui'; ctx.fillText(desc[k],cx,y+14);
       const pct=clamp(P.prof[k]/profNext(k),0,1);
-      ctx.fillStyle='#223'; ctx.fillRect(cx,y+20,210,8);
-      ctx.fillStyle='#3a86ff'; ctx.fillRect(cx,y+20,210*pct,8);
-      ctx.fillStyle='#9ab'; ctx.font='10px system-ui'; ctx.fillText(Math.floor(P.prof[k])+'/'+profNext(k),cx+150,y+40);
+      ctx.fillStyle='#223'; ctx.fillRect(cx,y+20,190,8);
+      ctx.fillStyle='#3a86ff'; ctx.fillRect(cx,y+20,190*pct,8);
+      ctx.fillStyle='#9ab'; ctx.font='10px system-ui'; ctx.fillText(Math.floor(P.prof[k])+'/'+profNext(k),cx+120,y+40);
     });
   }
 }
@@ -1635,4 +1698,4 @@ function loop(now){
 requestAnimationFrame(loop);
 </script>
 </body>
-       </html>
+  </html>
