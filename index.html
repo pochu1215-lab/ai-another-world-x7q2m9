@@ -87,6 +87,7 @@ Object.assign(SPRITES,{
 <script src="sprites7.js"></script>
 <script src="sprites8.js"></script>
 <script src="sprites9.js"></script>
+<script src="sprites10.js"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -433,9 +434,9 @@ const ETYPES = [
   {key:'wolf',  name:'霜牙狼',  tier:4, hp:34, touch:6, atk:12, spd:2.0, w:56,h:34, color:'#bfe3ff', fly:false, chase:true, regen:0, def:1, zone:[0,0], gold:6, draw:'blob', dash:12, drops:[['frost',.30,1]]},
   {key:'golem', name:'冰岩傀儡',tier:4, hp:90, touch:9, atk:18, spd:0.7, w:46,h:80, color:'#9fb7cf', fly:false, chase:true, regen:0, def:5, zone:[0,0], gold:9, draw:'skel', melee:1, drops:[['frost',.55,1]]},
   {key:'eye',   name:'眼球怪',    tier:1, hp:30, touch:3, atk:6,  spd:0.8, w:28,h:28, color:'#f87171', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:1},
- {key:'lavablob',name:'熔岩史萊姆',tier:5, hp:130,touch:11,atk:24, spd:0.6, w:40,h:36, color:'#ff7a3c', fly:false, chase:true, regen:0, def:6, zone:[0,0], gold:10, draw:'blob', drops:[['ember',.30,1]]},
- {key:'firecrow',name:'火羽鴉',  tier:5, hp:55, touch:8, atk:20, spd:2.6, w:30,h:22, color:'#ff9a5a', fly:true,  chase:true, regen:0, def:2, zone:[0,0], gold:8, draw:'bat', dash:14, drops:[['ember',.25,1]]},
- {key:'flamewar',name:'炎魔武士',tier:6, hp:110,touch:10,atk:26, spd:1.4, w:34,h:52, color:'#e04a3a', fly:false, chase:true, regen:0, def:8, zone:[0,0], gold:12, draw:'skel', melee:1, drops:[['ember',.55,1]]},
+ {key:'lavablob',name:'熔岩史萊姆',tier:5, hp:130,touch:11,atk:24, spd:0.6, w:46,h:44, color:'#ff7a3c', fly:false, chase:true, regen:0, def:6, zone:[0,0], gold:10, draw:'blob', drops:[['ember',.30,1]]},
+ {key:'firecrow',name:'火羽鴉',  tier:5, hp:55, touch:8, atk:20, spd:2.6, w:38,h:34, color:'#ff9a5a', fly:true,  chase:true, regen:0, def:2, zone:[0,0], gold:8, draw:'bat', dash:14, drops:[['ember',.25,1]]},
+ {key:'flamewar',name:'炎魔武士',tier:6, hp:110,touch:10,atk:26, spd:1.4, w:36,h:70, color:'#e04a3a', fly:false, chase:true, regen:0, def:8, zone:[0,0], gold:12, draw:'skel', melee:1, drops:[['ember',.55,1]]},
 ];
 const drops=[];
 let magicMode=false;
@@ -456,14 +457,14 @@ const BOSSES={
  4:{base:'bat',   name:'夜翼蝠王',hp:520, touch:7, atk:14, spd:2.0, k:2.4, gold:14},
  5:{base:'skel',  name:'鏽劍將軍',hp:900, touch:9, atk:20, spd:1.5, k:1.7, gold:20},
  16:{base:'wolf', name:'霜牙狼王',hp:1000,touch:12,atk:26, spd:2.2, k:2.0, gold:30},
- 17:{base:'flamewar',name:'炎嶽龍王',hp:1400,touch:14,atk:32, spd:1.6, k:2.0, gold:40}
+ 17:{base:'flamewar',name:'炎嶽龍王',hp:1400,touch:14,atk:32, spd:1.6, k:2.0, gold:40, w:200, h:130}
 };
 const bossCd={};
 function spawnBoss(){
   const b=BOSSES[MAP&&MAP.id]; if(!b||MAP.safe) return; if((bossCd[MAP.id]||0)>Date.now()) return;
   const base=ETBY()[b.base]; if(!base) return;
   const A=BALANCE.AREA[MAP.id]||{hp:1,atk:1,def:0};
-  const t=Object.assign({},base,{name:b.name,hp:Math.round(b.hp*A.hp),touch:Math.round(b.touch*A.atk),atk:Math.round(b.atk*A.atk),spd:b.spd,w:Math.round(base.w*b.k),h:Math.round(base.h*b.k),gold:b.gold,tier:4,boss:true,chase:true,def:(base.def||0)+1+(A.def||0)});
+  const t=Object.assign({},base,{name:b.name,hp:Math.round(b.hp*A.hp),touch:Math.round(b.touch*A.atk),atk:Math.round(b.atk*A.atk),spd:b.spd,w:b.w||Math.round(base.w*b.k),h:b.h||Math.round(base.h*b.k),gold:b.gold,tier:4,boss:true,chase:true,def:(base.def||0)+1+(A.def||0)});
   const x=MAP.w-ri(380,520);
   enemies.push({t, x, y:t.fly?GROUND_Y-170:GROUND_Y-t.h, w:t.w,h:t.h, vx:0,vy:0, hp:t.hp, maxhp:t.hp, face:-1, touchCd:0, hurtT:0, phase:Math.random()*6.28, tele:0, xpPool:BALANCE.MON_XP(t)*3});
   floats.push({x:clamp(x,80,WORLD_W-80), y:GROUND_Y-210, txt:'區域首領:'+b.name, color:'#ff9f43', size:18, t:3});
@@ -911,11 +912,12 @@ function dexAreas(key){
 }
 function dexSpriteKey(en){
   if(typeof SPRITES==='undefined') return null;
-  if(en.boss){ const b=BOSSES[en.area]; if(b.base==='wolf'&&SPRITES['wk_idle']) return 'wk_idle'; if(SPRITES['mon_boss_'+b.base]) return 'mon_boss_'+b.base; if(SPRITES['mon_'+b.base]) return 'mon_'+b.base; return null; }
+  if(en.boss){ const b=BOSSES[en.area]; if(b.base==='wolf'&&SPRITES['wk_idle']) return 'wk_idle'; if(NMS[b.base]&&NMS[b.base].boss&&SPRITES[NMS[b.base].boss+'_idle']) return NMS[b.base].boss+'_idle'; if(SPRITES['mon_boss_'+b.base]) return 'mon_boss_'+b.base; if(SPRITES['mon_'+b.base]) return 'mon_'+b.base; return null; }
   const t=en.t;
   if(t.ctier!==undefined&&SPRITES['und'+(t.ctier+1)+'_idle']) return 'und'+(t.ctier+1)+'_idle';
   if(t.key==='wolf'&&SPRITES['fw_idle']) return 'fw_idle';
   if(t.key==='golem'&&SPRITES['ig_idle']) return 'ig_idle';
+  if(NMS[t.key]&&SPRITES[NMS[t.key].p+'_idle']) return NMS[t.key].p+'_idle';
   if(SPRITES['mon_'+t.key]) return 'mon_'+t.key;
   return null;
 }
@@ -1878,16 +1880,20 @@ function drawSprite(key,x,yBottom,h,face,animT){
   ctx.drawImage(s.im,f*s.fw,0,s.fw,s.fh,-dw*(s.ax!==undefined?s.ax:0.5),-dh,dw,dh);
   ctx.restore(); return true;
 }
-const NMS={wolf:{p:'fw',H:44,boss:'wk',HB:88},golem:{p:'ig',H:84}};   // 霜牙山道原創美術:前綴 / 待機圖世界高度
+const NMS={wolf:{p:'fw',H:44,boss:'wk',HB:88},golem:{p:'ig',H:84},lavablob:{p:'lb',H:52},firecrow:{p:'fc',H:54,fly:1},flamewar:{p:'fm',H:88,boss:'fd',HB:170}};   // 霜牙山道原創美術:前綴 / 待機圖世界高度
 function newMonSprite(e){
   const c=NMS[e.t.key]; if(!c||typeof SPRITES==='undefined') return false;
   const pre=(e.t.boss&&c.boss)?c.boss:c.p; if(!SPRITES[pre+'_idle']||!spriteDef(pre+'_idle')) return false;
   const H=(e.t.boss&&c.HB)?c.HB:c.H; let st='idle', at=time+e.x;
   if(e.t.key==='wolf'){ if(e.dashT>0){ st='pounce'; at=Math.min(0.49,0.5-e.dashT); } else if(Math.abs(e.vx)>0.4) st='walk'; }
+  else if(e.t.key==='lavablob'){ if(Math.abs(e.vy)>1.2){ st='jump'; at=(e.vy<0?0.1:0.3); } else if(Math.abs(e.vx)>0.2) st='walk'; }
+  else if(e.t.key==='firecrow'){ st='fly'; if(e.dashT>0){ st='dive'; at=Math.min(0.49,0.5-e.dashT); } }
+  else if(e.t.key==='flamewar'){ if(e.tele>0){ st=e.t.boss?'breath':'swing'; at=Math.min(0.49,(0.4-e.tele)*1.25); } else if(Math.abs(e.vx)>0.3) st='walk'; }
   else { if(e.tele>0){ st='punch'; at=Math.min(0.39,0.4-e.tele); } else if(Math.abs(e.vx)>0.3) st='walk'; }
   const k=pre+'_'+st, f=e.face||1;
-  drawSprite(k,e.x,e.y+e.h,H,f,at);
-  if(e.hurtT>0){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.55; drawSprite(k,e.x,e.y+e.h,H,f,at); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; }
+  const yb=c.fly? e.y+e.h/2+H/2 : e.y+e.h;
+  drawSprite(k,e.x,yb,H,f,at);
+  if(e.hurtT>0){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.55; drawSprite(k,e.x,yb,H,f,at); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; }
   return true;
 }
 function monsterSpriteKey(e,dk){
