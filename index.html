@@ -210,8 +210,8 @@ const MAPS=[
   exits:[{kind:'edge',side:'L',to:6,tx:1300,label:'嶺頂關隘'},{kind:'edge',side:'R',to:17,tx:90,label:'炎嶽火道'}]},
  {id:17,name:'炎嶽火道',zname:'炎嶽火道 · 熔岩史萊姆+火羽鴉',w:4800,mon:[['lavablob',3],['firecrow',3],['flamewar',2],['bat',1]],count:12,theme:'lava',tele:170,traps:[['flame',1200],['spike',1800,80],['flame',2600],['spike',3400,90],['flame',4200]],
   exits:[{kind:'edge',side:'L',to:16,tx:4510,label:'霜牙山道'},{kind:'edge',side:'R',blocked:'岩漿瀑布(更多地區開發中)'}]},
- {id:7,name:'幫屋大廳',zname:'幫屋大廳(安全區)',w:1300,safe:true,theme:'hall',tele:640,
-  exits:[{kind:'door',x:130,to:0,tx:1050,label:'出口(晨曦鎮)'},{kind:'door',x:250,to:8,tx:500,label:'靜心房',cond:'med'},{kind:'door',x:370,to:11,tx:500,label:'必殺技開發室',cond:'lab'},{kind:'door',x:490,to:10,tx:500,label:'儲物室',cond:'store'},{kind:'door',x:760,to:9,tx:500,label:'練功房1',cond:'train1'},{kind:'door',x:870,to:12,tx:500,label:'練功房2',cond:'train2'},{kind:'door',x:980,to:13,tx:500,label:'練功房3',cond:'train3'},{kind:'door',x:1090,to:14,tx:500,label:'練功房4',cond:'train4'},{kind:'door',x:1200,to:15,tx:500,label:'練功房5',cond:'train5'}]},
+ {id:7,name:'幫屋大廳',zname:'幫屋大廳(安全區)',w:1420,safe:true,theme:'hall',tele:640,
+  exits:[{kind:'door',x:130,to:0,tx:1050,label:'出口(晨曦鎮)'},{kind:'door',x:250,to:8,tx:500,label:'靜心房',cond:'med'},{kind:'door',x:370,to:11,tx:500,label:'必殺技開發室',cond:'lab'},{kind:'door',x:490,to:10,tx:500,label:'儲物室',cond:'store'},{kind:'door',x:760,to:9,tx:500,label:'練功房1',cond:'train1'},{kind:'door',x:870,to:12,tx:500,label:'練功房2',cond:'train2'},{kind:'door',x:980,to:13,tx:500,label:'練功房3',cond:'train3'},{kind:'door',x:1090,to:14,tx:500,label:'練功房4',cond:'train4'},{kind:'door',x:1200,to:15,tx:500,label:'練功房5',cond:'train5'},{kind:'door',x:1310,to:18,tx:500,label:'練功房6(亡靈劍全系)',cond:'train5'}]},
  {id:8,name:'靜心房',zname:'靜心房(安全區)',w:1000,safe:true,theme:'med',tele:500,
   exits:[{kind:'door',x:110,to:7,tx:250,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'靜心結界'}]},
  {id:9,name:'練功房1',zname:'練功房1(史萊姆+眼球怪)',w:1600,theme:'train',tele:170,count:8,
@@ -234,6 +234,9 @@ const MAPS=[
  {id:15,name:'練功房5',zname:'練功房5(亡靈劍王)',w:1600,theme:'train',tele:170,count:TRAIN_UND_COUNT,
   exits:[{kind:'door',x:110,to:7,tx:1200,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}],
   trainMon:[['und3',4]]},
+ {id:18,name:'練功房6',zname:'練功房6(亡靈劍士·豪·王·聖·神)',w:1600,theme:'train',tele:170,count:TRAIN_UND_COUNT,
+  exits:[{kind:'door',x:110,to:7,tx:1310,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}],
+  trainMon:[['und1',2],['und2',3],['und3',4],['und4',5],['und5',16]]},   // 全系五階一齊出;劍聖用區5倍率、劍神用區6(霜牙)倍率=我設,未同Po確認
 ];
 MAPS.sort((a,b)=>a.id-b.id);
 const ZONES = MAPS.map(m=>({x:m.tele,name:m.zname,map:m.id}));
