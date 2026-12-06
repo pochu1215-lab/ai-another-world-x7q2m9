@@ -979,7 +979,6 @@ function doJump(){
 const FIST_CD=[0,.25,.25,.32];                       // 空手每下冷卻(連段1/2/3);平民基準
 const CLS_FIST_CDX={commoner:1,monk:1.05,warrior:1.15,tamer:1.15,mage:1.2,summoner:1.2};   // 職業空手速度倍數(越大越慢)
 const WTYPE={sword:{cdx:2.0,rng:2.0},blade:{cdx:2.4,rng:2.2},staff:{cdx:2.2,rng:2.4}};   // 武器類型:冷卻倍數/距離倍數(都係喺空手基準上再乘)
-const WEAPON_HIT_MULT=1.5;                           // 武器每下傷害加成,補返部分因為慢咗而跌嘅輸出
 function doAttack(){
   if(P.dead||showClassMenu||showShop||showTele||showQuest||showGuild||showUlt||P.atkCd>0) return;
   P.swingCount=(P.swingCount||0)+1; sfx('swing'); P.combo = (P.comboT>0)? P.combo%3+1 : 1;
@@ -988,7 +987,7 @@ function doAttack(){
   const wt=(wp&&WTYPE[wp.type])||null;
   P.atkCd=FIST_CD[P.combo]*(CLS_FIST_CDX[P.cls]||1)*(wt?wt.cdx:1); P.comboT=Math.max(.55,P.atkCd+.3); P.swingRM=wt?wt.rng:1;
   if(wp && P.weapons[wp.id]>0){ P.weapons[wp.id]--; if(P.weapons[wp.id]<=0){ delete P.weapons[wp.id]; P.weapon=null; floatText(P.x,P.y-46,wp.n+' 耐久耗盡,碎咗!','#ff6b6b',16); saveGame(); } } // 武器隨使用磨損,0就消失(名劍耐久無限)
-  const range = (52+P.combo*6)*(wt?wt.rng:1), mult = [0,1,1.1,1.6][P.combo]*(wt?WEAPON_HIT_MULT:1);
+  const range = (52+P.combo*6)*(wt?wt.rng:1), mult = [0,1,1.1,1.6][P.combo];
   const hx = P.x + P.face*range*0.6;
   let hit=false;
   const cand=enemies.filter(e=>Math.abs(e.x-hx)<range*0.65+e.w/2 && Math.abs(e.y-P.y)<60 && (e.x-P.x)*P.face>-e.w/2)
