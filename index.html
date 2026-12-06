@@ -516,7 +516,7 @@ function pickGuildTouch(p){
 }
 function goExit(ex){
   const price=exitLocked(ex);
-  if(price!==null){ floatText(P.x,P.y-50,'未解鎖,需要 '+price+' 金 (儲物室錢莊購買)','#ffb86b'); return; }
+  if(price!==null){ floatText(P.x,P.y-120,'未解鎖,需要 '+price+' 金 (儲物室錢莊購買)','#ffb86b'); return; }
   floatText(P.x,P.y-50,'→ '+MAPS[ex.to].name,'#8ecaff',16);
   loadMap(ex.to,ex.tx); saveGame();
 }
@@ -1495,6 +1495,7 @@ function drawTiles(pl,TH){
   ctx.fillStyle='rgba(0,0,0,.3)'; ctx.fillRect(pl.x,pl.y,2,pl.h); ctx.fillRect(pl.x+pl.w-2,pl.y,2,pl.h);
 }
 function drawScenery(TH){
+  const cands=[]; // 互動提示候選:只顯示最近一個,避免門/NPC 提示重疊
   if(MAP.theme==='med'&&P.inMed){ ctx.fillStyle='rgba(111,194,160,.18)'; for(let i=0;i<6;i++){ const x=200+i*110; ctx.beginPath(); ctx.arc(x,GROUND_Y-40-Math.sin(time*1.5+i)*14,7,0,7); ctx.fill(); } }
   if(MAP.id===9&&P.guild.train&&!P.guild.train1){ ctx.fillStyle='#ffb86b'; ctx.font='bold 14px system-ui'; ctx.textAlign='center'; ctx.fillText('練功房未開放等級:去錢莊解鎖(第一級 '+GUILD_PRICE.train1+' 金)',MAP.w/2,140); ctx.textAlign='left'; }
   if(MAP.id===11){ const bx=500;
@@ -1502,9 +1503,9 @@ function drawScenery(TH){
     ctx.fillStyle='#c89af0'; ctx.beginPath(); ctx.arc(bx,GROUND_Y-76,20+3*Math.sin(time*2),0,7); ctx.fill();
     ctx.fillStyle='rgba(200,138,240,.25)'; ctx.beginPath(); ctx.arc(bx,GROUND_Y-76,34+6*Math.sin(time*2),0,7); ctx.fill();
     ctx.fillStyle='#e5c6ff'; ctx.font='bold 14px system-ui'; ctx.textAlign='center'; ctx.fillText('必殺技開發台',bx,GROUND_Y-116);
-    if(Math.abs(P.x-bx)<120){ ctx.fillStyle='#ffe066'; ctx.font='bold 13px system-ui'; ctx.fillText('按 E 開發/裝備必殺技',bx,GROUND_Y-134); }
+    if(Math.abs(P.x-bx)<120) cands.push({d:Math.abs(P.x-bx),x:bx,y:GROUND_Y-134,t:'按 E 開發/裝備必殺技'});
     ctx.textAlign='left'; }
-  if(MAP.id===7){ npc(640,GROUND_Y,'#ffd166','npc_guild'); if(Math.abs(P.x-640)<90){ ctx.fillStyle='#ffe066'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText(P.guild.owned?'按 E 錢莊/幫技/買房間':'按 E 購買幫屋 ('+GUILD_PRICE.hall+' 金)',640,GROUND_Y-90); ctx.textAlign='left'; } }
+  if(MAP.id===7){ npc(640,GROUND_Y,'#ffd166','npc_guild'); if(Math.abs(P.x-640)<90) cands.push({d:Math.abs(P.x-640),x:640,y:GROUND_Y-90,t:P.guild.owned?'按 E 錢莊/幫技/買房間':'按 E 購買幫屋 ('+GUILD_PRICE.hall+' 金)'}); }
   ctx.textAlign='center';
   if(TH.cave){ ctx.fillStyle='#120e1a'; for(let i=0;i<MAP.w/90;i++){ const x=i*90+((i*37)%30), h=30+((i*53)%60); ctx.beginPath(); ctx.moveTo(x-18,0); ctx.lineTo(x,h); ctx.lineTo(x+18,0); ctx.fill(); } }
   // 傳送點
@@ -1522,12 +1523,12 @@ function drawScenery(TH){
       ctx.fillStyle='#14101c'; ctx.beginPath(); ctx.moveTo(ex.x-34,GROUND_Y); ctx.lineTo(ex.x-34,GROUND_Y-70); ctx.arc(ex.x,GROUND_Y-70,34,Math.PI,0); ctx.lineTo(ex.x+34,GROUND_Y); ctx.fill();
       ctx.strokeStyle='#6a5a76'; ctx.lineWidth=4; ctx.stroke();
       ctx.fillStyle='#e5c6ff'; ctx.font='bold 13px system-ui'; ctx.fillText(ex.label,ex.x,GROUND_Y-122);
-      if(Math.abs(P.x-ex.x)<70){ ctx.fillStyle='#ffe066'; ctx.fillText('按 E 進入',ex.x,GROUND_Y-140); }
+      if(Math.abs(P.x-ex.x)<70) cands.push({d:Math.abs(P.x-ex.x),x:ex.x,y:GROUND_Y-140,t:'按 E 進入'});
     } else if(ex.kind==='ladder'){
       const top=GROUND_Y-200; ctx.strokeStyle='#a07a4a'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(ex.x-12,GROUND_Y); ctx.lineTo(ex.x-12,top); ctx.moveTo(ex.x+12,GROUND_Y); ctx.lineTo(ex.x+12,top); ctx.stroke();
       ctx.lineWidth=3; for(let y=GROUND_Y-14;y>top;y-=22){ ctx.beginPath(); ctx.moveTo(ex.x-12,y); ctx.lineTo(ex.x+12,y); ctx.stroke(); }
       ctx.fillStyle='#e5c6ff'; ctx.font='bold 13px system-ui'; ctx.fillText(ex.label,ex.x,top-10);
-      if(Math.abs(P.x-ex.x)<70){ ctx.fillStyle='#ffe066'; ctx.fillText('按 E 爬梯',ex.x,top-28); }
+      if(Math.abs(P.x-ex.x)<70) cands.push({d:Math.abs(P.x-ex.x),x:ex.x,y:top-28,t:'按 E 爬梯'});
     } else if(ex.kind==='wall'){
       ctx.fillStyle='#3d3446'; ctx.fillRect(ex.x-22,GROUND_Y-140,44,140);
       ctx.strokeStyle='#120e1a'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(ex.x-4,GROUND_Y-140); ctx.lineTo(ex.x+6,GROUND_Y-100); ctx.lineTo(ex.x-8,GROUND_Y-60); ctx.lineTo(ex.x+4,GROUND_Y); ctx.stroke();
@@ -1535,6 +1536,8 @@ function drawScenery(TH){
       ctx.fillStyle='#e5c6ff'; ctx.font='bold 13px system-ui'; ctx.fillText(ex.label,ex.x-30,GROUND_Y-152);
     }
   }
+  if(cands.length){ cands.sort((a,b)=>a.d-b.d); const c=cands[0];
+    ctx.fillStyle='#ffe066'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText(c.t,c.x,c.y); }
   ctx.textAlign='left';
 }
 function hill(x,y,w,h){ ctx.beginPath(); ctx.ellipse(x+w/2,y,w/2,h,0,Math.PI,0); ctx.fill(); }
@@ -1787,4 +1790,4 @@ function loop(now){
 requestAnimationFrame(loop);
 </script>
 </body>
-  </html>
+                                                                                                                 </html>
