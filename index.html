@@ -85,6 +85,8 @@ Object.assign(SPRITES,{
 <script src="sprites5.js"></script>
 <script src="sprites6.js"></script>
 <script src="sprites7.js"></script>
+<script src="sprites8.js"></script>
+<script src="sprites9.js"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -425,8 +427,8 @@ const ETYPES = [
   {key:'und3',name:'亡靈劍王',tier:4, hp:50, touch:5, atk:9, spd:1.2, w:37,h:50,sh:96, color:'#c3a6ef', fly:false, chase:true, regen:0, def:2, zone:[0,0], gold:5, draw:'skel', combo:4, ctier:2},
   {key:'und4',name:'亡靈劍聖',tier:4, hp:60, touch:6, atk:10, spd:1.2, w:43,h:53,sh:102, color:'#f2b26f', fly:false, chase:true, regen:0, def:3, zone:[0,0], gold:6, draw:'skel', combo:5, ctier:3},
   {key:'und5',name:'亡靈劍神',tier:5, hp:80, touch:7, atk:11, spd:1.2, w:54,h:56,sh:108, color:'#ff7f86', fly:false, chase:true, regen:0, def:4, zone:[0,0], gold:7, draw:'skel', combo:6, ctier:4},
-  {key:'wolf',  name:'霜牙狼',  tier:4, hp:34, touch:6, atk:12, spd:2.0, w:40,h:26, color:'#bfe3ff', fly:false, chase:true, regen:0, def:1, zone:[0,0], gold:6, draw:'blob', dash:12, drops:[['frost',.30,1]]},
-  {key:'golem', name:'冰岩傀儡',tier:4, hp:90, touch:9, atk:18, spd:0.7, w:54,h:58, color:'#9fb7cf', fly:false, chase:true, regen:0, def:5, zone:[0,0], gold:9, draw:'skel', melee:1, drops:[['frost',.55,1]]},
+  {key:'wolf',  name:'霜牙狼',  tier:4, hp:34, touch:6, atk:12, spd:2.0, w:56,h:34, color:'#bfe3ff', fly:false, chase:true, regen:0, def:1, zone:[0,0], gold:6, draw:'blob', dash:12, drops:[['frost',.30,1]]},
+  {key:'golem', name:'冰岩傀儡',tier:4, hp:90, touch:9, atk:18, spd:0.7, w:46,h:80, color:'#9fb7cf', fly:false, chase:true, regen:0, def:5, zone:[0,0], gold:9, draw:'skel', melee:1, drops:[['frost',.55,1]]},
   {key:'eye',   name:'眼球怪',    tier:1, hp:30, touch:3, atk:6,  spd:0.8, w:28,h:28, color:'#f87171', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:1},
 ];
 const drops=[];
@@ -1296,7 +1298,8 @@ function update(dt){
     } else {
       if(e.t.chase && !playerInTown){ e.vx += clamp(dx,-1,1)*e.t.spd*0.1; e.face = dx>0?1:-1; }
       else { e.vx += Math.sin(e.phase*0.7)*0.02; } // 草靈/休息時慢行
-      if(e.t.dash&&!playerInTown){ e.dashCd=(e.dashCd===undefined?1:e.dashCd)-dt; if(e.dashCd<=0&&Math.abs(dx)<320&&Math.abs(dx)>50){ e.vx=Math.sign(dx)*e.t.dash; e.dashCd=1.6+Math.random()*1.2; e.vy=-3; } }
+      if(e.dashT>0) e.dashT-=dt;
+      if(e.t.dash&&!playerInTown){ e.dashCd=(e.dashCd===undefined?1:e.dashCd)-dt; if(e.dashCd<=0&&Math.abs(dx)<320&&Math.abs(dx)>50){ e.vx=Math.sign(dx)*e.t.dash; e.dashCd=1.6+Math.random()*1.2; e.vy=-3; e.dashT=0.5; } }
       e.vx*=0.9; e.vy+=0.6;
       e.x+=e.vx; e.y+=e.vy;
       if((e.t.key==='blob'||e.t.hop) && e.onG && Math.random()<0.02) e.vy=-8;
@@ -1618,6 +1621,7 @@ function draw(){
     const mk=monsterSpriteKey(e,dk);
     let drew=false;
     if(e.t.ctier!==undefined) drew=undSprite(e);
+    if(!drew&&NMS[e.t.key]) drew=newMonSprite(e);
     if(!drew&&mk){ drew=drawSprite(mk,e.x,e.y+e.h,e.h*1.9,e.face||1,time+e.x); if(e.hurtT>0&&drew){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.55; drawSprite(mk,e.x,e.y+e.h,e.h*1.9,e.face||1,time+e.x); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; } }
     if(!drew){
     if(dk==='sprout') sprout(e,c);
@@ -1836,6 +1840,18 @@ function drawSprite(key,x,yBottom,h,face,animT){
   ctx.save(); ctx.translate(x,yBottom); if(face<0) ctx.scale(-1,1);
   ctx.drawImage(s.im,f*s.fw,0,s.fw,s.fh,-dw*(s.ax!==undefined?s.ax:0.5),-dh,dw,dh);
   ctx.restore(); return true;
+}
+const NMS={wolf:{p:'fw',H:44,boss:'wk',HB:88},golem:{p:'ig',H:84}};   // 霜牙山道原創美術:前綴 / 待機圖世界高度
+function newMonSprite(e){
+  const c=NMS[e.t.key]; if(!c||typeof SPRITES==='undefined') return false;
+  const pre=(e.t.boss&&c.boss)?c.boss:c.p; if(!SPRITES[pre+'_idle']||!spriteDef(pre+'_idle')) return false;
+  const H=(e.t.boss&&c.HB)?c.HB:c.H; let st='idle', at=time+e.x;
+  if(e.t.key==='wolf'){ if(e.dashT>0){ st='pounce'; at=Math.min(0.49,0.5-e.dashT); } else if(Math.abs(e.vx)>0.4) st='walk'; }
+  else { if(e.tele>0){ st='punch'; at=Math.min(0.39,0.4-e.tele); } else if(Math.abs(e.vx)>0.3) st='walk'; }
+  const k=pre+'_'+st, f=e.face||1;
+  drawSprite(k,e.x,e.y+e.h,H,f,at);
+  if(e.hurtT>0){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.55; drawSprite(k,e.x,e.y+e.h,H,f,at); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; }
+  return true;
 }
 function monsterSpriteKey(e,dk){
   if(typeof SPRITES==='undefined') return null;
