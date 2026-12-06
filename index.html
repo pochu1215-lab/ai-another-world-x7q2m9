@@ -877,7 +877,7 @@ function dist(p,b){ return Math.hypot(p.x-b.x, p.y-b.y); }
 function pickShopTouch(p){
   if(showScrolls){ const LA=shopScrolls(), L=LA.slice(scrollPage*9,scrollPage*9+9); if(LA.length>9&&p.x>W/2-250&&p.x<W/2+250&&p.y>150+L.length*36-12&&p.y<150+L.length*36+14){ scrollPage=(scrollPage+1)%Math.ceil(LA.length/9); return; } for(let i=0;i<L.length;i++){ const by=150+i*36; if(p.x>W/2-250&&p.x<W/2+250&&p.y>by-16&&p.y<by+16){ buyScroll(L[i]); return; } } if(p.y>H-70){ showScrolls=false; if(magicMode){ showShop=false; magicMode=false; } } return; }
   if(showThrows){ for(let i=0;i<THROW_SHOP.length;i++){ const by=190+i*52; if(p.x>W/2-230&&p.x<W/2+230&&p.y>by-20&&p.y<by+22){ buyThrow(i); return; } } if(p.y>H-70) showThrows=false; return; }
-  if(showWeapons){ const rows=WEAPONS.length+ARMORS.length+2; for(let i=0;i<rows;i++){ const by=132+i*26; if(p.x>W/2-250&&p.x<W/2+250&&p.y>by-12&&p.y<by+12){ buyWA(i); return; } } if(p.y>H-50) showWeapons=false; return; }
+  if(showWeapons){ const rows=WEAPONS.length+ARMORS.length+2; for(let i=0;i<rows;i++){ const by=128+i*22; if(p.x>W/2-250&&p.x<W/2+250&&p.y>by-10&&p.y<by+10){ buyWA(i); return; } } if(p.y>H-50) showWeapons=false; return; }
   if(p.y>330&&p.y<360){ showScrolls=true; return; }
   if(p.y>365&&p.y<395){ showThrows=true; return; }
   if(p.y>400&&p.y<430){ showWeapons=true; return; }
@@ -992,34 +992,34 @@ function drawWeapons(){
   const eq=P.weapon? WBY[P.weapon].n+' '+(P.weapons[P.weapon]<0?'∞':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur) : '空手';
   ctx.fillText('金幣:'+P.gold+'  裝備中:'+eq+(P.armor?' · '+ABY[P.armor].n:'')+'  ·  劍'+P.skills.sword+' 刀'+P.skills.blade+' 杖'+P.skills.staff+' 防'+P.skills.guard+' · 總防禦'+DEF()+'  · 0/Esc 返回',W/2,114);
   ctx.textAlign='left';
-  WEAPONS.forEach((w,i)=>{ const y=132+i*26;
+  WEAPONS.forEach((w,i)=>{ const y=128+i*22;
     const owned=P.weapons[w.id]!==undefined, eqd=P.weapon===w.id, ok=P.skills[w.type]>=w.req;
-    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-12,500,24);
-    ctx.strokeStyle=eqd?'#ffe066':(ok?'#7be3a8':'#667'); ctx.strokeRect(W/2-250.5,y-12.5,500,24);
+    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-10,500,20);
+    ctx.strokeStyle=eqd?'#ffe066':(ok?'#7be3a8':'#667'); ctx.strokeRect(W/2-250.5,y-10.5,500,20);
     ctx.fillStyle=ok?'#7be3a8':'#99a'; ctx.font='bold 13px system-ui';
     ctx.fillText(WA_LBL[i]+'. '+w.n+(eqd?' [裝備中]':(owned?' [持有 '+(P.weapons[w.id]<0?'∞':P.weapons[w.id]+'/'+w.dur)+']':'')),W/2-235,y+4);
     ctx.fillStyle='#cfd3e6'; ctx.font='11px system-ui';
     ctx.fillText('攻+'+w.atk+' 耐久'+(w.dur<0?'無限':w.dur)+' 需'+skillName(w.type)+'技'+w.req,W/2-70,y+4);
     ctx.fillStyle='#ffd166'; ctx.fillText(w.forged?'要打造':(owned?'按鍵裝備':w.price+' 金'),W/2+160,y+4); });
-  ARMORS.forEach((a,j)=>{ const i=WEAPONS.length+j, y=132+i*26;
+  ARMORS.forEach((a,j)=>{ const i=WEAPONS.length+j, y=128+i*22;
     const owned=P.armors[a.id], eqd=P.armor===a.id, ok=P.skills.guard>=a.req;
-    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-12,500,24);
-    ctx.strokeStyle=eqd?'#ffe066':(ok?'#7be3a8':'#667'); ctx.strokeRect(W/2-250.5,y-12.5,500,24);
+    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-10,500,20);
+    ctx.strokeStyle=eqd?'#ffe066':(ok?'#7be3a8':'#667'); ctx.strokeRect(W/2-250.5,y-10.5,500,20);
     ctx.fillStyle=ok?'#7be3a8':'#99a'; ctx.font='bold 13px system-ui';
     ctx.fillText(WA_LBL[i]+'. '+a.n+(eqd?' [著緊]':(owned?' [持有]':'')),W/2-235,y+4);
     ctx.fillStyle='#cfd3e6'; ctx.font='11px system-ui';
     ctx.fillText('防+'+a.def+'(每下−'+Math.floor(a.def/2)+') 需防禦技'+a.req,W/2-70,y+4);
     ctx.fillStyle='#ffd166'; ctx.fillText(owned?'按鍵著上':a.price+' 金',W/2+160,y+4); });
-  const ri2=WEAPONS.length+ARMORS.length, ry=132+ri2*26;
+  const ri2=WEAPONS.length+ARMORS.length, ry=128+ri2*22;
   const miss=P.weapon&&WBY[P.weapon].dur>0? WBY[P.weapon].dur-P.weapons[P.weapon] : 0;
-  ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,ry-12,500,24);
-  ctx.strokeStyle='#8ecaff'; ctx.strokeRect(W/2-250.5,ry-12.5,500,24);
+  ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,ry-10,500,20);
+  ctx.strokeStyle='#8ecaff'; ctx.strokeRect(W/2-250.5,ry-10.5,500,20);
   ctx.fillStyle='#8ecaff'; ctx.font='bold 13px system-ui';
   ctx.fillText(WA_LBL[ri2]+'. 鐵匠修理('+(P.weapon?WBY[P.weapon].n:'未裝武器')+')',W/2-235,ry+4);
   ctx.fillStyle='#ffd166'; ctx.font='11px system-ui'; ctx.fillText(miss>0? (miss*2)+' 金':'完好',W/2+160,ry+4);
-  const fy=132+(ri2+1)*26;
-  ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,fy-12,500,24);
-  ctx.strokeStyle='#e5c6ff'; ctx.strokeRect(W/2-250.5,fy-12.5,500,24);
+  const fy=128+(ri2+1)*22;
+  ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,fy-10,500,20);
+  ctx.strokeStyle='#e5c6ff'; ctx.strokeRect(W/2-250.5,fy-10.5,500,20);
   ctx.fillStyle='#e5c6ff'; ctx.font='bold 13px system-ui';
   ctx.fillText(WA_LBL[ri2+1]+'. 打造名劍:青鋒劍+星隕鐵×2+2000金 → 晨曦神劍',W/2-235,fy+4);
   ctx.fillStyle='#ffd166'; ctx.font='11px system-ui'; ctx.fillText(P.weapons.dawnsword!==undefined?'已打造':'星隕鐵 '+P.starIron+'/2',W/2+130,fy+4);
