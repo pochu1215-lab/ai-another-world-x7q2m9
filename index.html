@@ -893,7 +893,8 @@ function drawQuest(){
     ctx.fillText(q.n+' '+q.desc+(done?' ✅':cur?' 進行中':''),W/2,330+i*26); });
   ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('Esc 離開',W/2,H-36); ctx.textAlign='left';
 }
-/* ---------------- 魔物圖鑑:見過先揭曉,未見係剪影(按L開) ---------------- */let showDex=false, dexPg=0;
+/* ---------------- 魔物圖鑑:見過先揭曉,未見係剪影(按L開) ---------------- */
+let showDex=false, dexPg=0;
 function dexSeen(k){ return (P.dex[k]&&P.dex[k].s)?1:0; }
 function dexList(){
   const L=[];
@@ -1101,7 +1102,7 @@ function drawWeapons(){
     ctx.fillText(WA_LBL[i]+'. '+a.n+(eqd?' [著緊]':(owned?' [持有]':'')),W/2-235,y+4);
     ctx.fillStyle='#cfd3e6'; ctx.font='11px system-ui';
     ctx.fillText('防+'+a.def+'(每下−'+Math.floor(a.def/2)+') 需防禦技'+a.req,W/2-70,y+4);
-    ctx.fillStyle='#ffd166'; ctx.fillText(owned?'按鍵著上':a.price+' 金'+(a.mat?'+霜晶'+a.mat:'')+(a.emat?'+炎晶'+a.emat:'')),W/2+160,y+4); });
+    ctx.fillStyle='#ffd166'; ctx.fillText(owned?'按鍵著上':a.price+' 金'+(a.mat?'+霜晶'+a.mat:'')+(a.emat?'+炎晶'+a.emat:''),W/2+160,y+4); });
   const ri2=WEAPONS.length+ARMORS.length, ry=128+(ri2-waPage*WA_PAGE)*22;
   if(ri2>=waPage*WA_PAGE&&ri2<waPage*WA_PAGE+WA_PAGE){
   const miss=P.weapon&&WBY[P.weapon].dur>0? WBY[P.weapon].dur-P.weapons[P.weapon] : 0;
