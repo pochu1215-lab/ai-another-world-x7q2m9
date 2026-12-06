@@ -76,6 +76,8 @@ const BALANCE = {
   PROF_GUARD_PER_HIT: 1,              // 防禦熟練:每被打一下
   PROF_LIFE_PER_XP: 1,                // 生命熟練:每得 1 點人物經驗
   REGEN_HP_PER_LIFE: 0.5,             // 每秒自然回HP = 生命技 × 呢個數
+  REGEN_PAUSE_SEC: 4,                 // 受傷後幾多秒內暫停自然回HP
+  SPIKE_HP_FRAC: 0.10,                // 地刺每次傷害 = 最大HP × 呢個比例(固定,唔受防禦減免)
   REGEN_MP_PER_MANA: 0.5,             // 每秒自然回MP = 魔法技 × 呢個數
   MEDITATE_MP_PER_MANA: 1,            // 靜心房額外每秒回MP = 魔法技 × 呢個數
   MELEE_MAX_TARGETS: 1,               // 近戰(空手/劍刀杖)每下最多打幾隻;技能(旋斬/破軍等)另計
@@ -191,7 +193,7 @@ const P = {
   scrolls:{fire1:true},
   hp:30, mp:15,
   pots:{hp:0,mp:0},
-  combo:0, comboT:0, atkCd:0, skillCd:0, iframes:0, hurtT:0, ultCd:0, timeStop:0,
+  combo:0, comboT:0, atkCd:0, skillCd:0, iframes:0, hurtT:0, ultCd:0, timeStop:0, regenCd:0,
   dead:false, deadT:0, jumps:0, changes:0,
 };
 const clsMult = ()=>CLASSES[P.cls].mult;
@@ -1068,7 +1070,7 @@ function doKit(key,m){
 let swing=0, swingCombo=1, camX=0, time=0, skillMsgT=0;
 function update(dt){
   time+=dt;
-  if(!P.dead){ P.hp=Math.min(maxHP(),P.hp+P.skills.life*BALANCE.REGEN_HP_PER_LIFE*dt); P.mp=Math.min(maxMP(),P.mp+P.skills.mana*BALANCE.REGEN_MP_PER_MANA*dt+(P.inMed?P.skills.mana*BALANCE.MEDITATE_MP_PER_MANA*dt:0)); } // 唯一自然回復:技能×0.5/秒,靜心房額外+魔力×1/秒
+  if(!P.dead){ if((P.regenCd||0)<=0) P.hp=Math.min(maxHP(),P.hp+P.skills.life*BALANCE.REGEN_HP_PER_LIFE*dt); P.mp=Math.min(maxMP(),P.mp+P.skills.mana*BALANCE.REGEN_MP_PER_MANA*dt+(P.inMed?P.skills.mana*BALANCE.MEDITATE_MP_PER_MANA*dt:0)); } // 唯一自然回復:技能×0.5/秒,靜心房額外+魔力×1/秒
   if(hitstop>0){ hitstop--; return; }
   if(P.dead){ clearLatch(); P.deadT-=dt; if(P.deadT<=0) respawn(); return; }
   // 按住舊鍵或自動連發 latch:冷卻同MP一許可立即再放 (doAttack/doSkill 自己擋冷卻同菜單)
@@ -1108,7 +1110,7 @@ function update(dt){
     }
   }
   if(P.y>H+200){ P.y=GROUND_Y-P.h; P.vy=0; P.x=Math.min(P.x,WORLD_W-100); }
-  P.atkCd-=dt; P.skillCd-=dt; P.comboT-=dt; P.iframes-=dt; P.hurtT-=dt; swing-=dt; P.ultCd=Math.max(0,(P.ultCd||0)-dt); if(P.timeStop>0)P.timeStop-=dt;
+  P.atkCd-=dt; P.skillCd-=dt; P.comboT-=dt; P.iframes-=dt; P.hurtT-=dt; P.regenCd=Math.max(0,(P.regenCd||0)-dt); swing-=dt; P.ultCd=Math.max(0,(P.ultCd||0)-dt); if(P.timeStop>0)P.timeStop-=dt;
   if((MAP.mon||MAP.trainLv!==undefined) && enemies.length < MAP.count && Math.random()<0.03) spawnEnemy();
   for(const e of [...enemies]){
     e.phase+=dt; e.touchCd-=dt; e.hurtT-=dt;
@@ -1121,7 +1123,7 @@ function update(dt){
       // 蝙蝠追人,但唔入安全區
       const wantChase = e.t.chase && !playerInTown;
       e.x += wantChase? clamp(dx,-1,1)*e.t.spd : Math.sin(e.phase*0.8)*0.6;
-      e.y += Math.sin(e.phase*3)*0.8 + (wantChase? clamp((P.y-40-e.y),-1,1)*0.6 : 0);
+      e.y += Math.sin(e.phase*3)*0.8 + (wantChase? clamp((P.y+8-e.y),-1,1)*0.8 : 0);
       e.x = clamp(e.x,16,WORLD_W-16);
       e.face = dx>0?1:-1;
     } else {
@@ -1138,7 +1140,7 @@ function update(dt){
     if((e.t.key==='skel'||e.t.melee) && !playerInTown && Math.abs(dx)<54 && Math.abs(e.y-P.y)<40 && e.tele<=0 && e.touchCd<0.4){ e.tele=0.4; e.touchCd=1.4; }
     if(e.tele>0){ e.tele-=dt; if(e.tele<=0 && Math.abs(P.x-e.x)<64 && Math.abs(P.y-e.y)<46) hurtPlayer(e.t.atk); }
     // 碰撞傷害(用 touch,獨立冷卻)
-    else if(P.iframes<=0 && e.touchCd<=0 && Math.abs(dx)<(e.w+P.w)/2-4 && Math.abs(e.y-P.y)<(e.h+P.h)/2-4){
+    else if(P.iframes<=0 && e.touchCd<=0 && Math.abs(dx)<(e.w+P.w)/2-4 && Math.abs((e.y+e.h/2)-(P.y+P.h/2))<(e.h+P.h)/2-4){
       hurtPlayer(e.t.touch); e.touchCd = (e.t.key==='sprout'&&!e.t.boss)? 3 : BALANCE.TOUCH_DMG_CD; e.vx = -e.face*4;
     }
   }
@@ -1174,7 +1176,7 @@ function update(dt){
   for(const tr of traps){
     if(tr.k==='spike'){
       if(P.x+P.w/2>tr.x && P.x-P.w/2<tr.x+tr.w && P.y+P.h>=tr.y-16 && P.y+P.h<=tr.y+12){
-        if(P.iframes<=0){ hurtPlayer(tr.dmg); spawnRing(P.x,P.y+P.h,'#ffd166'); floatText(P.x,P.y-46,'地刺機關!','#ffd166'); }
+        if(P.iframes<=0){ hurtPlayer(maxHP()*BALANCE.SPIKE_HP_FRAC, true); spawnRing(P.x,P.y+P.h,'#ffd166'); floatText(P.x,P.y-46,'地刺機關!','#ffd166'); }
         P.y=tr.y-16-P.h; P.vy=-8.5;
       }
     } else if(tr.k==='rock'){
@@ -1214,10 +1216,10 @@ function update(dt){
   shake*=0.85;
   camX = clamp(P.x - W/2, 0, WORLD_W-W);
 }
-function hurtPlayer(dmg){
+function hurtPlayer(dmg, pierce){
   if(P.iframes>0||P.dead) return;
-  const real = Math.max(1, dmg - Math.floor(DEF()/BALANCE.DEF_REDUCE_DIV));
-  P.hp -= real; P.iframes=.8; P.hurtT=.3; sfx('hurt');
+  const real = pierce? Math.max(1,Math.round(dmg)) : Math.max(1, dmg - Math.floor(DEF()/BALANCE.DEF_REDUCE_DIV));
+  P.hp -= real; P.iframes=.8; P.hurtT=.3; P.regenCd=BALANCE.REGEN_PAUSE_SEC; sfx('hurt');
   floatText(P.x, P.y-30, '-'+real, '#ff6b6b');
   gainXP(BALANCE.XP_PER_HIT_TAKEN); // 被打一下 +1 經驗
   gainProf('guard',BALANCE.PROF_GUARD_PER_HIT);
@@ -1388,7 +1390,9 @@ function draw(){
     const c = e.hurtT>0? '#ffffff' : e.t.color;
     const dk=e.t.draw||e.t.key;
     const mk=monsterSpriteKey(e,dk);
-    if(!(mk&&e.hurtT<=0&&drawSprite(mk,e.x,e.y+e.h,e.h*1.9,e.face||1,time+e.x))){
+    let drew=false;
+    if(mk){ if(e.hurtT>0) ctx.filter='brightness(2.5) saturate(.35)'; drew=drawSprite(mk,e.x,e.y+e.h,e.h*1.9,e.face||1,time+e.x); ctx.filter='none'; }
+    if(!drew){
     if(dk==='sprout') sprout(e,c);
     else if(dk==='blob') blob(e.x,e.y,e.w,e.h,c,e.face);
     else if(dk==='bat') bat(e,c);
