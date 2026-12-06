@@ -1341,6 +1341,7 @@ function draw(){
   if(MAP.id===0){
   // 主城建築
   house(120, GROUND_Y, '#7c5a3a', '旅館');
+  npc(200, GROUND_Y, '#ffd166', 'npc_inn');
   if(TEST_GOLD&&Math.abs(P.x-150)<70){ ctx.fillStyle='#ffd166'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText('按 E 試玩 +100,000金(測試功能)',175,GROUND_Y-136); ctx.textAlign='left'; }
   house(260, GROUND_Y, '#5a6b8c', '雜貨店');
   house(430, GROUND_Y, '#6b4d7c', '轉職所');
@@ -1350,7 +1351,7 @@ function draw(){
   ctx.fillStyle='#7be3a8'; ctx.font='bold 15px system-ui'; ctx.textAlign='center'; ctx.fillText('幫 屋',1050,GROUND_Y-100); ctx.textAlign='left';
   ctx.fillStyle='#b78bff'; ctx.fillRect(BALANCE.MAGIC_X-46,GROUND_Y-84,110,6);
   ctx.fillStyle='#e5c6ff'; ctx.font='bold 16px system-ui'; ctx.textAlign='center'; ctx.fillText('✦ 魔法店 ✦',BALANCE.MAGIC_X+9,GROUND_Y-124); ctx.textAlign='left';
-  npc(BALANCE.MAGIC_X+9+50, GROUND_Y, '#b78bff');
+  npc(BALANCE.MAGIC_X+9+50, GROUND_Y, '#b78bff', 'npc_magic');
   if(Math.abs(P.x-BALANCE.MAGIC_X)<90 && !showShop){
     ctx.fillStyle='#e5c6ff'; ctx.font='bold 13px system-ui'; ctx.textAlign='center';
     ctx.fillText('按 E 入魔法店買魔法', BALANCE.MAGIC_X+9, GROUND_Y-146); ctx.textAlign='left';
@@ -1361,7 +1362,7 @@ function draw(){
     ctx.fillText('按 E 見國王(任務)', BALANCE.KING_X, GROUND_Y-108); ctx.textAlign='left';
   }
   // 店主 NPC
-  npc(BALANCE.SHOP_X+46, GROUND_Y, '#ffd166');
+  npc(BALANCE.SHOP_X+46, GROUND_Y, '#ffd166', 'npc_shop');
   if(Math.abs(P.x-BALANCE.SHOP_X)<90 && !showShop){
     ctx.fillStyle='#ffe066'; ctx.font='bold 13px system-ui'; ctx.textAlign='center';
     ctx.fillText('按 E 開雜貨店', BALANCE.SHOP_X+30, GROUND_Y-108); ctx.textAlign='left';
@@ -1488,7 +1489,7 @@ function drawScenery(TH){
     ctx.fillStyle='#e5c6ff'; ctx.font='bold 14px system-ui'; ctx.textAlign='center'; ctx.fillText('必殺技開發台',bx,GROUND_Y-116);
     if(Math.abs(P.x-bx)<120){ ctx.fillStyle='#ffe066'; ctx.font='bold 13px system-ui'; ctx.fillText('按 E 開發/裝備必殺技',bx,GROUND_Y-134); }
     ctx.textAlign='left'; }
-  if(MAP.id===7){ npc(640,GROUND_Y,'#ffd166'); if(Math.abs(P.x-640)<90){ ctx.fillStyle='#ffe066'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText(P.guild.owned?'按 E 錢莊/幫技/買房間':'按 E 購買幫屋 ('+GUILD_PRICE.hall+' 金)',640,GROUND_Y-90); ctx.textAlign='left'; } }
+  if(MAP.id===7){ npc(640,GROUND_Y,'#ffd166','npc_guild'); if(Math.abs(P.x-640)<90){ ctx.fillStyle='#ffe066'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText(P.guild.owned?'按 E 錢莊/幫技/買房間':'按 E 購買幫屋 ('+GUILD_PRICE.hall+' 金)',640,GROUND_Y-90); ctx.textAlign='left'; } }
   ctx.textAlign='center';
   if(TH.cave){ ctx.fillStyle='#120e1a'; for(let i=0;i<MAP.w/90;i++){ const x=i*90+((i*37)%30), h=30+((i*53)%60); ctx.beginPath(); ctx.moveTo(x-18,0); ctx.lineTo(x,h); ctx.lineTo(x+18,0); ctx.fill(); } }
   // 傳送點
