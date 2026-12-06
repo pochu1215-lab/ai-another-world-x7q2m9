@@ -319,8 +319,8 @@ function respawn(){
   saveGame();
 }
 function stoneHeld(){ return !!(P.stone&&P.stone.own&&P.stone.on&&keys['KeyA']); }
-function toggleStone(){ if(!P.stone.own){ floatText(P.x,P.y-60,'未有停止不死狀態石(雜貨店 6)','#ffb86b'); return; } P.stone.on=!P.stone.on; floatText(P.x,P.y-60,P.stone.on?'無敵解除石 開(按住A受擊訓練)':'無敵解除石 關','#e5c6ff',16); saveGame(); }
-function buyStone(){ if(P.stone.own){ floatText(P.x,P.y-60,'已擁有','#cfd3e6'); return; } if(P.gold<BALANCE.STONE_PRICE){ floatText(P.x,P.y-60,'金幣唔夠','#ff6b6b'); return; } P.gold-=BALANCE.STONE_PRICE; P.stone.own=true; P.stone.on=true; floatText(P.x,P.y-60,'獲得 停止不死狀態石(U開關)','#e5c6ff',16); saveGame(); }
+function toggleStone(){ if(!P.stone.own){ floatText(P.x,P.y-60,'未有停止不死狀態石(雜貨店 按6買)','#ffb86b'); return; } P.stone.on=!P.stone.on; floatText(P.x,P.y-60,P.stone.on?'A鍵 → 無敵解除石(按住A=受擊訓練)':'A鍵 → 自動用藥','#e5c6ff',16); saveGame(); }
+function buyStone(){ if(P.stone.own){ floatText(P.x,P.y-60,'已擁有','#cfd3e6'); return; } if(P.gold<BALANCE.STONE_PRICE){ floatText(P.x,P.y-60,'金幣唔夠','#ff6b6b'); return; } P.gold-=BALANCE.STONE_PRICE; P.stone.own=true; P.stone.on=true; floatText(P.x,P.y-60,'獲得石!A鍵已設為石(按S切換 石/藥水)','#e5c6ff',16); saveGame(); }
 // A 鍵自動用藥:HP<50%先食HP藥;否則MP<50%食MP藥;否則HP未滿食HP藥;再否則MP未滿食MP藥。裝備石開啟時 A 唔食藥(改為按住受擊)
 function autoPotion(){
   if(P.dead||(P.stone&&P.stone.own&&P.stone.on)) return;
@@ -443,7 +443,7 @@ function buyGuildHall(){
   P.gold-=GUILD_PRICE.hall; P.guild.owned=true;
   floatText(P.x,P.y-60,'購入幫屋!你係幫主','#ffd166',18); spawnRing(P.x,P.y,'#ffd166'); saveGame();
 }
-let guildTab=0;
+let scrollPage=0, guildTab=0, guildPage=0, guildPageY=-1;
 const ROOMS=[['med','靜心房'],['train','練功房'],['store','儲物室'],['gsk','幫技開發(技能開發室)'],['lab','必殺技開發室'],['train1','練功房等級1(史萊姆+眼球怪)'],['train2','練功房等級2(鏽劍衛兵+巨型史萊姆)']];
 const GSK_KEYS=['life','mana','power','guard','summon','tame','throw','msword','fist','sword','blade','staff'];
 let showUlt=false;
@@ -525,17 +525,17 @@ function drawGuild(){
   ctx.fillStyle='rgba(8,10,22,.95)'; ctx.fillRect(0,0,W,H);
   ctx.textAlign='center'; ctx.fillStyle='#ffd166'; ctx.font='bold 20px system-ui'; ctx.fillText('幫屋錢莊',W/2,64);
   ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui';
-  ctx.fillText('金幣:'+P.gold+'  幫財:'+P.guild.fund+'   [0]錢莊/房間  [-]儲物  [=]幫技 · 按數字執行 · Esc 離開',W/2,90);
+  ctx.fillText('金幣:'+P.gold+'  幫財:'+P.guild.fund+'   [0]翻頁/錢莊  [-]儲物  [=]幫技 · 按數字執行 · Esc 離開',W/2,90);
   ctx.textAlign='left';
   let y=128;
   if(guildTab===0){
-    TREASURY.forEach((r,i)=>{ gRow(i,y,r[0],r[1](P),r[2]); y+=34; });
-    y+=8;
-    ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('房間解鎖(一次付清,優先用幫財):',W/2-288,y); y+=26;
-    ROOMS.forEach((r,i)=>{
-      const owned=P.guild[r[0]], cost=GUILD_PRICE[r[0]];
-      gRow(4+i,y,(owned?'✔ ':'')+r[1]+(owned?'  (已解鎖)':'  '+cost+' 金'),!owned,()=>{ if(!P.guild[r[0]]&&payFund(cost)){ P.guild[r[0]]=true; floatText(P.x,P.y-60,'解鎖 '+r[1],'#7be3a8',16); saveGame(); } }); y+=34;
-    });
+    const ents=[]; TREASURY.forEach((r,i)=>ents.push([r[0],r[1](P),r[2]]));
+    ROOMS.forEach((r,i)=>{ const owned=P.guild[r[0]], cost=GUILD_PRICE[r[0]];
+      ents.push([(owned?'✔ ':'')+r[1]+(owned?'  (已解鎖)':'  '+cost+' 金'),!owned,()=>{ if(!P.guild[r[0]]&&payFund(cost)){ P.guild[r[0]]=true; floatText(P.x,P.y-60,'解鎖 '+r[1],'#7be3a8',16); saveGame(); } }]); });
+    const pages=Math.ceil(ents.length/9); if(guildPage>=pages) guildPage=0;
+    const sl=ents.slice(guildPage*9,guildPage*9+9);
+    sl.forEach((r,i)=>{ if(guildPage===0&&i===4){ y+=8; ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('(第5項起:房間解鎖,一次付清,優先用幫財)',W/2-288,y); y+=22; } gRow(i,y,r[0],r[1],r[2]); y+=34; });
+    if(pages>1){ ctx.fillStyle='#ffd166'; ctx.font='bold 14px system-ui'; ctx.fillText('0 下一頁 ('+(guildPage+1)+'/'+pages+')  (可點擊)',W/2-288,y+8); guildPageY=y+8; } else guildPageY=-1;
   } else if(guildTab===1){
     ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('按 1-7 取出1件 · Shift+1-7 存入1件 · 倉庫每種上限999(跟指南)',W/2-288,y); y+=28;
     STASH_ITEMS.forEach((it,i)=>{
@@ -544,14 +544,17 @@ function drawGuild(){
     });
   } else {
     ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('幫技:每級令相應技能嘅熟練獲得 +20%,最多10級(升級費 5,000/15,000/50,000)',W/2-288,y); y+=28;
-    GSK_KEYS.forEach((k,i)=>{
+    const gp=Math.ceil(GSK_KEYS.length/9); if(guildPage>=gp) guildPage=0;
+    GSK_KEYS.slice(guildPage*9,guildPage*9+9).forEach((k,i)=>{
       const lv=gskLv(k), cost=GSK_PRICE(lv), maxed=lv>=GSK_MAX;
       gRow(i,y,'幫技·'+skillName(k)+' Lv'+lv+'/10 '+(maxed?'(滿級)':'→ 升級 '+cost+' 金'),!maxed,()=>{ if(!P.guild.gsk){ floatText(P.x,P.y-60,'先解鎖技能開發室','#ffb86b'); return; } if(lv<GSK_MAX&&payFund(cost)){ P.guild.gskills[k]=lv+1; saveGame(); } }); y+=30;
     });
+    if(gp>1){ ctx.fillStyle='#ffd166'; ctx.font='bold 14px system-ui'; ctx.fillText('0 下一頁 ('+(guildPage+1)+'/'+gp+')  (可點擊)',W/2-288,y+8); guildPageY=y+8; } else guildPageY=-1;
   }
   ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText('(點此離開)',W/2,H-14); ctx.textAlign='left';
 }
 function pickGuildTouch(p){
+  if((guildTab===0||guildTab===2)&&guildPageY>0&&p.x>W/2-300&&p.x<W/2+300&&p.y>guildPageY-18&&p.y<guildPageY+10){ if(guildTab===2&&guildPage+1>=Math.ceil(GSK_KEYS.length/9)){ guildTab=0; guildPage=0; } else guildPage++; return; }
   for(let i=0;i<guildYs.length&&i<guildActs.length;i++){ if(p.x>W/2-300&&p.x<W/2+300&&p.y>guildYs[i]-14&&p.y<guildYs[i]+16){ guildActs[i](); return; } }
   if(guildTab===1){ for(let i=0;i<STASH_ITEMS.length;i++){ if(p.x>W/2+40&&p.x<W/2+300&&p.y>guildYs[i]-14&&p.y<guildYs[i]+16){ stashStore(i); return; } } }
   if(p.y>H-36) showGuild=false;
@@ -619,7 +622,7 @@ function sfx(k){
   }catch(e){}
 }
 function toggleSfx(){ sfxOn=!sfxOn; try{ localStorage.setItem('sfxOff',sfxOn?'0':'1'); }catch(e){} floatText(P.x,P.y-60,sfxOn?'音效 開':'音效 關','#cfd3e6',14); if(sfxOn) sfx('coin'); }
-const HINT_FULL='←→移動 Z跳 空白攻 X/C/V技(B換頁) 按住=連發 NM,./自動 E用/開店 A自動用藥(HP/MP低先用;裝備石時改為按住A受擊訓練) U石開關 Q/R藥 I狀態 T轉職 G傳送 F必殺 O音效 · H收起';
+const HINT_FULL='←→移動 Z跳 空白攻 X/C/V技(B換頁) 按住=連發 NM,./自動 E用/開店 A自動用藥(HP/MP低先用;裝備石時改為按住A受擊訓練) S換A鍵用途(藥水/石) Q/R藥 I狀態 T轉職 G傳送 F必殺 O音效 · H收起';
 let hintMini = localStorage.getItem('hintMini')!=='0';
 function setHintUI(){ const el=document.getElementById('hint'); if(!el) return; if(el.classList) el.classList.toggle('mini',hintMini); el.textContent = hintMini? '\u2328 H 提示' : HINT_FULL; }
 function toggleHint(){ hintMini=!hintMini; localStorage.setItem('hintMini',hintMini?'1':'0'); setHintUI(); }
@@ -632,7 +635,7 @@ addEventListener('keydown', e=>{
   if(e.code==='KeyH'&&!e.repeat){ toggleHint(); return; }
   if(e.code==='KeyO'&&!e.repeat){ toggleSfx(); return; }
   if(showShop){
-    if(showScrolls){ const L=shopScrolls(); const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code); if(i>=0&&L[i]) buyScroll(L[i]); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE'){ showScrolls=false; if(magicMode){ showShop=false; magicMode=false; } } return; }
+    if(showScrolls){ const LA=shopScrolls(), L=LA.slice(scrollPage*9,scrollPage*9+9); if(e.code==='Digit0'&&LA.length>9){ scrollPage=(scrollPage+1)%Math.ceil(LA.length/9); return; } const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code); if(i>=0&&L[i]) buyScroll(L[i]); if(e.code==='Escape'||(e.code==='Digit0'&&LA.length<=9)||e.code==='KeyE'){ scrollPage=0; showScrolls=false; if(magicMode){ showShop=false; magicMode=false; } } return; }
     if(showThrows){ const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code); if(i>=0) buyThrow(i); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showThrows=false; return; }
     if(showWeapons){ const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Minus','Equal'].indexOf(e.code); if(i>=0) buyWA(i); if(e.code==='Escape'||e.code==='KeyE') showWeapons=false; return; }
     if(e.code==='Digit1') buyPotion('hp');
@@ -671,14 +674,14 @@ addEventListener('keydown', e=>{
   if(e.code==='KeyF'){ if(!e.repeat) doUlt(); }
   if(e.code==='KeyB'){ spellOff+=3; if(spellOff>=mySpells().length) spellOff=0; }
   if(e.code==='KeyA'&&!showShop&&!showStatus&&!showClassMenu) autoPotion();
-  if(e.code==='KeyU') toggleStone();
+  if(e.code==='KeyU'||(e.code==='KeyS'&&!showShop&&!showGuild&&!showStatus&&!showClassMenu)) toggleStone();
   if(e.code==='KeyQ') usePotion('hp');
   if(e.code==='KeyR') usePotion('mp');
   if(e.code==='KeyE'){ const nx=nearExit(); if(MAP.id===7&&Math.abs(P.x-640)<90&&!nx){ if(P.guild.owned){showGuild=true;guildTab=0;} else buyGuildHall(); return; } if(TEST_GOLD&&MAP.id===0&&Math.abs(P.x-150)<70&&!nx){ giveTestGold(); return; } if(nx) goExit(nx); else if(MAP.id===0&&Math.abs(P.x-BALANCE.KING_X)<90) showQuest=true; else if(MAP.id===0&&Math.abs(P.x-BALANCE.MAGIC_X)<90){ showShop=true; showScrolls=true; magicMode=true; } else if(MAP.id===0&&Math.abs(P.x-BALANCE.SHOP_X)<90){ showShop=true; magicMode=false; } else if(MAP.id===11){ showUlt=true; } else usePotion('hp'); }
   if(showGuild){
-    if(e.code==='Digit0'){ guildTab=0; return; }
-    if(e.code==='Minus'){ guildTab=1; return; }
-    if(e.code==='Equal'){ guildTab=2; return; }
+    if(e.code==='Digit0'){ if(guildTab===1){ guildTab=0; guildPage=0; } else if(guildTab===2&&guildPage+1>=Math.ceil(GSK_KEYS.length/9)){ guildTab=0; guildPage=0; } else guildPage++; return; }
+    if(e.code==='Minus'){ guildTab=1; guildPage=0; return; }
+    if(e.code==='Equal'){ guildTab=2; guildPage=0; return; }
     const gi=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code);
     if(gi>=0) guildKey(gi,e.shiftKey);
     if(e.code==='Escape'||e.code==='KeyE') showGuild=false;
@@ -826,7 +829,7 @@ cv.addEventListener('touchmove', e=>{ e.preventDefault();
 cv.addEventListener('touchend', e=>{ for(const t of e.changedTouches) if(t.identifier===touch.joy) touch.joy=null; });
 function dist(p,b){ return Math.hypot(p.x-b.x, p.y-b.y); }
 function pickShopTouch(p){
-  if(showScrolls){ const L=shopScrolls(); for(let i=0;i<L.length;i++){ const by=150+i*36; if(p.x>W/2-250&&p.x<W/2+250&&p.y>by-16&&p.y<by+16){ buyScroll(L[i]); return; } } if(p.y>H-70){ showScrolls=false; if(magicMode){ showShop=false; magicMode=false; } } return; }
+  if(showScrolls){ const LA=shopScrolls(), L=LA.slice(scrollPage*9,scrollPage*9+9); if(LA.length>9&&p.x>W/2-250&&p.x<W/2+250&&p.y>150+L.length*36-12&&p.y<150+L.length*36+14){ scrollPage=(scrollPage+1)%Math.ceil(LA.length/9); return; } for(let i=0;i<L.length;i++){ const by=150+i*36; if(p.x>W/2-250&&p.x<W/2+250&&p.y>by-16&&p.y<by+16){ buyScroll(L[i]); return; } } if(p.y>H-70){ showScrolls=false; if(magicMode){ showShop=false; magicMode=false; } } return; }
   if(showThrows){ for(let i=0;i<THROW_SHOP.length;i++){ const by=190+i*52; if(p.x>W/2-230&&p.x<W/2+230&&p.y>by-20&&p.y<by+22){ buyThrow(i); return; } } if(p.y>H-70) showThrows=false; return; }
   if(showWeapons){ const rows=WEAPONS.length+ARMORS.length+2; for(let i=0;i<rows;i++){ const by=140+i*33; if(p.x>W/2-250&&p.x<W/2+250&&p.y>by-14&&p.y<by+14){ buyWA(i); return; } } if(p.y>H-50) showWeapons=false; return; }
   if(p.y>330&&p.y<360){ showScrolls=true; return; }
@@ -1300,7 +1303,7 @@ function formulaLines(tab){
     '近戰每下最多打 '+B.MELEE_MAX_TARGETS+' 隻(最近嗰隻);範圍技能先會打多隻',
     '魔法傷害 MAG=(攻擊×'+B.MAG_ATK_RATIO+'+魔法技×'+B.MAG_PER_SKILL+'+'+B.MAG_BASE+')×職業技能倍率',
     '自然回復:每 '+B.REGEN_TICK_SEC+' 秒一跳 HP +生命技×'+B.REGEN_HP_TICK_PER_LIFE+'  MP +魔法技×'+B.REGEN_MP_TICK_PER_MANA+'(受傷後唔會暫停)',
-    'A 鍵自動用藥:HP<50% 先食HP藥,否則 MP<50% 食MP藥,再否則補未滿嗰種;停止不死狀態石(U開關,裝備後按住A=取消受傷無敵 '+B.INVULN_SEC+'s、碰撞冷卻 '+B.STONE_TOUCH_CD+'s)',
+    'A 鍵自動用藥:HP<50% 先食HP藥,否則 MP<50% 食MP藥,再否則補未滿嗰種;停止不死狀態石(S切換,裝備後按住A=取消受傷無敵 '+B.INVULN_SEC+'s、碰撞冷卻 '+B.STONE_TOUCH_CD+'s)',
     '靜心房該跳 MP 額外 魔法技×'+B.MEDITATE_TICK_PER_MANA,
     '人物經驗:打怪按「傷害÷怪HP」比例即時吸收;被打一下 +'+B.XP_PER_HIT_TAKEN,
     '轉職:Lv'+B.CLASS_CHANGE_LEVEL+'起可轉;底數值÷2、技能÷2、遺留+'+Math.round(B.LEGACY_KEEP*100)+'%(上限'+Math.round(B.LEGACY_CAP*100)+'%)',
@@ -1716,6 +1719,7 @@ function drawHUD(){
   ctx.fillStyle='#8a93b8';
   ctx.fillText('技能 生命'+P.skills.life+' 魔力'+P.skills.mana+' 力量'+P.skills.power+' 防禦'+P.skills.guard+(P.changes?('  轉職×'+P.changes):''), 14, 76);
   ctx.fillText('藥水 HP×'+P.pots.hp+'(Q)  MP×'+P.pots.mp+'(R)  武器:'+(P.weapon? WBY[P.weapon].n+' '+(P.weapons[P.weapon]<0?'∞':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur) : '空手')+'  ·自動存檔', 14, 92);
+  { const on=P.stone&&P.stone.own&&P.stone.on; ctx.fillStyle=on?'#e5c6ff':'#8ee0b0'; ctx.font='bold 12px system-ui'; ctx.fillText('A鍵:'+(on?'【無敵解除石】按住A=受擊訓練':'【自動用藥】HP/MP低先用')+'   [S]切換'+(P.stone&&P.stone.own?'':'(買石後可切換)'),14,178); ctx.font='11px system-ui'; }
   ctx.fillStyle='#6ea8ff';
   { const L=mySpells(); const g=[0,1,2].map(i=>L[spellOff+i]?(['X','C','V'][i]+'·'+L[spellOff+i].n):''); ctx.fillText('技 '+g.join('  ')+'  [B換頁 '+(Math.floor(spellOff/3)+1)+'/'+Math.max(1,Math.ceil(L.length/3))+']',14,108); }
   if(P.guild.ultSel&&P.guild.ult&&P.guild.ult[P.guild.ultSel]){ ctx.fillStyle=P.ultCd>0?'#8a93b8':'#c89af0'; ctx.fillText('F必殺 '+ULTS[P.guild.ultSel].n+(P.ultCd>0?' 冷卻'+Math.ceil(P.ultCd)+'s':' 可使用'),212,73); }
@@ -1745,12 +1749,13 @@ function drawScrolls(){
   ctx.fillStyle='rgba(8,10,22,.94)'; ctx.fillRect(0,0,W,H);
   ctx.textAlign='center'; ctx.fillStyle='#e5c6ff'; ctx.font='bold 22px system-ui'; ctx.fillText('✦ 魔法店 — 買卷軸即學 ✦',W/2,86);
   ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText('職業:'+(CLSN[P.cls]||P.cls)+'  金幣:'+P.gold+'  魔法技'+P.skills.mana+' 召喚技'+P.skills.summon+'  · 按數字購買 · 0/Esc 離開',W/2,114);
-  const L=shopScrolls(); ctx.textAlign='left';
+  const LA=shopScrolls(); const sp=Math.ceil(LA.length/9); if(scrollPage>=sp) scrollPage=0; const L=LA.slice(scrollPage*9,scrollPage*9+9); ctx.textAlign='left';
   L.forEach((x,i)=>{ const y=150+i*36; const ok=P.skills[x.sk]>=x.req, own=!!P.scrolls[x.id];
     ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-16,500,32); ctx.strokeStyle=own?'#556':ok?'#7be3a8':'#b78bff'; ctx.strokeRect(W/2-250.5,y-16.5,500,32);
     ctx.fillStyle=own?'#778':ok?'#7be3a8':'#d9c4ff'; ctx.font='bold 14px system-ui'; ctx.fillText((i+1)+'. '+x.n,W/2-236,y+5);
     ctx.fillStyle='#cfd3e6'; ctx.font='12px system-ui'; ctx.fillText('需要'+skillName(x.sk)+'技 '+x.req+'  MP'+x.mp+(x.cls&&x.cls.length<4?'  ('+x.cls.map(c=>CLSN[c]||c).join('/')+'限定)':''),W/2-110,y+5);
     ctx.textAlign='right'; ctx.fillStyle=own?'#778':'#ffd166'; ctx.fillText(own?'已學':x.price+' 金',W/2+236,y+5); ctx.textAlign='left'; });
+  if(sp>1){ ctx.fillStyle='#ffd166'; ctx.font='bold 14px system-ui'; ctx.fillText('0 下一頁 ('+(scrollPage+1)+'/'+sp+')  (可點擊)',W/2-250,150+L.length*36+4); }
   const others=SP.filter(x=>!x.kit&&x.id!=='fire1'&&!classOK(x)).length;
   ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui';
   ctx.fillText('另有 '+others+' 種其他職業專屬魔法,轉職後先買到 · (點此離開)',W/2,H-34); ctx.textAlign='left';
@@ -1781,7 +1786,7 @@ function drawShop(){
   ctx.fillStyle='#7be3a8';
   ctx.fillText('4. 投擲·馴獸道具店 →', W/2, 385);
   if(!drawSprite('item_stone',W/2-190,462,26,1,0)){ ctx.fillStyle='#b78bff'; ctx.beginPath(); ctx.moveTo(W/2-190,438); ctx.lineTo(W/2-180,448); ctx.lineTo(W/2-190,462); ctx.lineTo(W/2-200,448); ctx.fill(); ctx.strokeStyle='#e5c6ff'; ctx.lineWidth=2; ctx.stroke(); }
-  ctx.fillStyle='#e5c6ff'; ctx.fillText('6. 停止不死狀態石(無敵解除石) '+BALANCE.STONE_PRICE+' 金'+(P.stone.own?' (已擁有)':''), W/2+10, 455);
+  ctx.fillStyle='#e5c6ff'; ctx.fillText('6. 停止不死狀態石(無敵解除石) '+BALANCE.STONE_PRICE+' 金'+(P.stone.own?' (已擁有·遊戲內按S切換)':''), W/2+10, 455);
   ctx.fillStyle='#8ecaff';
   ctx.fillText('5. 武器·防具店 →', W/2, 420);
   ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui';
@@ -1845,4 +1850,4 @@ function loop(now){
 requestAnimationFrame(loop);
 </script>
 </body>
-    </html>
+                                                    </html>
