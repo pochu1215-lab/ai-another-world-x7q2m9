@@ -155,11 +155,14 @@ const BALANCE = {
 };
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const W = 960, H = 540;
-let scale = 1, dpr = 1;
+let scale = 1, dpr = 1, qMul = 1, qN = 0, qAcc = 0, qLast = 0;
 function resize(){
-  dpr = Math.min(window.devicePixelRatio||1, 2);
   const s = Math.min(innerWidth/W, innerHeight/H);
   scale = s;
+  // 解像度上限:backing store 最大 1920 闊(唔再跟 4K/高 DPR 爆大),卡頓時自動降(qMul),最低 960 闊
+  dpr = Math.min(window.devicePixelRatio||1, 2)*qMul;
+  dpr = Math.min(dpr, 1920/(W*s));
+  dpr = Math.max(dpr, Math.min(1/s,1));
   cv.style.width = (W*s)+'px'; cv.style.height = (H*s)+'px';
   cv.width = W*s*dpr; cv.height = H*s*dpr;
   bgLayerFit();
@@ -1987,6 +1990,7 @@ let saveTick=0;
 let last=performance.now();
 function loop(now){
   const dt = Math.min((now-last)/1000, .05); last=now;
+  if(qLast){ qAcc+=now-qLast; qN++; if(qN>=60){ const av=qAcc/qN; qN=0; qAcc=0; if(av>26 && av<200 && !document.hidden && W*scale*dpr>980){ qMul*=0.75; resize(); } } } qLast=now;
   const _t0=performance.now();
   if(!loginOpen) update(dt); const _t1=performance.now(); draw(); drawStatus(); const _t2=performance.now();
   if(perfOn){ perfN++; perfAcc+= (now-perfLast); perfLast=now; perfUp+=_t1-_t0; perfDr+=_t2-_t1; if(perfN>=20){ perfTxt='FPS '+Math.round(1000/(perfAcc/perfN))+'  幀間隔 '+(perfAcc/perfN).toFixed(1)+'ms  update '+(perfUp/perfN).toFixed(1)+'ms  繪圖 '+(perfDr/perfN).toFixed(1)+'ms  怪 '+enemies.length; perfN=perfAcc=perfUp=perfDr=0; }
