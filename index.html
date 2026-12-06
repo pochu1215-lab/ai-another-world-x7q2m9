@@ -96,13 +96,21 @@ const BALANCE = {
   PROF_POWER_PER_HIT: 1,              // 力量熟練:近戰/物理(投擲)每命中一隻+呢個數;火球等法術唔加
   PROF_GUARD_PER_HIT: 1,              // 防禦熟練:每被打一下
   PROF_LIFE_PER_XP: 1,                // 生命熟練:每得 1 點人物經驗
-  REGEN_HP_PER_LIFE: 0.5,             // 每秒自然回HP = 生命技 × 呢個數
-  REGEN_PAUSE_SEC: 4,                 // 受傷後幾多秒內暫停自然回HP
+  INVULN_SEC: 0.8, HURT_FLASH_SEC: 0.3, // 受傷後無敵秒數 / 全屏紅閃秒數(紅閃唔影響操作)
+  STONE_PRICE: 100, STONE_TOUCH_CD: 0.3, // 停止不死狀態石(無敵解除石):雜貨店價;按住A時怪物碰撞冷卻縮到呢個秒數
+  REGEN_TICK_SEC: 10,                 // 自然回復:每10秒一跳(唔係連續)
+  REGEN_HP_TICK_PER_LIFE: 2,          // 每跳回HP = 生命技 × 呢個數
+  REGEN_MP_TICK_PER_MANA: 1.5,        // 每跳回MP = 魔法技 × 呢個數
+  MEDITATE_TICK_PER_MANA: 2,          // 靜心房該跳額外回MP = 魔法技 × 呢個數
+  AREA: {                             // 各區怪物倍率(區1=微風草原保持原狀):hp/touch+atk/def加值/xp
+    1:{hp:1, atk:1,  def:0,  xp:1},
+    2:{hp:4, atk:6,  def:2,  xp:2.5},
+    3:{hp:8, atk:14, def:8,  xp:4.5},
+    4:{hp:18,atk:28, def:20, xp:9},
+    5:{hp:40,atk:50, def:45, xp:18} },
   SPIKE_HP_FRAC: 0.10,                // 地刺每次傷害 = 最大HP × 呢個比例(固定,唔受防禦減免)
   KB_PLAYER_MIN: 2, KB_PLAYER_PER_DMG: 0.3, KB_PLAYER_MAX: 10,   // 玩家受擊後退:基礎 + 實際傷害×比例,上限封頂
   KB_MON_MIN: 0.5, KB_MON_PER_DMG: 0.06, KB_MON_MAX: 2.5, KB_BOSS_MULT: 0.3, // 怪物擊退倍率(乘原本 kx);首領減重
-  REGEN_MP_PER_MANA: 0.5,             // 每秒自然回MP = 魔法技 × 呢個數
-  MEDITATE_MP_PER_MANA: 1,            // 靜心房額外每秒回MP = 魔法技 × 呢個數
   MELEE_MAX_TARGETS: 1,               // 近戰(空手/劍刀杖)每下最多打幾隻;技能(旋斬/破軍等)另計
   MAG_ATK_RATIO: 0.6, MAG_PER_SKILL: 1.2, MAG_BASE: 4,   // 魔法傷害 MAG=(攻×比例+魔法技×係數+底)×職業技能倍率
   CLASS_CHANGE_LEVEL: 5,              // 原型暫用 5(正式 20)
@@ -216,7 +224,7 @@ const P = {
   scrolls:{fire1:true},
   hp:30, mp:15,
   pots:{hp:0,mp:0},
-  combo:0, comboT:0, atkCd:0, skillCd:0, iframes:0, hurtT:0, ultCd:0, timeStop:0, regenCd:0,
+  combo:0, comboT:0, atkCd:0, skillCd:0, iframes:0, hurtT:0, ultCd:0, timeStop:0, regenCd:0, regenT:0, stone:{own:false,on:false},
   dead:false, deadT:0, jumps:0, changes:0,
 };
 const clsMult = ()=>CLASSES[P.cls].mult;
@@ -239,11 +247,11 @@ const ACCT_KEY='ai-isekai-acct-v1';
 let acct=null; try{acct=JSON.parse(localStorage.getItem(ACCT_KEY)||'null');}catch(e){}
 let cloudDirty=false,cloudBusy=false;
 let saveDirty=false;
-function buildSave(){return {cls:P.cls,gender:P.gender,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,weapons:P.weapons,weapon:P.weapon,armors:P.armors,armor:P.armor,quest:P.quest,medals:P.medals,visited:P.visited,starIron:P.starIron,guild:P.guild,map:P.map,px:Math.round(P.x),changes:P.changes,ts:Date.now()};}
+function buildSave(){return {cls:P.cls,gender:P.gender,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,weapons:P.weapons,weapon:P.weapon,armors:P.armors,armor:P.armor,quest:P.quest,medals:P.medals,visited:P.visited,starIron:P.starIron,guild:P.guild,map:P.map,px:Math.round(P.x),changes:P.changes,stone:P.stone,ts:Date.now()};}
 function applySave(s){P.cls=s.cls||'commoner'; P.gender=s.gender||'m'; P.level=s.level||1; P.xp=s.xp||0; P.gold=s.gold||0; P.kills=s.kills||0;
   Object.assign(P.base,s.base||{}); Object.assign(P.legacy,s.legacy||{});
   Object.assign(P.skills,s.skills||{}); Object.assign(P.prof,s.prof||{});
-  Object.assign(P.pots,s.pots||{}); P.scrolls=Object.assign({fire1:true},s.scrolls||{}); P.changes=s.changes||0;
+  Object.assign(P.pots,s.pots||{}); P.scrolls=Object.assign({fire1:true},s.scrolls||{}); P.changes=s.changes||0; P.stone=Object.assign({own:false,on:false},s.stone||{});
   Object.assign(P.throws,s.throws||{}); P.tfruit=s.tfruit||0;
   P.weapons=s.weapons||{}; P.weapon=s.weapon||null; P.armors=s.armors||{}; P.armor=s.armor||null;
   P.quest=s.quest||null; P.medals=s.medals||0; P.visited=s.visited||{}; P.starIron=s.starIron||0;
@@ -316,6 +324,17 @@ function respawn(){
   P.hp=maxHP(); P.mp=maxMP(); P.iframes=BALANCE.RESPAWN_INVULN;
   saveGame();
 }
+function stoneHeld(){ return !!(P.stone&&P.stone.own&&P.stone.on&&keys['KeyA']); }
+function toggleStone(){ if(!P.stone.own){ floatText(P.x,P.y-60,'未有停止不死狀態石(雜貨店 6)','#ffb86b'); return; } P.stone.on=!P.stone.on; floatText(P.x,P.y-60,P.stone.on?'無敵解除石 開(按住A受擊訓練)':'無敵解除石 關','#e5c6ff',16); saveGame(); }
+function buyStone(){ if(P.stone.own){ floatText(P.x,P.y-60,'已擁有','#cfd3e6'); return; } if(P.gold<BALANCE.STONE_PRICE){ floatText(P.x,P.y-60,'金幣唔夠','#ff6b6b'); return; } P.gold-=BALANCE.STONE_PRICE; P.stone.own=true; P.stone.on=true; floatText(P.x,P.y-60,'獲得 停止不死狀態石(U開關)','#e5c6ff',16); saveGame(); }
+// A 鍵自動用藥:HP<50%先食HP藥;否則MP<50%食MP藥;否則HP未滿食HP藥;再否則MP未滿食MP藥。裝備石開啟時 A 唔食藥(改為按住受擊)
+function autoPotion(){
+  if(P.dead||(P.stone&&P.stone.own&&P.stone.on)) return;
+  const hf=P.hp/maxHP(), mf=P.mp/maxMP();
+  let k=null;
+  if(hf<0.5&&P.pots.hp>0) k='hp'; else if(mf<0.5&&P.pots.mp>0) k='mp'; else if(hf<1&&P.pots.hp>0) k='hp'; else if(mf<1&&P.pots.mp>0) k='mp';
+  if(k) usePotion(k); else floatText(P.x,P.y-60,'冇藥可用/已滿','#cfd3e6',13);
+}
 function usePotion(kind){
   if(P.pots[kind]<=0 || P.dead) return;
   if(kind==='hp' && P.hp>=maxHP()) return;
@@ -364,7 +383,8 @@ const bossCd={};
 function spawnBoss(){
   const b=BOSSES[MAP&&MAP.id]; if(!b||MAP.safe) return; if((bossCd[MAP.id]||0)>Date.now()) return;
   const base=ETBY()[b.base]; if(!base) return;
-  const t=Object.assign({},base,{name:b.name,hp:b.hp,touch:b.touch,atk:b.atk,spd:b.spd,w:Math.round(base.w*b.k),h:Math.round(base.h*b.k),gold:b.gold,tier:4,boss:true,chase:true,def:(base.def||0)+1});
+  const A=BALANCE.AREA[MAP.id]||{hp:1,atk:1,def:0};
+  const t=Object.assign({},base,{name:b.name,hp:Math.round(b.hp*A.hp),touch:Math.round(b.touch*A.atk),atk:Math.round(b.atk*A.atk),spd:b.spd,w:Math.round(base.w*b.k),h:Math.round(base.h*b.k),gold:b.gold,tier:4,boss:true,chase:true,def:(base.def||0)+1+(A.def||0)});
   const x=MAP.w-ri(380,520);
   enemies.push({t, x, y:t.fly?GROUND_Y-170:GROUND_Y-t.h, w:t.w,h:t.h, vx:0,vy:0, hp:t.hp, maxhp:t.hp, face:-1, touchCd:0, hurtT:0, phase:Math.random()*6.28, tele:0, xpPool:BALANCE.MON_XP(t)*3});
   floats.push({x:clamp(x,80,WORLD_W-80), y:GROUND_Y-210, txt:'區域首領:'+b.name, color:'#ff9f43', size:18, t:3});
@@ -389,6 +409,12 @@ function bossDefeated(e){
   for(let i=0;i<4;i++) spawnRing(e.x+ri(-40,40),e.y+ri(-30,30),i%2?'#ffd166':e.t.color);
   spawnSparks(e.x,e.y,'#ffd166',40,9);
 }
+function areaType(t,mapId){
+  const a=BALANCE.AREA[mapId]; if(!a||mapId<=1||t.boss) return t;
+  t._sc=t._sc||{}; if(t._sc[mapId]) return t._sc[mapId];
+  const st=Object.assign({},t,{hp:Math.round(t.hp*a.hp), touch:Math.max(1,Math.round((t.touch||0)*a.atk)), atk:Math.round((t.atk||0)*a.atk), def:(t.def||0)+a.def, areaXp:a.xp});
+  delete st._sc; t._sc[mapId]=st; return st;
+}
 function spawnEnemy(){
   if(!MAP||MAP.safe) return;
   if(MAP.trainLv!==undefined){ const lv=MAP.trainLv(); if(lv<1) return; const by=ETBY(); const list= lv===1?['blob','eye']:['skel','gblob']; const t=by[list[ri(0,list.length-1)]];
@@ -396,11 +422,12 @@ function spawnEnemy(){
     return; }
   const by=ETBY(); const sum=MAP.mon.reduce((a,m)=>a+m[1],0); let r=Math.random()*sum, t=by[MAP.mon[0][0]];
   for(const m of MAP.mon){ r-=m[1]; if(r<0){ t=by[m[0]]; break; } }
+  t=areaType(t,MAP.id);
   let x=ri(260,MAP.w-260);
   for(let k=0;k<8;k++){ const ok=Math.abs(x-P.x)>380 && !MAP.exits.some(e=>e.x!==undefined&&Math.abs(e.x-x)<140); if(ok) break; x=ri(260,MAP.w-260); }
   enemies.push({t, x, y: t.fly? GROUND_Y-140-Math.random()*80 : GROUND_Y-t.h,
     w:t.w,h:t.h, vx:0,vy:0, hp:t.hp, maxhp:t.hp, face:-1,
-    touchCd:0, hurtT:0, phase:Math.random()*6.28, tele:0, xpPool:BALANCE.MON_XP(t)});
+    touchCd:0, hurtT:0, phase:Math.random()*6.28, tele:0, xpPool:Math.round(BALANCE.MON_XP(t)*(t.areaXp||1))});
 }
 /* 進入地圖:清走舊地圖嘅怪/掉落,寵物跟隨 */
 function loadMap(id,tx){
@@ -598,7 +625,7 @@ function sfx(k){
   }catch(e){}
 }
 function toggleSfx(){ sfxOn=!sfxOn; try{ localStorage.setItem('sfxOff',sfxOn?'0':'1'); }catch(e){} floatText(P.x,P.y-60,sfxOn?'音效 開':'音效 關','#cfd3e6',14); if(sfxOn) sfx('coin'); }
-const HINT_FULL='A/D移動 Z跳 空白攻 X/C/V技(B換頁) 按住=連發 NM,./自動 E用/開店 Q/R藥 I狀態 T轉職 G傳送 F必殺 O音效 · H收起';
+const HINT_FULL='←→移動 Z跳 空白攻 X/C/V技(B換頁) 按住=連發 NM,./自動 E用/開店 A自動用藥(HP/MP低先用;裝備石時改為按住A受擊訓練) U石開關 Q/R藥 I狀態 T轉職 G傳送 F必殺 O音效 · H收起';
 let hintMini = localStorage.getItem('hintMini')!=='0';
 function setHintUI(){ const el=document.getElementById('hint'); if(!el) return; if(el.classList) el.classList.toggle('mini',hintMini); el.textContent = hintMini? '\u2328 H 提示' : HINT_FULL; }
 function toggleHint(){ hintMini=!hintMini; localStorage.setItem('hintMini',hintMini?'1':'0'); setHintUI(); }
@@ -619,6 +646,7 @@ addEventListener('keydown', e=>{
     if(e.code==='Digit3'){ showScrolls=true; return; }
     if(e.code==='Digit4'){ showThrows=true; return; }
     if(e.code==='Digit5'){ showWeapons=true; return; }
+    if(e.code==='Digit6'){ buyStone(); return; }
     if(e.code==='Escape'||e.code==='KeyE') showShop=false;
     return;
   }
@@ -648,6 +676,8 @@ addEventListener('keydown', e=>{
   if(e.code==='Period'&&!e.repeat){ latch.sk3=!latch.sk3; updateLatchUI(); }
   if(e.code==='KeyF'){ if(!e.repeat) doUlt(); }
   if(e.code==='KeyB'){ spellOff+=3; if(spellOff>=mySpells().length) spellOff=0; }
+  if(e.code==='KeyA'&&!showShop&&!showStatus&&!showClassMenu) autoPotion();
+  if(e.code==='KeyU') toggleStone();
   if(e.code==='KeyQ') usePotion('hp');
   if(e.code==='KeyR') usePotion('mp');
   if(e.code==='KeyE'){ const nx=nearExit(); if(MAP.id===7&&Math.abs(P.x-640)<90&&!nx){ if(P.guild.owned){showGuild=true;guildTab=0;} else buyGuildHall(); return; } if(TEST_GOLD&&MAP.id===0&&Math.abs(P.x-150)<70&&!nx){ giveTestGold(); return; } if(nx) goExit(nx); else if(MAP.id===0&&Math.abs(P.x-BALANCE.KING_X)<90) showQuest=true; else if(MAP.id===0&&Math.abs(P.x-BALANCE.MAGIC_X)<90){ showShop=true; showScrolls=true; magicMode=true; } else if(MAP.id===0&&Math.abs(P.x-BALANCE.SHOP_X)<90){ showShop=true; magicMode=false; } else if(MAP.id===11){ showUlt=true; } else usePotion('hp'); }
@@ -1095,7 +1125,9 @@ function doKit(key,m){
 let swing=0, swingCombo=1, camX=0, time=0, skillMsgT=0;
 function update(dt){
   time+=dt;
-  if(!P.dead){ if((P.regenCd||0)<=0) P.hp=Math.min(maxHP(),P.hp+P.skills.life*BALANCE.REGEN_HP_PER_LIFE*dt); P.mp=Math.min(maxMP(),P.mp+P.skills.mana*BALANCE.REGEN_MP_PER_MANA*dt+(P.inMed?P.skills.mana*BALANCE.MEDITATE_MP_PER_MANA*dt:0)); } // 唯一自然回復:技能×0.5/秒,靜心房額外+魔力×1/秒
+  if(!P.dead){ P.regenT=(P.regenT||0)+dt; if(P.regenT>=BALANCE.REGEN_TICK_SEC){ P.regenT-=BALANCE.REGEN_TICK_SEC;
+    P.hp=Math.min(maxHP(),P.hp+P.skills.life*BALANCE.REGEN_HP_TICK_PER_LIFE);
+    P.mp=Math.min(maxMP(),P.mp+P.skills.mana*BALANCE.REGEN_MP_TICK_PER_MANA+(P.inMed?P.skills.mana*BALANCE.MEDITATE_TICK_PER_MANA:0)); } } // 自然回復:每10秒一跳,按生命/魔法技
   if(hitstop>0){ hitstop--; return; }
   if(P.dead){ clearLatch(); P.deadT-=dt; if(P.deadT<=0) respawn(); return; }
   // 按住舊鍵或自動連發 latch:冷卻同MP一許可立即再放 (doAttack/doSkill 自己擋冷卻同菜單)
@@ -1108,8 +1140,8 @@ function update(dt){
     if(latch.jump) doJump();
   }
   let mv=0;
-  if(keys['ArrowLeft']||keys['KeyA']) mv-=1;
-  if(keys['ArrowRight']||keys['KeyD']) mv+=1;
+  if(keys['ArrowLeft']) mv-=1;
+  if(keys['ArrowRight']) mv+=1;
   if(touch.joy){ const dx=touch.jx-touch.ox; if(Math.abs(dx)>12) mv=clamp(dx/46,-1,1); }
   const spd = 4.6;
   P.vx = P.vx*0.72 + (mv*spd)*0.28;
@@ -1167,7 +1199,7 @@ function update(dt){
     if(e.tele>0){ e.tele-=dt; if(e.tele<=0 && Math.abs(P.x-e.x)<64 && Math.abs(P.y-e.y)<46) hurtPlayer(e.t.atk, false, Math.sign(P.x-e.x)||1); }
     // 碰撞傷害(用 touch,獨立冷卻)
     else if(P.iframes<=0 && e.touchCd<=0 && Math.abs(dx)<(e.w+P.w)/2-4 && Math.abs((e.y+e.h/2)-(P.y+P.h/2))<(e.h+P.h)/2-4){
-      hurtPlayer(e.t.touch, false, Math.sign(P.x-e.x)||1); e.touchCd = (e.t.key==='sprout'&&!e.t.boss)? 3 : BALANCE.TOUCH_DMG_CD; e.vx = -e.face*4;
+      hurtPlayer(e.t.touch, false, Math.sign(P.x-e.x)||1); e.touchCd = stoneHeld()? BALANCE.STONE_TOUCH_CD : ((e.t.key==='sprout'&&!e.t.boss)? 3 : BALANCE.TOUCH_DMG_CD); e.vx = -e.face*4;
     }
   }
   for(const a of [...allies]){
@@ -1245,7 +1277,7 @@ function update(dt){
 function hurtPlayer(dmg, pierce, dir){
   if(P.iframes>0||P.dead) return;
   const real = pierce? Math.max(1,Math.round(dmg)) : Math.max(1, dmg - Math.floor(DEF()/BALANCE.DEF_REDUCE_DIV));
-  P.hp -= real; P.iframes=.8; P.hurtT=.3; P.regenCd=BALANCE.REGEN_PAUSE_SEC; sfx('hurt');
+  P.hp -= real; P.iframes=stoneHeld()?0:BALANCE.INVULN_SEC; P.hurtT=BALANCE.HURT_FLASH_SEC; sfx('hurt');
   if(dir){ const kb=clamp(BALANCE.KB_PLAYER_MIN + real*BALANCE.KB_PLAYER_PER_DMG, BALANCE.KB_PLAYER_MIN, BALANCE.KB_PLAYER_MAX); P.vx += dir*kb; P.vy=Math.min(P.vy,-3.5); } // 擊退:傷害越大推得越遠,有上限,P.x 本來有 clamp 唔會出地圖
   floatText(P.x, P.y-30, '-'+real, '#ff6b6b');
   gainXP(BALANCE.XP_PER_HIT_TAKEN); // 被打一下 +1 經驗
@@ -1273,8 +1305,9 @@ function formulaLines(tab){
     '近戰傷害=攻擊×連擊倍率(1 / 1.1 / 1.6)×(0.9~1.1)',
     '近戰每下最多打 '+B.MELEE_MAX_TARGETS+' 隻(最近嗰隻);範圍技能先會打多隻',
     '魔法傷害 MAG=(攻擊×'+B.MAG_ATK_RATIO+'+魔法技×'+B.MAG_PER_SKILL+'+'+B.MAG_BASE+')×職業技能倍率',
-    '自然回復:HP 每秒 生命技×'+B.REGEN_HP_PER_LIFE+'  MP 每秒 魔法技×'+B.REGEN_MP_PER_MANA,
-    '靜心房 MP 額外每秒 魔法技×'+B.MEDITATE_MP_PER_MANA,
+    '自然回復:每 '+B.REGEN_TICK_SEC+' 秒一跳 HP +生命技×'+B.REGEN_HP_TICK_PER_LIFE+'  MP +魔法技×'+B.REGEN_MP_TICK_PER_MANA+'(受傷後唔會暫停)',
+    'A 鍵自動用藥:HP<50% 先食HP藥,否則 MP<50% 食MP藥,再否則補未滿嗰種;停止不死狀態石(U開關,裝備後按住A=取消受傷無敵 '+B.INVULN_SEC+'s、碰撞冷卻 '+B.STONE_TOUCH_CD+'s)',
+    '靜心房該跳 MP 額外 魔法技×'+B.MEDITATE_TICK_PER_MANA,
     '人物經驗:打怪按「傷害÷怪HP」比例即時吸收;被打一下 +'+B.XP_PER_HIT_TAKEN,
     '轉職:Lv'+B.CLASS_CHANGE_LEVEL+'起可轉;底數值÷2、技能÷2、遺留+'+Math.round(B.LEGACY_KEEP*100)+'%(上限'+Math.round(B.LEGACY_CAP*100)+'%)',
     '死亡:損失 '+B.DEATH_STAT_LOSS+' 點底數值'
@@ -1295,7 +1328,7 @@ function formulaLines(tab){
     '',
     '技能等級對應:',
     '升級成長用到:生命技→HP  魔法技→MP  力量技→攻擊  防禦技→防禦',
-    '自然回復 HP=生命技×'+B.REGEN_HP_PER_LIFE+'/秒  MP=魔法技×'+B.REGEN_MP_PER_MANA+'/秒',
+    '自然回復 每'+B.REGEN_TICK_SEC+'秒一跳 HP=生命技×'+B.REGEN_HP_TICK_PER_LIFE+'  MP=魔法技×'+B.REGEN_MP_TICK_PER_MANA,
     '召喚上限=(召喚技÷需求)+1    法術卷軸要求魔法技達標'
   ];
 }
@@ -1748,6 +1781,7 @@ function drawShop(){
   ctx.fillText('3. 魔法卷軸店 →', W/2, 350);
   ctx.fillStyle='#7be3a8';
   ctx.fillText('4. 投擲·馴獸道具店 →', W/2, 385);
+  ctx.fillStyle='#e5c6ff'; ctx.fillText('6. 停止不死狀態石(無敵解除石) '+BALANCE.STONE_PRICE+' 金'+(P.stone.own?' (已擁有)':''), W/2, 455);
   ctx.fillStyle='#8ecaff';
   ctx.fillText('5. 武器·防具店 →', W/2, 420);
   ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui';
