@@ -975,14 +975,20 @@ function doJump(){
   if(P.onGround){ P.vy=-13.2; P.onGround=false; P.jumps=1; }
   else if(P.jumps<2){ P.vy=-11; P.jumps++; spawnRing(P.x,P.y+P.h/2,'#8ecaff'); }
 }
+/* 格鬥速度/攻擊距離(Po 9:59pm 指示,數值係我設):空手極快(平民約3.7下/秒),有武器距離×2以上、速度慢×2以上 */
+const FIST_CD=[0,.25,.25,.32];                       // 空手每下冷卻(連段1/2/3);平民基準
+const CLS_FIST_CDX={commoner:1,monk:1.05,warrior:1.15,tamer:1.15,mage:1.2,summoner:1.2};   // 職業空手速度倍數(越大越慢)
+const WTYPE={sword:{cdx:2.0,rng:2.0},blade:{cdx:2.4,rng:2.2},staff:{cdx:2.2,rng:2.4}};   // 武器類型:冷卻倍數/距離倍數(都係喺空手基準上再乘)
+const WEAPON_HIT_MULT=1.5;                           // 武器每下傷害加成,補返部分因為慢咗而跌嘅輸出
 function doAttack(){
   if(P.dead||showClassMenu||showShop||showTele||showQuest||showGuild||showUlt||P.atkCd>0) return;
   P.swingCount=(P.swingCount||0)+1; sfx('swing'); P.combo = (P.comboT>0)? P.combo%3+1 : 1;
-  P.comboT=.55; P.atkCd = P.combo===3? .42 : .26;
   if(BALANCE.PROF_PER_SWING) gainProf('power', BALANCE.PROF_PER_SWING);
   const wp=P.weapon?WBY[P.weapon]:null;
+  const wt=(wp&&WTYPE[wp.type])||null;
+  P.atkCd=FIST_CD[P.combo]*(CLS_FIST_CDX[P.cls]||1)*(wt?wt.cdx:1); P.comboT=Math.max(.55,P.atkCd+.3); P.swingRM=wt?wt.rng:1;
   if(wp && P.weapons[wp.id]>0){ P.weapons[wp.id]--; if(P.weapons[wp.id]<=0){ delete P.weapons[wp.id]; P.weapon=null; floatText(P.x,P.y-46,wp.n+' 耐久耗盡,碎咗!','#ff6b6b',16); saveGame(); } } // 武器隨使用磨損,0就消失(名劍耐久無限)
-  const range = 52+P.combo*6+(wp?8:0), mult = [0,1,1.1,1.6][P.combo];
+  const range = (52+P.combo*6)*(wt?wt.rng:1), mult = [0,1,1.1,1.6][P.combo]*(wt?WEAPON_HIT_MULT:1);
   const hx = P.x + P.face*range*0.6;
   let hit=false;
   const cand=enemies.filter(e=>Math.abs(e.x-hx)<range*0.65+e.w/2 && Math.abs(e.y-P.y)<60 && (e.x-P.x)*P.face>-e.w/2)
@@ -1928,7 +1934,7 @@ function drawPlayer(){
   }
   if(swing>0){
     const a0 = P.face>0? -1.2+swingCombo*0.2 : Math.PI+1.2-swingCombo*0.2;
-    const big = swingCombo===3, R = big? 62:48;
+    const big = swingCombo===3, R = (big? 62:48)*(P.swingRM||1);
     ctx.globalCompositeOperation='lighter';
     for(const [lw,col,al] of [[big?16:11,'#6ea8ff',.35],[big?9:6,'#cfe0ff',.7],[3,'#ffffff',1]]){
       ctx.globalAlpha=al*Math.min(1,swing*8); ctx.strokeStyle=col; ctx.lineWidth=lw; ctx.lineCap='round';
