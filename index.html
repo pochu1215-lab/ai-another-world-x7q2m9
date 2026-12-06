@@ -310,6 +310,17 @@ function spawnBoss(){
   enemies.push({t, x, y:t.fly?GROUND_Y-170:GROUND_Y-t.h, w:t.w,h:t.h, vx:0,vy:0, hp:t.hp, maxhp:t.hp, face:-1, touchCd:0, hurtT:0, phase:Math.random()*6.28, tele:0, xpPool:BALANCE.MON_XP(t)*3});
   floats.push({x:clamp(x,80,WORLD_W-80), y:GROUND_Y-210, txt:'區域首領:'+b.name, color:'#ff9f43', size:18, t:3});
 }
+/* 掉落表:普通怪細機會掉投擲物/馴獸果;首領必掉星隕鐵+馴獸果+回力鏢 */
+const DROPTAB={0:[['dart',.03,3]],1:[['dart',.04,3]],2:[['knife',.04,2],['tfruit',.03,1]],3:[['boom',.03,1],['tfruit',.05,1]]};
+function giveItem(k,n){ if(k==='tfruit') P.tfruit+=n; else if(k==='starIron') P.starIron+=n; else P.throws[k]=(P.throws[k]||0)+n; }
+const ITEMN={dart:'飛鏢',knife:'小刀',boom:'回力鏢',tfruit:'馴獸果',starIron:'星隕鐵'};
+function rollItemDrops(e){
+  const got=[];
+  if(e.t.boss){ const si=ri(1,2); giveItem('starIron',si); got.push(['starIron',si]); giveItem('tfruit',1); got.push(['tfruit',1]); giveItem('boom',2); got.push(['boom',2]); }
+  else for(const [k,p,n] of (DROPTAB[Math.min(3,e.t.tier)]||[])) if(Math.random()<p){ giveItem(k,n); got.push([k,n]); }
+  got.forEach(([k,n],i)=>floats.push({x:e.x,y:e.y-34-i*18,txt:'獲得 '+ITEMN[k]+'×'+n,color:'#9ef0c0',size:14,t:2.2}));
+  return got;
+}
 function bossDefeated(e){
   bossCd[MAP.id]=Date.now()+180000;
   for(let i=0;i<8;i++) drops.push({kind:'gold',amt:ri(10,25)*Math.max(1,Math.round(e.t.gold/4)),x:e.x,y:e.y-8,vy:-6-Math.random()*3,vx:(Math.random()-.5)*8,life:60});
@@ -491,7 +502,7 @@ function hurtEnemy(e, dmg, kx){
       if(g>0) drops.push({kind:'gold',amt:g,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45});
       if(e.t.tier>=1 && Math.random()<0.08) drops.push({kind:'hp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45});
       if(e.t.tier>=2 && Math.random()<0.06) drops.push({kind:'mp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45}); }
-    questProgress(e.t.key); if(e.t.boss) bossDefeated(e);
+    questProgress(e.t.key); if(e.t.boss) bossDefeated(e); rollItemDrops(e);
     if(e.t.tier>=2 && Math.random()<0.15) treasures.push({x:e.x,y:e.y-12,vy:-4}); // 紫色問號寶物
     if(e.xpPool>0){ gainXP(e.xpPool); e.xpPool=0; } // 死亡時剩餘經驗即時全吸收,無論距離
     spawnRing(e.x, e.y, e.t.color); spawnSparks(e.x,e.y,e.t.color,22,8); shake=Math.min(shake+3,12);
