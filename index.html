@@ -461,7 +461,7 @@ function spawnBoss(){
 }
 /* 掉落表:普通怪細機會掉投擲物/馴獸果;首領必掉星隕鐵+馴獸果+回力鏢 */
 const DROPTAB={0:[['dart',.03,3]],1:[['dart',.04,3]],2:[['knife',.04,2],['tfruit',.03,1]],3:[['boom',.03,1],['tfruit',.05,1]]};
-function giveItem(k,n){ if(k==='frost') P.frost=(P.frost||0)+n; else if(k==='tfruit') P.tfruit+=n; else if(k==='starIron') P.starIron+=n; else P.throws[k]=(P.throws[k]||0)+n; }
+function giveItem(k,n){ if(k==='frost'){ P.frost=(P.frost||0)+n; for(let q=0;q<n;q++) questProgress('frost'); } else if(k==='tfruit') P.tfruit+=n; else if(k==='starIron') P.starIron+=n; else P.throws[k]=(P.throws[k]||0)+n; }
 const ITEMN={dart:'飛鏢',knife:'小刀',boom:'回力鏢',tfruit:'馴獸果',starIron:'星隕鐵',frost:'霜晶'};
 function rollItemDrops(e){
   const got=[];
@@ -720,7 +720,7 @@ addEventListener('keydown', e=>{
   if(showShop){
     if(showScrolls){ const LA=shopScrolls(), L=LA.slice(scrollPage*9,scrollPage*9+9); if(e.code==='Digit0'&&LA.length>9){ scrollPage=(scrollPage+1)%Math.ceil(LA.length/9); return; } const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code); if(i>=0&&L[i]) buyScroll(L[i]); if(e.code==='Escape'||(e.code==='Digit0'&&LA.length<=9)||e.code==='KeyE'){ scrollPage=0; showScrolls=false; if(magicMode){ showShop=false; magicMode=false; } } return; }
     if(showThrows){ const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code); if(i>=0) buyThrow(i); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showThrows=false; return; }
-    if(showWeapons){ const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Minus','Equal','BracketLeft','BracketRight','Backslash','Semicolon','Quote'].indexOf(e.code); if(i>=0) buyWA(i); if(e.code==='Escape'||e.code==='KeyE') showWeapons=false; return; }
+    if(showWeapons){ const i=WA_CODES.indexOf(e.code); if(i>=0) buyWA(i); if(e.code==='Escape'||e.code==='KeyE') showWeapons=false; return; }
     if(e.code==='Digit1') buyPotion('hp');
     if(e.code==='Digit2') buyPotion('mp');
     if(e.code==='Digit3'){ showScrolls=true; return; }
@@ -731,7 +731,7 @@ addEventListener('keydown', e=>{
     return;
   }
   if(showUlt){ const i=['Digit1','Digit2','Digit3'].indexOf(e.code); if(i>=0) ultKey(i); if(e.code==='Escape'||e.code==='KeyE'||e.code==='Digit0') showUlt=false; return; }
-  if(showTele){ const i=['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(e.code); if(i>=0) teleportTo(i); if(e.code==='Escape'||e.code==='KeyG'||e.code==='Digit0') showTele=false; return; }
+  if(showTele){ const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7'].indexOf(e.code); const tl=teleList(); if(i>=0&&tl[telePg*7+i]!==undefined) teleportTo(tl[telePg*7+i]); if(e.code==='ArrowRight'||e.code==='KeyD'||e.code==='PageDown') telePg=Math.min(telePg+1,Math.max(0,Math.ceil(tl.length/7)-1)); if(e.code==='ArrowLeft'||e.code==='KeyA'||e.code==='PageUp') telePg=Math.max(0,telePg-1); if(e.code==='Escape'||e.code==='KeyG'||e.code==='Digit0') showTele=false; return; }
   if(showQuest){ if(e.code==='Digit1') acceptQuest(); if(e.code==='Escape'||e.code==='KeyE'||e.code==='Digit0') showQuest=false; return; }
   if(showClassMenu){
     const i = ['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(e.code);
@@ -800,6 +800,8 @@ const QUESTS=[
  {n:'四任',desc:'收集神秘寶物 ×3',key:'treasure',need:3,gold:3000},
  {n:'五任',desc:'討伐霜牙狼 ×10',key:'wolf',need:10,gold:6000},
  {n:'六任',desc:'討伐冰岩傀儡 ×6',key:'golem',need:6,gold:10000},
+ {n:'七任',desc:'收集霜晶 ×10',key:'frost',need:10,gold:15000},
+ {n:'八任',desc:'討伐霜牙狼 ×25',key:'wolf',need:25,gold:30000},
 ];
 function acceptQuest(){
   if(P.quest){ floatText(P.x,P.y-60,'任務進行中:'+QUESTS[P.quest.i].n,'#ffb86b'); return; }
@@ -819,6 +821,8 @@ function questProgress(key){
   saveGame();
 }
 /* ---------------- 區域傳送(呼叫天神):到過嘅地方先入列表,一王免費 ---------------- */
+let telePg=0;
+function teleList(){ return ZONES.map((z,i)=>i).filter(i=>!MAPS[i].safe||i===0||P.visited[ZONES[i].name]).filter(i=>i===0||P.visited[ZONES[i].name]||(!MAPS[i].safe&&!MAPS[i].trainMon&&MAPS[i].mon)); }
 function teleportTo(i){
   const z=ZONES[i]; if(!z) return;
   if(!P.visited[z.name]){ floatText(P.x,P.y-60,'未到過「'+z.name+'」,行過去先開到傳送','#ffb86b'); return; }
@@ -840,14 +844,16 @@ function drawTele(){
   ctx.fillStyle='rgba(8,10,22,.92)'; ctx.fillRect(0,0,W,H);
   ctx.textAlign='center'; ctx.fillStyle='#8ecaff'; ctx.font='bold 22px system-ui'; ctx.fillText('呼叫天神 — 區域傳送',W/2,110);
   ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText('到過嘅區域先會入傳送列表 · 晨曦鎮免費,其他 100 金',W/2,140);
-  ZONES.forEach((z,i)=>{ const y=170+i*48, v=P.visited[z.name];
-    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-220,y-19,440,38);
-    ctx.strokeStyle=v?'#8ecaff':'#445'; ctx.strokeRect(W/2-220.5,y-19.5,440,38);
-    ctx.fillStyle=v?'#8ecaff':'#667'; ctx.font='bold 15px system-ui';
-    ctx.fillText((i+1)+'. '+z.name+(v?'':' (未到過)'),W/2,y+5);
-    ctx.fillStyle='#ffd166'; ctx.font='12px system-ui';
-    if(v) ctx.fillText(i===0?'免費':'100 金',W/2+150,y+5); });
-  ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('按數字傳送 · G/Esc 關閉',W/2,H-40); ctx.textAlign='left';
+  { const tl=teleList(), pages=Math.max(1,Math.ceil(tl.length/7)); telePg=Math.min(telePg,pages-1);
+    for(let r=0;r<7;r++){ const i=tl[telePg*7+r]; if(i===undefined) break; const z=ZONES[i], y=180+r*44, v=P.visited[z.name]||i===0;
+      ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-220,y-18,440,36);
+      ctx.strokeStyle=v?'#8ecaff':'#445'; ctx.strokeRect(W/2-220.5,y-18.5,440,36);
+      ctx.fillStyle=v?'#8ecaff':'#667'; ctx.font='bold 15px system-ui'; ctx.textAlign='center';
+      ctx.fillText((r+1)+'. '+z.name+(v?'':' (未到過)'),W/2,y+5);
+      ctx.fillStyle='#ffd166'; ctx.font='12px system-ui';
+      if(v) ctx.fillText(i===0?'免費':'100 金',W/2+170,y+5); }
+    ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.textAlign='center'; ctx.fillText('第 '+(telePg+1)+' / '+pages+' 頁 · ←/→ 翻頁',W/2,H-62); }
+  ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('按 1-7 傳送 · G/Esc 關閉',W/2,H-40); ctx.textAlign='left';
 }
 function drawQuest(){
   ctx.fillStyle='rgba(8,10,22,.92)'; ctx.fillRect(0,0,W,H);
@@ -868,7 +874,7 @@ function drawQuest(){
     ctx.fillText(q.n+' '+q.desc+(done?' ✅':cur?' 進行中':''),W/2,330+i*26); });
   ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('Esc 離開',W/2,H-36); ctx.textAlign='left';
 }
-function pickTeleTouch(p){ for(let i=0;i<ZONES.length;i++){ const by=170+i*48; if(p.x>W/2-220&&p.x<W/2+220&&p.y>by-19&&p.y<by+19){ teleportTo(i); return; } } if(p.y>H-70) showTele=false; }
+function pickTeleTouch(p){ const tl=teleList(); for(let r=0;r<7;r++){ const by=180+r*44, i=tl[telePg*7+r]; if(i!==undefined&&p.x>W/2-220&&p.x<W/2+220&&p.y>by-18&&p.y<by+18){ teleportTo(i); return; } } if(p.y>H-70) showTele=false; }
 function pickQuestTouch(p){ if(!P.quest&&P.medals<QUESTS.length&&p.x>W/2-200&&p.x<W/2+200&&p.y>189&&p.y<252){ acceptQuest(); return; } if(p.y>H-70) showQuest=false; }
 
 /* touch */
@@ -982,6 +988,7 @@ const WEAPONS=[
  {id:'zhanma',n:'斬馬刀',type:'blade',atk:15,req:25,price:1100,dur:130},
  {id:'wstaff',n:'木杖',type:'staff',atk:4,req:1,price:100,dur:60},
  {id:'mstaff',n:'賢者杖',type:'staff',atk:9,req:12,price:500,dur:90},
+ {id:'frostfang',n:'霜牙劍',type:'sword',atk:22,req:30,price:15000,dur:150,mat:8}, // 霜晶×8(自訂數)
  {id:'dawnsword',n:'晨曦神劍',type:'sword',atk:25,req:35,price:0,dur:-1,forged:1}, // 耐久-1=無限,只可以打造
 ];
 const ARMORS=[
@@ -989,10 +996,12 @@ const ARMORS=[
  {id:'iron',n:'鐵甲',def:5,req:15,price:600},
  {id:'steel',n:'鋼甲',def:30,req:20,price:5000},      // 以下 4 件係我設嘅數(受傷=怪攻−⌊防禦÷2⌋,所以防禦要夠大先抵到區2+怪)
  {id:'hsteel',n:'精鋼甲',def:80,req:35,price:30000},
+ {id:'frostmail',n:'霜晶甲',def:130,req:42,price:60000,mat:6}, // 霜晶×6(自訂數)
  {id:'mithril',n:'秘銀甲',def:200,req:50,price:120000},
  {id:'dragon',n:'龍鱗甲',def:450,req:65,price:400000},
 ];
-const WA_LBL=['1','2','3','4','5','6','7','8','9','-','=','[',']','\\',';',"'"];
+const WA_LBL=['1','2','3','4','5','6','7','8','9','-','=','[',']','\\',';',"'",',','.'];
+const WA_CODES=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Minus','Equal','BracketLeft','BracketRight','Backslash','Semicolon','Quote','Comma','Period'];
 const WBY=Object.fromEntries(WEAPONS.map(x=>[x.id,x])), ABY=Object.fromEntries(ARMORS.map(x=>[x.id,x]));
 function buyWA(i){
   if(i<WEAPONS.length){ const w=WEAPONS[i];
@@ -1000,6 +1009,8 @@ function buyWA(i){
     if(P.skills[w.type]<w.req){ floatText(P.x,P.y-60,'需要'+skillName(w.type)+'技 '+w.req,'#ffb86b'); return; }
     if(P.weapons[w.id]!==undefined){ P.weapon=w.id; floatText(P.x,P.y-60,'裝備咗 '+w.n,'#ffe066'); saveGame(); return; }
     if(P.gold<w.price){ floatText(P.x,P.y-60,'金幣唔夠','#ff6b6b'); return; }
+    if(w.mat&&(P.frost||0)<w.mat){ floatText(P.x,P.y-60,'需要霜晶×'+w.mat+'(依家 '+(P.frost||0)+')','#ffb86b'); return; }
+    if(w.mat) P.frost-=w.mat;
     P.gold-=w.price; P.weapons[w.id]=w.dur; P.weapon=w.id;
     floatText(P.x,P.y-60,'買咗並裝備 '+w.n,'#ffe066'); saveGame(); return; }
   const j=i-WEAPONS.length;
@@ -1007,6 +1018,8 @@ function buyWA(i){
     if(P.skills.guard<a.req){ floatText(P.x,P.y-60,'需要防禦技 '+a.req,'#ffb86b'); return; }
     if(P.armors[a.id]){ P.armor=a.id; floatText(P.x,P.y-60,'著咗 '+a.n,'#ffe066'); saveGame(); return; }
     if(P.gold<a.price){ floatText(P.x,P.y-60,'金幣唔夠','#ff6b6b'); return; }
+    if(a.mat&&(P.frost||0)<a.mat){ floatText(P.x,P.y-60,'需要霜晶×'+a.mat+'(依家 '+(P.frost||0)+')','#ffb86b'); return; }
+    if(a.mat) P.frost-=a.mat;
     P.gold-=a.price; P.armors[a.id]=true; P.armor=a.id;
     floatText(P.x,P.y-60,'買咗並著上 '+a.n,'#ffe066'); saveGame(); return; }
   if(i===WEAPONS.length+ARMORS.length){ // 鐵匠修理:耐久差額×2金
@@ -1040,7 +1053,7 @@ function drawWeapons(){
     ctx.fillText(WA_LBL[i]+'. '+w.n+(eqd?' [裝備中]':(owned?' [持有 '+(P.weapons[w.id]<0?'∞':P.weapons[w.id]+'/'+w.dur)+']':'')),W/2-235,y+4);
     ctx.fillStyle='#cfd3e6'; ctx.font='11px system-ui';
     ctx.fillText('攻+'+w.atk+' 耐久'+(w.dur<0?'無限':w.dur)+' 需'+skillName(w.type)+'技'+w.req,W/2-70,y+4);
-    ctx.fillStyle='#ffd166'; ctx.fillText(w.forged?'要打造':(owned?'按鍵裝備':w.price+' 金'),W/2+160,y+4); });
+    ctx.fillStyle='#ffd166'; ctx.fillText(w.forged?'要打造':(owned?'按鍵裝備':w.price+' 金'+(w.mat?'+霜晶'+w.mat:'')),W/2+160,y+4); });
   ARMORS.forEach((a,j)=>{ const i=WEAPONS.length+j, y=128+i*22;
     const owned=P.armors[a.id], eqd=P.armor===a.id, ok=P.skills.guard>=a.req;
     ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-10,500,20);
@@ -1049,7 +1062,7 @@ function drawWeapons(){
     ctx.fillText(WA_LBL[i]+'. '+a.n+(eqd?' [著緊]':(owned?' [持有]':'')),W/2-235,y+4);
     ctx.fillStyle='#cfd3e6'; ctx.font='11px system-ui';
     ctx.fillText('防+'+a.def+'(每下−'+Math.floor(a.def/2)+') 需防禦技'+a.req,W/2-70,y+4);
-    ctx.fillStyle='#ffd166'; ctx.fillText(owned?'按鍵著上':a.price+' 金',W/2+160,y+4); });
+    ctx.fillStyle='#ffd166'; ctx.fillText(owned?'按鍵著上':a.price+' 金'+(a.mat?'+霜晶'+a.mat:''),W/2+160,y+4); });
   const ri2=WEAPONS.length+ARMORS.length, ry=128+ri2*22;
   const miss=P.weapon&&WBY[P.weapon].dur>0? WBY[P.weapon].dur-P.weapons[P.weapon] : 0;
   ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,ry-10,500,20);
