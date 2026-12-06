@@ -154,17 +154,29 @@ const MAPS=[
  {id:6,name:'嶺頂關隘',zname:'嶺頂關隘(安全區)',w:1400,safe:true,theme:'pass',tele:700,
   exits:[{kind:'ladder',x:300,dir:'down',to:5,tx:3000,label:'梯 ↓ 鏽劍嶺'},{kind:'edge',side:'L',blocked:'關牆'},{kind:'edge',side:'R',blocked:'更多地區開發中'}]},
  {id:7,name:'幫屋大廳',zname:'幫屋大廳(安全區)',w:1300,safe:true,theme:'hall',tele:640,
-  exits:[{kind:'door',x:200,to:0,tx:1050,label:'出口(晨曦鎮)'},{kind:'door',x:460,to:8,tx:500,label:'靜心房',cond:'med'},{kind:'door',x:660,to:11,tx:500,label:'必殺技開發室',cond:'lab'},{kind:'door',x:860,to:9,tx:500,label:'練功房',cond:'train'},{kind:'door',x:1140,to:10,tx:500,label:'儲物室',cond:'store'}]},
+  exits:[{kind:'door',x:130,to:0,tx:1050,label:'出口(晨曦鎮)'},{kind:'door',x:250,to:8,tx:500,label:'靜心房',cond:'med'},{kind:'door',x:370,to:11,tx:500,label:'必殺技開發室',cond:'lab'},{kind:'door',x:490,to:10,tx:500,label:'儲物室',cond:'store'},{kind:'door',x:760,to:9,tx:500,label:'練功房1',cond:'train1'},{kind:'door',x:870,to:12,tx:500,label:'練功房2',cond:'train2'},{kind:'door',x:980,to:13,tx:500,label:'練功房3',cond:'train3'},{kind:'door',x:1090,to:14,tx:500,label:'練功房4',cond:'train4'},{kind:'door',x:1200,to:15,tx:500,label:'練功房5',cond:'train5'}]},
  {id:8,name:'靜心房',zname:'靜心房(安全區)',w:1000,safe:true,theme:'med',tele:500,
-  exits:[{kind:'door',x:110,to:7,tx:460,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'靜心結界'}]},
- {id:9,name:'練功房',zname:'練功房',w:1600,theme:'train',tele:170,count:8,
-  exits:[{kind:'door',x:110,to:7,tx:860,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}],
-  trainLv:()=>P.guild.train2?2:(P.guild.train1?1:0)},
+  exits:[{kind:'door',x:110,to:7,tx:250,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'靜心結界'}]},
+ {id:9,name:'練功房1',zname:'練功房1(史萊姆+眼球怪)',w:1600,theme:'train',tele:170,count:8,
+  exits:[{kind:'door',x:110,to:7,tx:760,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}],
+  trainMon:[['blob',1],['eye',1]]},
  {id:10,name:'儲物室',zname:'儲物室(安全區)',w:1000,safe:true,theme:'store',tele:500,
-  exits:[{kind:'door',x:110,to:7,tx:1140,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}]},
+  exits:[{kind:'door',x:110,to:7,tx:490,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}]},
  {id:11,name:'必殺技開發室',zname:'必殺技開發室(安全區)',w:1000,safe:true,theme:'lab',tele:500,
-  exits:[{kind:'door',x:110,to:7,tx:660,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}]},
+  exits:[{kind:'door',x:110,to:7,tx:370,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}]},
 
+ {id:12,name:'練功房2',zname:'練功房2(鏽劍衛兵+巨型史萊姆)',w:1600,theme:'train',tele:170,count:8,
+  exits:[{kind:'door',x:110,to:7,tx:870,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}],
+  trainMon:[['skel',1],['gblob',1]]},
+ {id:13,name:'練功房3',zname:'練功房3(亡靈劍士)',w:1600,theme:'train',tele:170,count:8,
+  exits:[{kind:'door',x:110,to:7,tx:980,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}],
+  trainMon:[['und1',2]]},
+ {id:14,name:'練功房4',zname:'練功房4(亡靈劍豪)',w:1600,theme:'train',tele:170,count:8,
+  exits:[{kind:'door',x:110,to:7,tx:1090,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}],
+  trainMon:[['und2',3]]},
+ {id:15,name:'練功房5',zname:'練功房5(亡靈劍王)',w:1600,theme:'train',tele:170,count:8,
+  exits:[{kind:'door',x:110,to:7,tx:1200,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}],
+  trainMon:[['und3',4]]},
 ];
 const ZONES = MAPS.map(m=>({x:m.tele,name:m.zname,map:m.id}));
 let MAP=null, arriveT=0, banner={t:0,txt:''};
@@ -216,7 +228,7 @@ const P = {
   throws:{dart:0,knife:0,boom:0}, tfruit:0,
   weapons:{}, weapon:null, armors:{}, armor:null,
   quest:null, medals:0, visited:{}, starIron:0,
-  guild:{owned:false, med:false, train:false, store:false, gsk:false, train1:false, train2:false, lab:false, gskills:{}, fund:0, stash:{}, ult:{}, ultSel:null},
+  guild:{owned:false, med:false, train:false, store:false, gsk:false, train1:false, train2:false, train3:false, train4:false, train5:false, lab:false, gskills:{}, fund:0, stash:{}, ult:{}, ultSel:null},
   inMed:false,
   scrolls:{fire1:true},
   hp:30, mp:15,
@@ -367,7 +379,7 @@ const ETYPES = [
 const drops=[];
 let magicMode=false;
 const TEST_GOLD=true; // 試玩功能:之後可以刪走
-const GUILD_PRICE={hall:50000, med:30000, train:40000, store:20000, gsk:25000, train1:15000, train2:15000, lab:60000}; // 指南冇講價錢,呢啲係自訂數
+const GUILD_PRICE={hall:50000, med:30000, train:40000, store:20000, gsk:25000, train1:15000, train2:15000, train3:50000, train4:100000, train5:200000, lab:60000}; // 指南冇講價錢,呢啲係自訂數
 const GSK_PRICE=(lv)=>lv<1?5000:lv<5?15000:50000; const GSK_MAX=10;
 function gskLv(k){ return P.guild.gskills[k]||0; }
 function profMult(k){ return 1 + gskLv(k)*0.2; }
@@ -421,8 +433,8 @@ function areaType(t,mapId){
 }
 function spawnEnemy(){
   if(!MAP||MAP.safe) return;
-  if(MAP.trainLv!==undefined){ const lv=MAP.trainLv(); if(lv<1) return; const by=ETBY(); const list= lv===1?['blob','eye']:['skel','gblob']; const t=by[list[ri(0,list.length-1)]];
-    enemies.push({t, x:ri(400,MAP.w-260), y:GROUND_Y-t.h, w:t.w,h:t.h, vx:0,vy:0, hp:t.hp, maxhp:t.hp, face:-1, touchCd:0, hurtT:0, phase:Math.random()*6.28, tele:0, xpPool:BALANCE.MON_XP(t)});
+  if(MAP.trainMon){ const by=ETBY(); const pick=MAP.trainMon[ri(0,MAP.trainMon.length-1)]; const t0=by[pick[0]]; const t=areaType(t0,pick[1]);
+    enemies.push({t, x:ri(400,MAP.w-260), y:GROUND_Y-t.h, w:t.w,h:t.h, vx:0,vy:0, hp:t.hp, maxhp:t.hp, face:-1, touchCd:0, hurtT:0, phase:Math.random()*6.28, tele:0, xpPool:Math.round(BALANCE.MON_XP(t)*(t.areaXp||1))});
     return; }
   const by=ETBY(); const sum=MAP.mon.reduce((a,m)=>a+m[1],0); let r=Math.random()*sum, t=by[MAP.mon[0][0]];
   for(const m of MAP.mon){ r-=m[1]; if(r<0){ t=by[m[0]]; break; } }
@@ -454,7 +466,7 @@ function buyGuildHall(){
   floatText(P.x,P.y-60,'購入幫屋!你係幫主','#ffd166',18); spawnRing(P.x,P.y,'#ffd166'); saveGame();
 }
 let scrollPage=0, guildTab=0, guildPage=0, guildPageY=-1;
-const ROOMS=[['med','靜心房'],['train','練功房'],['store','儲物室'],['gsk','幫技開發(技能開發室)'],['lab','必殺技開發室'],['train1','練功房等級1(史萊姆+眼球怪)'],['train2','練功房等級2(鏽劍衛兵+巨型史萊姆)']];
+const ROOMS=[['med','靜心房'],['store','儲物室'],['gsk','幫技開發(技能開發室)'],['lab','必殺技開發室'],['train1','練功房1(史萊姆+眼球怪)'],['train2','練功房2(鏽劍衛兵+巨型史萊姆)'],['train3','練功房3(亡靈劍士)'],['train4','練功房4(亡靈劍豪)'],['train5','練功房5(亡靈劍王)']];
 const GSK_KEYS=['life','mana','power','guard','summon','tame','throw','msword','fist','sword','blade','staff'];
 let showUlt=false;
 const ULT_KEYS=['thunder','timestop','restore'];
@@ -1177,7 +1189,7 @@ function update(dt){
   }
   if(P.y>H+200){ P.y=GROUND_Y-P.h; P.vy=0; P.x=Math.min(P.x,WORLD_W-100); }
   P.atkCd-=dt; P.skillCd-=dt; P.comboT-=dt; P.iframes-=dt; P.hurtT-=dt; P.regenCd=Math.max(0,(P.regenCd||0)-dt); swing-=dt; P.ultCd=Math.max(0,(P.ultCd||0)-dt); if(P.timeStop>0)P.timeStop-=dt;
-  if((MAP.mon||MAP.trainLv!==undefined) && enemies.length < MAP.count && Math.random()<0.03) spawnEnemy();
+  if((MAP.mon||MAP.trainMon) && enemies.length < MAP.count && Math.random()<0.03) spawnEnemy();
   for(const e of [...enemies]){
     e.phase+=dt; e.touchCd-=dt; e.hurtT-=dt;
     if(P.timeStop>0) continue; // 時之凝滯:敵人完全停頓
@@ -1594,7 +1606,6 @@ function drawTiles(pl,TH){
 function drawScenery(TH){
   const cands=[]; // 互動提示候選:只顯示最近一個,避免門/NPC 提示重疊
   if(MAP.theme==='med'&&P.inMed){ ctx.fillStyle='rgba(111,194,160,.18)'; for(let i=0;i<6;i++){ const x=200+i*110; ctx.beginPath(); ctx.arc(x,GROUND_Y-40-Math.sin(time*1.5+i)*14,7,0,7); ctx.fill(); } }
-  if(MAP.id===9&&P.guild.train&&!P.guild.train1){ ctx.fillStyle='#ffb86b'; ctx.font='bold 14px system-ui'; ctx.textAlign='center'; ctx.fillText('練功房未開放等級:去錢莊解鎖(第一級 '+GUILD_PRICE.train1+' 金)',MAP.w/2,140); ctx.textAlign='left'; }
   if(MAP.id===11){ const bx=500;
     ctx.fillStyle='#3a2c50'; ctx.fillRect(bx-46,GROUND_Y-56,92,56);
     ctx.fillStyle='#c89af0'; ctx.beginPath(); ctx.arc(bx,GROUND_Y-76,20+3*Math.sin(time*2),0,7); ctx.fill();
@@ -1891,4 +1902,4 @@ function loop(now){
 requestAnimationFrame(loop);
 </script>
 </body>
-  </html>
+          </html>
