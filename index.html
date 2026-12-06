@@ -179,7 +179,7 @@ addEventListener('resize', resize); resize();
 let WORLD_W = 1300; const GROUND_Y = 470;
 let platforms = [{x:0,y:GROUND_Y,w:WORLD_W,h:70}]; const traps=[]; const trapWarned={};
 /* ---------------- 地圖(版圖):一次只模擬玩家所在嘅地圖 ---------------- */
-const TRAIN_UND_COUNT=16, TRAIN_SPAWN_P=0.12, TRAIN_SEP=42, TRAIN_STAG=[0.35,0.7]; // SEP:怪之間最少距離(px);STAG:兩隻怪開始出招之間最少間隔(秒,隨機範圍)
+const TRAIN_UND_COUNT=16, TRAIN_SPAWN_P=0.12, TRAIN_SEP=15, TRAIN_STAG=[0,0], TRAIN_RUSH=1.6; // SEP:怪之間最少距離(px);STAG:兩隻怪開始出招之間最少間隔(秒,隨機範圍)
 let trainTok=0; // 練功房(亡靈)同時最多16隻,每幀補怪機率0.12(≈每秒7隻補位)
 const MAPS=[
  {id:0,name:'晨曦鎮',zname:'晨曦鎮(安全區)',w:1300,safe:true,theme:'town',tele:300,
@@ -475,11 +475,11 @@ function areaType(t,mapId){
   const st=Object.assign({},t,{hp:Math.round(t.hp*a.hp), touch:Math.max(1,Math.round((t.touch||0)*a.atk)), atk:Math.round((t.atk||0)*a.atk), def:(t.def||0)+a.def, areaXp:a.xp});
   delete st._sc; t._sc[mapId]=st; return st;
 }
-function trainSpawnX(){ // 由畫面左右邊緣入場,邊邊少啲怪就喺邊邊出,同其他怪留 TRAIN_SEP 距離
+function trainSpawnX(){ // 玩家左右 80~300px 內入場,邊邊少啲就喺邊邊出,互相最少 TRAIN_SEP
   let L=0,R=0; for(const e of enemies){ if(e.x<P.x) L++; else R++; }
   const side=L===R?(Math.random()<.5?-1:1):(L<R?-1:1);
-  for(const sd of [side,-side]){ for(let k=0;k<6;k++){ const x=clamp(sd<0?camX-20-k*TRAIN_SEP:camX+W+20+k*TRAIN_SEP,40,MAP.w-40); if(Math.abs(x-P.x)>260 && !enemies.some(e=>Math.abs(e.x-x)<TRAIN_SEP)) return x; } }
-  return clamp(P.x+(Math.random()<.5?-1:1)*ri(300,600),40,MAP.w-40);
+  for(let k=0;k<8;k++){ const sd=k<5?side:-side; const x=clamp(P.x+sd*ri(80,300),40,MAP.w-40); if(!enemies.some(e=>Math.abs(e.x-x)<TRAIN_SEP)) return x; }
+  return clamp(P.x+side*ri(80,300),40,MAP.w-40);
 }
 function spawnEnemy(){
   if(!MAP||MAP.safe) return;
@@ -1378,6 +1378,7 @@ function undUpdate(e,dt,inTownNow){
   if(c.s==='idle'){
     if(inTownNow||P.dead||e.touchCd>0) return false;
     if(Math.abs(P.x-e.x)<tr.R+34 && Math.abs(P.y-e.y)<46 && (!(MAP.trainMon&&MAP.count>8)||trainTok<=0)){ if(MAP.trainMon&&MAP.count>8) trainTok=TRAIN_STAG[0]+Math.random()*(TRAIN_STAG[1]-TRAIN_STAG[0]); c.s='wind'; c.t=tr.W; c.i=0; c.face=Math.sign(P.x-e.x)||1; e.face=c.face; return true; }
+    if(MAP.trainMon&&MAP.count>8&&Math.abs(P.x-e.x)>tr.R){ e.x+=Math.sign(P.x-e.x)*TRAIN_RUSH; } // 練功房:衝向玩家
     return false;
   }
   if(c.s==='wind'){ c.t-=dt; c.face=Math.sign(P.x-e.x)||c.face; e.face=c.face; e.vx=0;
