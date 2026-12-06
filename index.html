@@ -115,7 +115,7 @@ const BALANCE = {
   PROF_PER_CAST: 2,                   // 施法就加魔力熟練
   /* ===== 成長公式常數(全部喺呢度改,狀態頁/技能頁嘅公式會自動跟住變) ===== */
   HP_PER_LIFE: 3,                     // 升級 HP += ⌊生命技÷d⌋ × 呢個數
-  MP_PER_MANA: 2,                     // 升級 MP += ⌊魔法技÷d⌋ × 呢個數
+  MP_PER_MANA: 2,                     // 升級 MP += ⌊魔力技÷d⌋ × 呢個數
   ATK_MIN_GROWTH: 0,                  // 升級攻擊最少加幾多
   DEF_MIN_GROWTH: 1,                  // 升級防禦最少加幾多(原本 0,令防禦長得太慢)
   LEVELUP_HEAL: 1,                    // 升級即時回復 最大HP/MP 嘅比例
@@ -128,8 +128,8 @@ const BALANCE = {
   STONE_PRICE: 100, STONE_TOUCH_CD: 1.2, // 石:雜貨店價;按住A時怪物碰撞冷卻(Po 決定暫時維持 1.2s,同 TOUCH_DMG_CD 一樣)
   REGEN_TICK_SEC: 10,                 // 自然回復:每10秒一跳(唔係連續)
   REGEN_HP_TICK_PER_LIFE: 2,          // 每跳回HP = 生命技 × 呢個數
-  REGEN_MP_TICK_PER_MANA: 1.5,        // 每跳回MP = 魔法技 × 呢個數
-  MEDITATE_TICK_PER_MANA: 2,          // 靜心房該跳額外回MP = 魔法技 × 呢個數
+  REGEN_MP_TICK_PER_MANA: 1.5,        // 每跳回MP = 魔力技 × 呢個數
+  MEDITATE_TICK_PER_MANA: 2,          // 靜心房該跳額外回MP = 魔力技 × 呢個數
   AREA: {                             // 各區怪物倍率(區1=微風草原保持原狀):hp/touch+atk/def加值/xp
     1:{hp:1, atk:1,  def:0,  xp:1},
     2:{hp:4, atk:6,  def:2,  xp:2.5},
@@ -146,7 +146,7 @@ const BALANCE = {
   KB_PLAYER_MIN: 2, KB_PLAYER_PER_DMG: 0.3, KB_PLAYER_MAX: 10,   // 玩家受擊後退:基礎 + 實際傷害×比例,上限封頂
   KB_MON_MIN: 0.5, KB_MON_PER_DMG: 0.06, KB_MON_MAX: 2.5, KB_BOSS_MULT: 0.3, // 怪物擊退倍率(乘原本 kx);首領減重
   MELEE_MAX_TARGETS: 1,               // 近戰(空手/劍刀杖)每下最多打幾隻;技能(旋斬/破軍等)另計
-  MAG_ATK_RATIO: 0.6, MAG_PER_SKILL: 1.2, MAG_BASE: 4,   // 魔法傷害 MAG=(攻×比例+魔法技×係數+底)×職業技能倍率
+  MAG_ATK_RATIO: 0.6, MAG_PER_SKILL: 1.2, MAG_BASE: 4,   // 魔法傷害 MAG=(攻×比例+魔力技×係數+底)×職業技能倍率
   CLASS_CHANGE_LEVEL: 10,             // 同幻界錄一致:Lv10 轉職
   LEGACY_KEEP: 0.10, LEGACY_CAP: 0.5,
   DEATH_STAT_LOSS: 2,
@@ -343,7 +343,7 @@ async function cloudRpc(fn,body){const r=await fetch(SUPA_URL+'/rest/v1/rpc/'+fn
 async function cloudPull(){if(!acct)return null;try{const r=await cloudRpc('load_save',{p_name:acct.name,p_pin:acct.pin});if(!r.ok){return (r.j&&r.j.message==='bad_pin')?'badpin':null;}if(r.j===null)return 'new';return r.j;}catch(e){return null;}}
 async function cloudPush(){if(!acct||cloudBusy)return;cloudBusy=true;try{const r=await cloudRpc('store_save',{p_name:acct.name,p_pin:acct.pin,p_data:buildSave()});if(r.ok)cloudDirty=false;}catch(e){}cloudBusy=false;}
 setInterval(()=>{if(cloudDirty)cloudPush();},10000);
-function skillName(k){return {life:'生命',mana:'魔法',power:'力量',guard:'防禦',summon:'召喚',tame:'馴獸',throw:'投擲',msword:'魔劍',fist:'格鬥',sword:'劍',blade:'刀',staff:'杖'}[k];}
+function skillName(k){return {life:'生命',mana:'魔力',power:'力量',guard:'防禦',summon:'召喚',tame:'馴獸',throw:'投擲',msword:'魔劍',fist:'格鬥',sword:'劍',blade:'刀',staff:'杖'}[k];}
 
 const genderName=()=>P.gender==='f'?'女':'男';
 function toggleGender(){ P.gender=P.gender==='f'?'m':'f'; floatText(P.x,P.y-40,'性別已轉為 '+genderName(),'#f0a8d0'); saveGame(); }
@@ -1267,7 +1267,7 @@ function doSkill(slot){
   if(sp.kit){ doKit(id,m); return; }
   if(id==='fire1') proj({dmg:M*0.7,color:'#ff9f43',kind:'fire'});
   else if(id==='fire2') proj({dmg:M*1.9,color:'#ff7a29',kind:'fire',r:13,vx:f*11});
-  else if(id==='flame1'){ const wd=P.w, trav=(5+Math.floor((Math.max(sp.req,P.skills.mana)-1)/5))*wd;   // 火焰一:貼地慢速前進,寬約一個身位;行程=5身位+魔法技每5級加1身位(數值我設)
+  else if(id==='flame1'){ const wd=P.w, trav=(5+Math.floor((Math.max(sp.req,P.skills.mana)-1)/5))*wd;   // 火焰一:貼地慢速前進,寬約一個身位;行程=5身位+魔力技每5級加1身位(數值我設)
     while(firewaves.length>=(fxLow?1:FIRE_MAX)) firewaves.shift();
     const hx=P.x+f*wd, hy=P.y+P.h*.35, feet=P.y+P.h; let pl0=null; for(const pl of platforms){ if(hx>=pl.x&&hx<=pl.x+pl.w&&pl.y>=feet-6&&(!pl0||pl.y<pl0.y)) pl0=pl; } if(!pl0) pl0={x:0,w:WORLD_W,y:GROUND_Y};
     firewaves.push({x:hx,x0:hx,y:hy,gy:pl0.y,px0:pl0.x,px1:pl0.x+pl0.w,drop:true,vy:0,follow:false,f,w:wd,h:wd*1.7,trav,dmg:M*0.4,v:100,t:0,fade:0,hit:new Map(),seed:Math.random()*9});   // 火焰一:由手出現,跌落最近嘅地面/平台,只喺嗰塊平台上前進(follow=true 留俾火焰二跨平台)
@@ -1312,7 +1312,7 @@ function update(dt){
   time+=dt;
   if(!P.dead){ P.regenT=(P.regenT||0)+dt*(MAP&&MAP.safe?3:1); if(P.regenT>=BALANCE.REGEN_TICK_SEC){ P.regenT-=BALANCE.REGEN_TICK_SEC;
     P.hp=Math.min(maxHP(),P.hp+P.skills.life*BALANCE.REGEN_HP_TICK_PER_LIFE);
-    P.mp=Math.min(maxMP(),P.mp+P.skills.mana*BALANCE.REGEN_MP_TICK_PER_MANA+(P.inMed?P.skills.mana*BALANCE.MEDITATE_TICK_PER_MANA:0)); } } // 自然回復:每10秒一跳,按生命/魔法技
+    P.mp=Math.min(maxMP(),P.mp+P.skills.mana*BALANCE.REGEN_MP_TICK_PER_MANA+(P.inMed?P.skills.mana*BALANCE.MEDITATE_TICK_PER_MANA:0)); } } // 自然回復:每10秒一跳,按生命/魔力技
   if(hitstop>0){ hitstop--; return; }
   if(P.dead){ clearLatch(); P.deadT-=dt; if(P.deadT<=0) respawn(); return; }
   // 按住舊鍵或自動連發 latch:冷卻同MP一許可立即再放 (doAttack/doSkill 自己擋冷卻同菜單)
@@ -1548,7 +1548,7 @@ function formulaLines(tab){
     '升級所需經驗 EXP(L)=L×25×(1+L×0.25)  (而家Lv'+P.level+'要 '+xpNext()+')',
     '每次升級,每項各抽一個除數 d=隨機 '+B.GROW_DIV_MIN+'~'+B.GROW_DIV_MAX,
     'HP +=max('+B.HPMP_MIN_GROWTH+', ⌊生命技÷d⌋×'+B.HP_PER_LIFE+')',
-    'MP +=max('+B.HPMP_MIN_GROWTH+', ⌊魔法技÷d⌋×'+B.MP_PER_MANA+')',
+    'MP +=max('+B.HPMP_MIN_GROWTH+', ⌊魔力技÷d⌋×'+B.MP_PER_MANA+')',
     '攻擊 +=max('+B.ATK_MIN_GROWTH+', ⌊力量技÷d⌋)',
     '防禦 +=max('+B.DEF_MIN_GROWTH+', ⌊防禦技÷d⌋)',
     '升級即時回復 HP/MP '+Math.round(B.LEVELUP_HEAL*100)+'%',
@@ -1557,10 +1557,10 @@ function formulaLines(tab){
     '受傷=max(1, 怪攻 − ⌊防禦÷'+B.DEF_REDUCE_DIV+'⌋)',
     '近戰傷害=攻擊×連擊倍率(1 / 1.1 / 1.6)×(0.9~1.1)',
     '近戰每下最多打 '+B.MELEE_MAX_TARGETS+' 隻(最近嗰隻);範圍技能先會打多隻',
-    '魔法傷害 MAG=(攻擊×'+B.MAG_ATK_RATIO+'+魔法技×'+B.MAG_PER_SKILL+'+'+B.MAG_BASE+')×職業魔倍率(攻擊用未乘倍率嘅數)',
-    '自然回復:每 '+B.REGEN_TICK_SEC+' 秒一跳 HP +生命技×'+B.REGEN_HP_TICK_PER_LIFE+'  MP +魔法技×'+B.REGEN_MP_TICK_PER_MANA+'(受傷後唔會暫停)',
+    '魔法傷害 MAG=(攻擊×'+B.MAG_ATK_RATIO+'+魔力技×'+B.MAG_PER_SKILL+'+'+B.MAG_BASE+')×職業魔倍率(攻擊用未乘倍率嘅數)',
+    '自然回復:每 '+B.REGEN_TICK_SEC+' 秒一跳 HP +生命技×'+B.REGEN_HP_TICK_PER_LIFE+'  MP +魔力技×'+B.REGEN_MP_TICK_PER_MANA+'(受傷後唔會暫停)',
     'A 鍵自動用藥:HP<50% 先食HP藥,否則 MP<50% 食MP藥,再否則補未滿嗰種;停止不死狀態石(S切換,裝備後按住A=取消受傷無敵 '+B.INVULN_SEC+'s、碰撞冷卻 '+B.STONE_TOUCH_CD+'s)',
-    '靜心房該跳 MP 額外 魔法技×'+B.MEDITATE_TICK_PER_MANA,
+    '靜心房該跳 MP 額外 魔力技×'+B.MEDITATE_TICK_PER_MANA,
     '人物經驗:打怪按「傷害÷怪HP」比例即時吸收;被打一下 +'+B.XP_PER_HIT_TAKEN,
     '轉職:Lv'+B.CLASS_CHANGE_LEVEL+'起可轉;底數值÷2、技能÷2、遺留+'+Math.round(B.LEGACY_KEEP*100)+'%(上限'+Math.round(B.LEGACY_CAP*100)+'%)',
     '死亡:損失 '+B.DEATH_STAT_LOSS+' 點底數值'
@@ -1580,9 +1580,9 @@ function formulaLines(tab){
     '魔劍:魔劍命中 +1    召喚:每召喚 +'+B.PROF_PER_CAST,
     '',
     '技能等級對應:',
-    '升級成長用到:生命技→HP  魔法技→MP  力量技→攻擊  防禦技→防禦',
-    '自然回復 每'+B.REGEN_TICK_SEC+'秒一跳 HP=生命技×'+B.REGEN_HP_TICK_PER_LIFE+'  MP=魔法技×'+B.REGEN_MP_TICK_PER_MANA,
-    '召喚上限=(召喚技÷需求)+1    法術卷軸要求魔法技達標'
+    '升級成長用到:生命技→HP  魔力技→MP  力量技→攻擊  防禦技→防禦',
+    '自然回復 每'+B.REGEN_TICK_SEC+'秒一跳 HP=生命技×'+B.REGEN_HP_TICK_PER_LIFE+'  MP=魔力技×'+B.REGEN_MP_TICK_PER_MANA,
+    '召喚上限=(召喚技÷需求)+1    法術卷軸要求魔力技達標'
   ];
 }
 function drawFormulas(tab){
@@ -1606,7 +1606,7 @@ function drawStatus(){
     const rows=[['性別',genderName()+'  （按 N 或點呢行隨時轉換）'],['職業',CLASSES[P.cls].name+'  (攻×'+clsMult().atk+' 魔×'+clsMult().mag+')'],['等級','Lv'+P.level+'  經驗 '+P.xp+'/'+xpNext()],['HP',Math.ceil(P.hp)+' / '+maxHP()],['MP',Math.floor(P.mp)+' / '+maxMP()],['攻擊',ATK()],['防禦',DEF()],['金幣',P.gold],['擊殺(殺氣)',P.kills],['藥水','HP×'+P.pots.hp+'  MP×'+P.pots.mp],['武器',P.weapon?WBY[P.weapon].n+'(攻+'+WBY[P.weapon].atk+' 耐久'+(P.weapons[P.weapon]<0?'無限':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur)+')':'空手(格鬥)'],['防具',P.armor?ABY[P.armor].n+'(防+'+ABY[P.armor].def+')':'冇'],['勛章',P.medals+' / '+QUESTS.length+(P.medals>=QUESTS.length?' 全完成':'')],['星隕鐵',P.starIron+'(打造材料)'],['霜晶',(P.frost||0)+'(霜牙山道材料)'],['炎晶',(P.ember||0)+'(炎嶽火道材料)'],['轉職次數',P.changes]];
     rows.forEach((r,i)=>{ ctx.fillStyle='#9ab'; ctx.fillText(r[0],36,104+i*24); ctx.fillStyle='#dde'; ctx.fillText(String(r[1]),150,104+i*24); });
   }else{
-    const names={life:'生命',mana:'魔法',power:'力量',guard:'防禦',summon:'召喚',tame:'馴獸',throw:'投擲',msword:'魔劍',fist:'格鬥',sword:'劍',blade:'刀',staff:'杖'};
+    const names={life:'生命',mana:'魔力',power:'力量',guard:'防禦',summon:'召喚',tame:'馴獸',throw:'投擲',msword:'魔劍',fist:'格鬥',sword:'劍',blade:'刀',staff:'杖'};
     const desc={life:'每秒回復HP·被打成長',mana:'回復MP·施法成長·卷軸門檻',power:'攻擊成長·命中成長',guard:'防禦成長·被打成長',summon:'上限=(技/需求)+1',tame:'馴獸成功率·魔獸能力·獸戰鬥成長',throw:'飛射射程·投擲命中成長',msword:'幽冥魔劍攻擊·魔劍命中成長',fist:'空手命中成長',sword:'裝備劍類·劍命中成長',blade:'裝備刀類·刀命中成長',staff:'裝備杖類·杖命中成長'};
     Object.keys(names).forEach((k,i)=>{ const col=i<6?0:1, row=i%6, cx=36+col*205, y=100+row*60;
       ctx.fillStyle='#9fd0ff'; ctx.font='bold 14px system-ui'; ctx.fillText(names[k]+' Lv'+P.skills[k],cx,y);
@@ -2047,7 +2047,7 @@ const CLSN={commoner:'平民',warrior:'戰士',tamer:'馴獸師',mage:'法師',m
 function drawScrolls(){
   ctx.fillStyle='rgba(8,10,22,.94)'; ctx.fillRect(0,0,W,H);
   ctx.textAlign='center'; ctx.fillStyle='#e5c6ff'; ctx.font='bold 22px system-ui'; ctx.fillText('✦ 魔法店 — 買卷軸即學 ✦',W/2,86);
-  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText('職業:'+(CLSN[P.cls]||P.cls)+'  金幣:'+P.gold+'  魔法技'+P.skills.mana+' 召喚技'+P.skills.summon+'  · 按數字購買 · 0/Esc 離開',W/2,114);
+  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText('職業:'+(CLSN[P.cls]||P.cls)+'  金幣:'+P.gold+'  魔力技'+P.skills.mana+' 召喚技'+P.skills.summon+'  · 按數字購買 · 0/Esc 離開',W/2,114);
   const LA=shopScrolls(); const sp=Math.ceil(LA.length/9); if(scrollPage>=sp) scrollPage=0; const L=LA.slice(scrollPage*9,scrollPage*9+9); ctx.textAlign='left';
   L.forEach((x,i)=>{ const y=150+i*36; const ok=P.skills[x.sk]>=x.req, own=!!P.scrolls[x.id];
     ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-16,500,32); ctx.strokeStyle=own?'#556':ok?'#7be3a8':'#b78bff'; ctx.strokeRect(W/2-250.5,y-16.5,500,32);
