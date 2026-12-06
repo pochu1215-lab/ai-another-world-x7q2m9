@@ -1497,7 +1497,7 @@ function undUpdate(e,dt,inTownNow){
     if(e.onG && e.jcd<=0 && rise>46+HOP && rise<=JH+8 && Math.abs(P.x-e.x)<150){   // 玩家企喺跳得上嘅平台:跳上去(劍階越高跳得越高)
       e.vy=-Math.sqrt(2*0.6*Math.min(JH+8,rise+16)); e.vx+=Math.sign(P.x-e.x)*2.5; e.onG=false; e.jcd=U.JCD; return false; }
     if(e.touchCd>0) return false;
-    if(Math.abs(P.x-e.x)<tr.R+34 && dyTop>-46 && dyTop<46+HOP && (!(MAP.trainMon&&MAP.count>8)||trainTok<=0)){ if(MAP.trainMon&&MAP.count>8) trainTok=TRAIN_STAG[0]+Math.random()*(TRAIN_STAG[1]-TRAIN_STAG[0]); c.s='wind'; c.t=tr.W; c.i=0; c.lift=clamp(dyTop-40,0,HOP); c.face=Math.sign(P.x-e.x)||1; e.face=c.face; return true; }
+    if(Math.abs(P.x-e.x)<tr.R+34 && dyTop>-(46+HOP) && dyTop<46 && (!(MAP.trainMon&&MAP.count>8)||trainTok<=0)){ if(MAP.trainMon&&MAP.count>8) trainTok=TRAIN_STAG[0]+Math.random()*(TRAIN_STAG[1]-TRAIN_STAG[0]); c.s='wind'; c.t=tr.W; c.i=0; c.lift=clamp(-dyTop-40,0,HOP); c.face=Math.sign(P.x-e.x)||1; e.face=c.face; return true; }
     if(MAP.trainMon&&MAP.count>8&&Math.abs(P.x-e.x)>tr.R){ e.x+=Math.sign(P.x-e.x)*TRAIN_RUSH; } // 練功房:衝向玩家
     return false;
   }
