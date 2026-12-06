@@ -32,6 +32,7 @@
 <button id="lgo" style="width:100%;padding:9px;background:#3a86ff;border:0;border-radius:6px;color:#fff;font-weight:700;cursor:pointer">進入世界</button>
 <div id="lmsg" style="font-size:12px;color:#f88;margin-top:8px;min-height:16px"></div>
 </div></div>
+<script src="sprites.js"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1373,10 +1374,13 @@ function draw(){
   for(const e of enemies){
     const c = e.hurtT>0? '#ffffff' : e.t.color;
     const dk=e.t.draw||e.t.key;
+    const mk=monsterSpriteKey(e,dk);
+    if(!(mk&&e.hurtT<=0&&drawSprite(mk,e.x,e.y+e.h,e.h*1.9,e.face||1,time+e.x))){
     if(dk==='sprout') sprout(e,c);
     else if(dk==='blob') blob(e.x,e.y,e.w,e.h,c,e.face);
     else if(dk==='bat') bat(e,c);
     else skel(e,c);
+    }
     if(e.t.boss){ ctx.fillStyle='#ffd166'; ctx.font='bold 14px system-ui'; ctx.textAlign='center'; ctx.fillText('♛ '+e.t.name,e.x,e.y-20); ctx.textAlign='left';
       ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(e.x-30,e.y-14,60,6); ctx.fillStyle='#ff6b6b'; ctx.fillRect(e.x-30,e.y-14,60*clamp(e.hp/e.maxhp,0,1),6); }
     else { ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(e.x-16,e.y-10,32,4);
@@ -1549,11 +1553,46 @@ function skel(e,c){
   ctx.strokeStyle='#cbd5e1'; ctx.lineWidth=3;
   ctx.beginPath(); ctx.moveTo(e.x+e.face*10,e.y+22); ctx.lineTo(e.x+e.face*30,e.y+8); ctx.stroke();
 }
+/* ---------------- Sprite pipeline(Gemini 美術導入) ----------------
+   sprites.js 入面嘅 SPRITES registry:key -> {src(dataURI),fw,fh,n,fps,scale}
+   key 命名:<職業>_<m|f>_<idle|walk|attack> 同 mon_<魔物key>
+   未載入/未有圖嘅 key 一律 fallback 返矢量畫法,遊戲永遠唔會空白 */
+const SPRITE_IMGS={};
+function spriteDef(key){
+  if(typeof SPRITES==='undefined'||!SPRITES[key]) return null;
+  const d=SPRITES[key];
+  if(!SPRITE_IMGS[key]){ const im=new Image(); im.src=d.src; SPRITE_IMGS[key]=im; }
+  const im=SPRITE_IMGS[key];
+  return (im.complete&&im.naturalWidth)? {im,fw:d.fw,fh:d.fh,n:d.n||1,fps:d.fps||4,scale:d.scale||1} : null;
+}
+function drawSprite(key,x,yBottom,h,face,animT){
+  const s=spriteDef(key); if(!s) return false;
+  const f=Math.floor(animT*s.fps)%s.n;
+  const dh=h*s.scale, dw=dh*s.fw/s.fh;
+  ctx.save(); ctx.translate(x,yBottom); if(face<0) ctx.scale(-1,1);
+  ctx.drawImage(s.im,f*s.fw,0,s.fw,s.fh,-dw/2,-dh,dw,dh);
+  ctx.restore(); return true;
+}
+function monsterSpriteKey(e,dk){
+  if(typeof SPRITES==='undefined') return null;
+  if(e.t.boss){ if(SPRITES['mon_boss_'+dk]) return 'mon_boss_'+dk; if(['blob','bat','skel','eye','sprout'].includes(dk)&&SPRITES['mon_'+dk]) return 'mon_'+dk; return null; }
+  // 有專屬圖嘅原生 key 先用 sprite;draw alias(跳跳菇/水靈/夜蛾)保持矢量,避免又變返換色
+  if(['blob','bat','skel','eye','gblob','knight'].includes(e.t.key)&&SPRITES['mon_'+e.t.key]) return 'mon_'+e.t.key;
+  return null;
+}
+function playerSpriteKey(){
+  const g=P.gender==='f'?'f':'m';
+  const st=P.atkCd>0.1?'attack':(Math.abs(P.vx)>0.6?'walk':'idle');
+  const cand=[P.cls+'_'+g+'_'+st, P.cls+'_'+g+'_idle', P.cls+'_m_'+st, P.cls+'_m_idle'];
+  return cand.find(k=>typeof SPRITES!=='undefined'&&SPRITES[k])||null;
+}
 function drawPlayer(){
   const c = CLASSES[P.cls].color;
   ctx.save(); ctx.translate(P.x,P.y);
   if(P.iframes>0 && Math.floor(time*16)%2===0) ctx.globalAlpha=.45;
   const bob = P.onGround? Math.sin(time*10)*1.5 : 0;
+  const psk=playerSpriteKey();
+  if(!(psk&&drawSprite(psk,0,P.h+bob,P.h*2.1,P.face,time))){
   ctx.fillStyle=c;
   ctx.fillRect(-P.w/2, 12+bob, P.w, P.h-12-bob);
   ctx.beginPath(); ctx.arc(0, 6+bob, 9, 0, 7); ctx.fill();
@@ -1563,6 +1602,7 @@ function drawPlayer(){
   if(P.gender==='f'){ ctx.fillRect(-9.4, 4+bob, 3.6, 16); ctx.fillRect(5.8, 4+bob, 3.6, 16); ctx.beginPath(); ctx.arc(-P.face*8, 22+bob, 3.2, 0, 7); ctx.fill(); }
   ctx.fillStyle='#0b0e1a'; ctx.fillRect(P.face*3-1.5, 3+bob, 3, 3.5);
   ctx.fillStyle='rgba(255,255,255,.85)'; ctx.fillRect(-9, 0+bob, 18, 3);
+  }
   if(swing>0){
     const a0 = P.face>0? -1.2+swingCombo*0.2 : Math.PI+1.2-swingCombo*0.2;
     const big = swingCombo===3, R = big? 62:48;
