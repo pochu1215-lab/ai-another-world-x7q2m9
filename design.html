@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>人工智能與異世界 — 設計總覽</title>
+<style>
+  :root{ --bg:#0d1020; --card:#171b30; --line:#2a3052; --fg:#e8eaf6; --dim:#8a93b8; --acc:#ffd166; --ok:#7be3a8; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--fg); font:15px/1.6 system-ui,-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif; }
+  .wrap{ max-width:760px; margin:0 auto; padding:16px 14px 60px; }
+  h1{ font-size:22px; color:var(--acc); margin:18px 0 4px; }
+  h2{ font-size:17px; color:var(--ok); margin:26px 0 8px; border-bottom:1px solid var(--line); padding-bottom:4px; }
+  .sub{ color:var(--dim); font-size:12px; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:8px 0; }
+  .card b{ color:var(--acc); }
+  .tag{ display:inline-block; background:#232a44; border-radius:6px; padding:0 6px; margin:1px 3px 1px 0; font-size:12px; color:var(--dim); }
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th,td{ text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th{ color:var(--dim); font-weight:normal; }
+  .scroll{ overflow-x:auto; }
+  a{ color:#8ecaff; }
+  .muted{ color:var(--dim); }
+  ul{ padding-left:18px; margin:6px 0; }
+  li{ margin:3px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>人工智能與異世界</h1>
+  <div class="sub">設計總覽 · 直接由遊戲 code 即時讀取,永遠係最新 · <a href="index.html">▶ 玩遊戲</a></div>
+  <div id="app">載入中…</div>
+</div>
+<script>
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function grab(src,start,end){ const i=src.indexOf(start); if(i<0) return ''; const j=src.indexOf(end,i); if(j<0) return ''; return src.slice(i,j+end.length); }
+fetch('index.html').then(r=>r.text()).then(src=>{
+  const code=[
+    grab(src,'const TRAIN_UND_COUNT',';'),
+    grab(src,'const BALANCE =','\n};'),
+    grab(src,'const CLASSES =','\n};'),
+    grab(src,'const MAPS=','\n];'),
+    grab(src,'const ETYPES =','\n];'),
+    grab(src,'const BOSSES=','\n};'),
+    grab(src,'const QUESTS=','\n];'),
+    grab(src,'const WEAPONS=','\n];'),
+    grab(src,'const ARMORS=','\n];'),
+    grab(src,'const SP=','\n];'),
+  ].join('\n');
+  const D=new Function(code+'; return {BALANCE,CLASSES,MAPS,ETYPES,BOSSES,QUESTS,WEAPONS,ARMORS,SP};')();
+  render(D);
+}).catch(e=>{ document.getElementById('app').textContent='讀取失敗:'+e; });
+
+function render(D){
+  const {BALANCE,CLASSES,MAPS,ETYPES,BOSSES,QUESTS,WEAPONS,ARMORS,SP}=D;
+  const ITEMN={dart:'飛鏢',knife:'小刀',boom:'回力鏢',tfruit:'馴獸果',starIron:'星隕鐵',frost:'霜晶'};
+  let o='';
+
+  o+='<h2>操作(PC 鍵盤)</h2><div class="card"><ul>'+
+    '<li>← → 移動 · Z/↑ 跳 · 空白 攻擊(按住=連發)</li>'+
+    '<li>X/C/V 技能 1/2/3(B 換頁)· N M , . / 自動連發開關</li>'+
+    '<li>A 自動用藥(裝備停止不死石後=按住受擊訓練)· S 切換 A 用途 · D 持續 A</li>'+
+    '<li>Q/R HP/MP藥 · I 狀態 · T 轉職 · E 互動/開店 · G 傳送列表 · L 魔物圖鑑 · F 必殺技</li>'+
+    '<li>` 效能顯示 · O 音效 · H 收起提示 · 0 菜單翻頁</li></ul></div>';
+
+  o+='<h2>世界區域('+MAPS.length+')</h2>';
+  for(const m of [...MAPS].sort((a,b)=>a.id-b.id)){
+    const mons=(m.mon||m.trainMon||[]).map(x=>esc(x[0])+'×'+x[1]).join(' ');
+    const exits=(m.exits||[]).map(e=>e.label||e.blocked).filter(Boolean).map(esc).join(' · ');
+    o+='<div class="card"><b>'+esc(m.name)+'</b> <span class="tag">id '+m.id+'</span>'+(m.safe?'<span class="tag">安全區</span>':'')+
+      (mons?'<br><span class="muted">怪:</span> '+mons:'')+
+      '<br><span class="muted">出口:</span> '+exits+'</div>';
+  }
+
+  o+='<h2>魔物('+ETYPES.length+')</h2><div class="scroll"><table><tr><th>名</th><th>階</th><th>HP</th><th>攻</th><th>防</th><th>速</th><th>金</th><th>特性</th></tr>';
+  for(const t of ETYPES){
+    const feat=[t.combo?'連斬×'+t.combo:'',t.dash?'突進':'',t.fly?'飛行':'',t.melee?'近戰':'',t.hop?'跳躍':'',t.drops?'掉落 '+t.drops.map(d=>ITEMN[d[0]]||d[0]).join('/'):''].filter(Boolean).join(' · ');
+    o+='<tr><td>'+esc(t.name)+'</td><td>'+t.tier+'</td><td>'+t.hp+'</td><td>'+t.atk+'</td><td>'+(t.def||0)+'</td><td>'+t.spd+'</td><td>'+t.gold+'</td><td class="muted">'+esc(feat)+'</td></tr>';
+  }
+  o+='</table></div><div class="sub">實際數值再乘區域倍率:hp/touch+atk/def加值 — '+
+    Object.entries(BALANCE.AREA).map(([k,v])=>'區'+k+' ×'+v.hp+'/攻+'+(v.atk-1)+'/防+'+v.def+'/經×'+v.xp).join(' · ')+'</div>';
+
+  o+='<h2>首領('+Object.keys(BOSSES).length+')</h2>';
+  for(const [id,b] of Object.entries(BOSSES)){
+    const m=MAPS.find(x=>x.id==id);
+    o+='<div class="card"><b>♛ '+esc(b.name)+'</b> <span class="tag">'+esc(m?m.name:'區'+id)+'</span><br><span class="muted">HP '+b.hp+'×倍率 · 攻 '+b.atk+'×倍率 · 體型×'+b.k+' · 金 '+b.gold+' · 重生 3 分鐘</span></div>';
+  }
+
+  o+='<h2>國王任務('+QUESTS.length+')</h2>';
+  o+=QUESTS.map((q,i)=>'<div class="card"><b>'+esc(q.n)+'</b> '+esc(q.desc)+' <span class="tag">獎勵 '+q.gold+' 金</span></div>').join('');
+
+  o+='<h2>武器('+WEAPONS.length+')</h2><div class="scroll"><table><tr><th>名</th><th>類</th><th>攻</th><th>需技</th><th>耐久</th><th>價</th></tr>';
+  for(const w of WEAPONS) o+='<tr><td>'+esc(w.n)+'</td><td>'+esc(w.type)+'</td><td>'+w.atk+'</td><td>'+w.req+'</td><td>'+(w.dur<0?'無限':w.dur)+'</td><td>'+(w.forged?'要打造':w.price+(w.mat?'+霜晶'+w.mat:''))+'</td></tr>';
+  o+='</table></div><h2>防具('+ARMORS.length+')</h2><div class="scroll"><table><tr><th>名</th><th>防</th><th>需防技</th><th>價</th></tr>';
+  for(const a of ARMORS) o+='<tr><td>'+esc(a.n)+'</td><td>'+a.def+'</td><td>'+a.req+'</td><td>'+a.price+(a.mat?'+霜晶'+a.mat:'')+'</td></tr>';
+  o+='</table></div>';
+
+  o+='<h2>職業('+Object.keys(CLASSES).length+')</h2>';
+  for(const [k,c] of Object.entries(CLASSES)) o+='<div class="card"><b>'+esc(c.name)+'</b><br><span class="muted">'+esc(c.desc)+'</span></div>';
+
+  o+='<h2>魔法·技能('+SP.length+')</h2><div class="scroll"><table><tr><th>名</th><th>MP</th><th>CD</th><th>需技</th><th>價</th></tr>';
+  for(const s of SP) o+='<tr><td>'+esc(s.n)+'</td><td>'+s.mp+'</td><td>'+s.cd+'s</td><td>'+(s.req||0)+'</td><td>'+(s.kit?'自帶':s.price)+'</td></tr>';
+  o+='</table></div>';
+
+  o+='<h2>核心公式</h2><div class="card"><ul>'+
+    '<li>升級經驗:EXP(L) = '+BALANCE.XP_BASE+' × L^'+BALANCE.XP_EXP+'</li>'+
+    '<li>受傷 = max(1, 怪攻 − ⌊防禦 ÷ '+BALANCE.DEF_REDUCE_DIV+'⌋)</li>'+
+    '<li>自然回復:每 '+BALANCE.REGEN_TICK_SEC+' 秒一跳,HP += 生命技×'+BALANCE.REGEN_HP_TICK_PER_LIFE+',MP += 魔法技×'+BALANCE.REGEN_MP_TICK_PER_MANA+'</li>'+
+    '<li>地刺 = 最大HP × '+(BALANCE.SPIKE_HP_FRAC*100)+'%(無視防禦)</li>'+
+    '<li>怪物經驗:0階 2,其餘 10 × 階^1.2(按傷害比例即時吸收)</li>'+
+    '<li>亡靈連斬:每下傷害 = 攻×'+BALANCE.UND.HIT_MULT+',間隔 '+BALANCE.UND.GAP+'s,最後一擊先有無敵</li>'+
+    '<li>轉職:Lv'+BALANCE.CLASS_CHANGE_LEVEL+' 可轉,等級返1,保留 '+(BALANCE.LEGACY_KEEP*100)+'% 傳承(上限 '+(BALANCE.LEGACY_CAP*100)+'%)</li>'+
+    '<li>魔法傷害 =(攻×'+BALANCE.MAG_ATK_RATIO+' + 魔法技×'+BALANCE.MAG_PER_SKILL+' + '+BALANCE.MAG_BASE+')×職業倍率</li>'+
+    '</ul></div>';
+
+  o+='<h2>系統</h2><div class="card"><ul>'+
+    '<li>魔物圖鑑(遊戲內按 L):未見過嘅怪係剪影,行近先揭曉,記低擊殺數</li>'+
+    '<li>傳送:企喺傳送點按 E,或任何時候按 G(試玩期間全部解鎖免費)</li>'+
+    '<li>幫屋:大廳/靜心房/儲物室/練功房1-5/技能開發/必殺技開發</li>'+
+    '<li>存檔:本地 + Supabase 雲端(帳號 雲端測試 係測試用)</li>'+
+    '</ul></div>';
+  o+='<div class="sub">頁面生成:'+new Date().toLocaleString('zh-HK')+' · 數據即時讀自 index.html</div>';
+  document.getElementById('app').innerHTML=o;
+}
+</script>
+</body>
+</html>
