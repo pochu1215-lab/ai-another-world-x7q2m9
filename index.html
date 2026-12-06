@@ -695,7 +695,7 @@ function toggleHint(){ hintMini=!hintMini; localStorage.setItem('hintMini',hintM
 setHintUI();
 function clearLatch(){ if(latch.jump||latch.atk||latch.sk1||latch.sk2||latch.sk3){ latch.jump=latch.atk=latch.sk1=latch.sk2=latch.sk3=false; updateLatchUI(); } }
 addEventListener('keydown', e=>{
-  if(e.code==='F3'){ e.preventDefault(); perfOn=!perfOn; return; }
+  if(e.code==='Backquote'){ e.preventDefault(); perfOn=!perfOn; return; }
   keys[e.code]=true;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Slash','Comma','Period'].includes(e.code)) e.preventDefault();
   if(e.code==='KeyH'&&!e.repeat){ toggleHint(); return; }
@@ -1974,7 +1974,7 @@ function loop(now){
   const _t0=performance.now();
   if(!loginOpen) update(dt); const _t1=performance.now(); draw(); drawStatus(); const _t2=performance.now();
   if(perfOn){ perfN++; perfAcc+= (now-perfLast); perfLast=now; perfUp+=_t1-_t0; perfDr+=_t2-_t1; if(perfN>=20){ perfTxt='FPS '+Math.round(1000/(perfAcc/perfN))+'  幀間隔 '+(perfAcc/perfN).toFixed(1)+'ms  update '+(perfUp/perfN).toFixed(1)+'ms  繪圖 '+(perfDr/perfN).toFixed(1)+'ms  怪 '+enemies.length; perfN=perfAcc=perfUp=perfDr=0; }
-    ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0); ctx.fillStyle='rgba(0,0,0,.65)'; ctx.fillRect(W-420,H-60,414,22); ctx.fillStyle='#7be3a8'; ctx.font='bold 12px system-ui'; ctx.textAlign='left'; ctx.fillText(perfTxt||'量度中…(F3 關閉)',W-412,H-45); }
+    ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0); ctx.fillStyle='rgba(0,0,0,.65)'; ctx.fillRect(W-420,H-60,414,22); ctx.fillStyle='#7be3a8'; ctx.font='bold 12px system-ui'; ctx.textAlign='left'; ctx.fillText(perfTxt||'量度中…(` 關閉)',W-412,H-45); }
   saveTick+=dt;
   if(saveTick>10){ saveTick=0; if(!P.dead) saveGame(); if(cloudDirty) cloudPush(); }
   requestAnimationFrame(loop);
