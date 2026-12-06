@@ -82,16 +82,16 @@ let platforms = [{x:0,y:GROUND_Y,w:WORLD_W,h:70}]; const traps=[]; const trapWar
 const MAPS=[
  {id:0,name:'晨曦鎮',zname:'晨曦鎮(安全區)',w:1300,safe:true,theme:'town',tele:300,
   exits:[{kind:'edge',side:'R',to:1,tx:90,label:'微風草原'},{kind:'edge',side:'L',blocked:'城牆'},{kind:'door',x:1050,to:7,tx:640,label:'幫屋'}]},
- {id:1,name:'微風草原',zname:'微風草原 · 草靈',w:3200,mon:[['sprout',1]],count:7,theme:'grass',tele:170,
+ {id:1,name:'微風草原',zname:'微風草原 · 草靈',w:3200,mon:[['sprout',5],['hopper',2]],count:8,theme:'grass',tele:170,
   exits:[{kind:'edge',side:'L',to:0,tx:1210,label:'晨曦鎮'},{kind:'edge',side:'R',to:2,tx:90,label:'露珠谷'}]},
- {id:2,name:'露珠谷',zname:'露珠谷 · 史萊姆',w:3600,mon:[['blob',1]],count:8,theme:'valley',tele:170,traps:[['spike',1400,70],['spike',2900,90]],
+ {id:2,name:'露珠谷',zname:'露珠谷 · 史萊姆',w:3600,mon:[['blob',4],['wisp',2]],count:9,theme:'valley',tele:170,traps:[['spike',1400,70],['spike',2900,90]],
   exits:[{kind:'edge',side:'L',to:1,tx:3110,label:'微風草原'},{kind:'edge',side:'R',to:4,tx:90,label:'夜翼林'},
          {kind:'door',x:2000,to:3,tx:170,label:'洞穴入口'}]},
  {id:3,name:'眼球洞穴',zname:'眼球洞穴 · 眼球怪',w:2600,mon:[['eye',3],['blob',1]],count:9,theme:'cave',tele:320,traps:[['rock',700],['rock',1400],['rock',2100],['spike',1750,60]],
   exits:[{kind:'door',x:110,to:2,tx:2000,label:'出口(返露珠谷)'},{kind:'wall',x:2540,to:4,tx:700,label:'裂縫石壁(穿過去)'},{kind:'edge',side:'L',blocked:'岩壁'},{kind:'edge',side:'R',blocked:'岩壁'}]},
- {id:4,name:'夜翼林',zname:'夜翼林 · 蝙蝠',w:4000,mon:[['bat',3],['eye',1]],count:9,theme:'forest',tele:170,traps:[['spike',1200,80],['spike',2600,80],['spike',3400,70]],
+ {id:4,name:'夜翼林',zname:'夜翼林 · 蝙蝠',w:4000,mon:[['bat',3],['moth',2],['eye',1]],count:10,theme:'forest',tele:170,traps:[['spike',1200,80],['spike',2600,80],['spike',3400,70]],
   exits:[{kind:'edge',side:'L',to:2,tx:3510,label:'露珠谷'},{kind:'edge',side:'R',to:5,tx:90,label:'鏽劍嶺'}]},
- {id:5,name:'鏽劍嶺',zname:'鏽劍嶺 · 劍兵',w:4200,mon:[['skel',3],['bat',1]],count:10,theme:'ridge',tele:170,traps:[['flame',1800],['flame',3500],['spike',2300,80]],
+ {id:5,name:'鏽劍嶺',zname:'鏽劍嶺 · 劍兵',w:4200,mon:[['skel',3],['knight',2],['bat',1]],count:11,theme:'ridge',tele:170,traps:[['flame',1800],['flame',3500],['spike',2300,80]],
   exits:[{kind:'edge',side:'L',to:4,tx:3910,label:'夜翼林'},{kind:'ladder',x:3000,dir:'up',to:6,tx:300,label:'梯 ↑ 嶺頂關隘'},{kind:'edge',side:'R',blocked:'巨石封路'}]},
  {id:6,name:'嶺頂關隘',zname:'嶺頂關隘(安全區)',w:1400,safe:true,theme:'pass',tele:700,
   exits:[{kind:'ladder',x:300,dir:'down',to:5,tx:3000,label:'梯 ↓ 鏽劍嶺'},{kind:'edge',side:'L',blocked:'關牆'},{kind:'edge',side:'R',blocked:'更多地區開發中'}]},
@@ -280,6 +280,10 @@ const ETYPES = [
   {key:'bat',   name:'夜翼蝠',    tier:2, hp:16, touch:4, atk:8,  spd:2.2, w:26,h:18, color:'#c084fc', fly:true,  chase:true,  regen:0, def:0,  zone:[7500,10000], gold:1},
   {key:'skel',  name:'鏽劍衛兵',  tier:3, hp:42, touch:5, atk:12, spd:1.4, w:26,h:42, color:'#e2e8f0', fly:false, chase:true,  regen:0, def:1,  zone:[10000,11500], gold:2},
   {key:'gblob', name:'巨型史萊姆',tier:3, hp:100,touch:6, atk:14, spd:0.6, w:46,h:40, color:'#38bdf8', fly:false, chase:true,  regen:0, def:0,  zone:[0,0], gold:4},
+  {key:'hopper',name:'跳跳菇',  tier:1, hp:16, touch:2, atk:0,  spd:0.9, w:26,h:26, color:'#fbbf24', fly:false, chase:true,  regen:0, def:0,  zone:[0,0], gold:1, draw:'blob', hop:1},
+  {key:'wisp',  name:'水靈',    tier:1, hp:20, touch:4, atk:0,  spd:1.5, w:24,h:20, color:'#5eead4', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:1, draw:'bat'},
+  {key:'moth',  name:'夜蛾',    tier:2, hp:28, touch:5, atk:0,  spd:1.9, w:28,h:20, color:'#a5b4fc', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:2, draw:'bat'},
+  {key:'knight',name:'鏽甲騎士',tier:3, hp:68, touch:7, atk:16, spd:1.3, w:28,h:44, color:'#cbd5e1', fly:false, chase:true,  regen:0, def:2,  zone:[0,0], gold:3, draw:'skel', melee:1},
   {key:'eye',   name:'眼球怪',    tier:1, hp:30, touch:3, atk:6,  spd:0.8, w:28,h:28, color:'#f87171', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:1},
 ];
 const drops=[];
@@ -1075,13 +1079,13 @@ function update(dt){
       else { e.vx += Math.sin(e.phase*0.7)*0.02; } // 草靈/休息時慢行
       e.vx*=0.9; e.vy+=0.6;
       e.x+=e.vx; e.y+=e.vy;
-      if(e.t.key==='blob' && e.onG && Math.random()<0.02) e.vy=-8;
+      if((e.t.key==='blob'||e.t.hop) && e.onG && Math.random()<0.02) e.vy=-8;
       e.onG=false;
       for(const pl of platforms) if(e.vy>=0 && e.x+e.w/2>pl.x && e.x-e.w/2<pl.x+pl.w && e.y+e.h>=pl.y && e.y+e.h-e.vy<=pl.y+8){ e.y=pl.y-e.h; e.vy=0; e.onG=true; }
       e.x=clamp(e.x,16,WORLD_W-16);
     }
     // 劍兵主動攻擊(用 atk,唔係 touch)
-    if(e.t.key==='skel' && !playerInTown && Math.abs(dx)<54 && Math.abs(e.y-P.y)<40 && e.tele<=0 && e.touchCd<0.4){ e.tele=0.4; e.touchCd=1.4; }
+    if((e.t.key==='skel'||e.t.melee) && !playerInTown && Math.abs(dx)<54 && Math.abs(e.y-P.y)<40 && e.tele<=0 && e.touchCd<0.4){ e.tele=0.4; e.touchCd=1.4; }
     if(e.tele>0){ e.tele-=dt; if(e.tele<=0 && Math.abs(P.x-e.x)<64 && Math.abs(P.y-e.y)<46) hurtPlayer(e.t.atk); }
     // 碰撞傷害(用 touch,獨立冷卻)
     else if(P.iframes<=0 && e.touchCd<=0 && Math.abs(dx)<(e.w+P.w)/2-4 && Math.abs(e.y-P.y)<(e.h+P.h)/2-4){
@@ -1275,9 +1279,10 @@ function draw(){
   for(const a of allies){ blob(a.x,a.y,a.w,a.h,a.color,a.face); ctx.fillStyle='rgba(255,255,255,.6)'; ctx.font='9px system-ui'; ctx.fillText(Math.ceil(a.t)+'s',a.x-8,a.y-8); }
   for(const e of enemies){
     const c = e.hurtT>0? '#ffffff' : e.t.color;
-    if(e.t.key==='sprout') sprout(e,c);
-    else if(e.t.key==='blob') blob(e.x,e.y,e.w,e.h,c,e.face);
-    else if(e.t.key==='bat') bat(e,c);
+    const dk=e.t.draw||e.t.key;
+    if(dk==='sprout') sprout(e,c);
+    else if(dk==='blob') blob(e.x,e.y,e.w,e.h,c,e.face);
+    else if(dk==='bat') bat(e,c);
     else skel(e,c);
     if(e.t.boss){ ctx.fillStyle='#ffd166'; ctx.font='bold 14px system-ui'; ctx.textAlign='center'; ctx.fillText('♛ '+e.t.name,e.x,e.y-20); ctx.textAlign='left';
       ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(e.x-30,e.y-14,60,6); ctx.fillStyle='#ff6b6b'; ctx.fillRect(e.x-30,e.y-14,60*clamp(e.hp/e.maxhp,0,1),6); }
@@ -1614,4 +1619,4 @@ function loop(now){
 requestAnimationFrame(loop);
 </script>
 </body>
-  </html>
+                                                  </html>
