@@ -294,6 +294,31 @@ const TG_BTN={x:W-176,y:44,w:164,h:30};
 function tgHit(p){ return TEST_GOLD&&MAP&&MAP.safe&&!showShop&&!showClassMenu&&!showTele&&!showQuest&&p.x>TG_BTN.x&&p.x<TG_BTN.x+TG_BTN.w&&p.y>TG_BTN.y&&p.y<TG_BTN.y+TG_BTN.h; }
 const enemies=[], projectiles=[], allies=[], floats=[], rings=[], orbs=[], treasures=[]; const sparks=[]; let flashT=0, flashC='#fff';
 const ETBY=()=>Object.fromEntries(ETYPES.map(t=>[t.key,t]));
+const BOSSES={
+ 1:{base:'sprout',name:'草靈王',  hp:120, touch:3, atk:6,  spd:0.9, k:2.2, gold:8},
+ 2:{base:'blob',  name:'史萊姆王',hp:260, touch:5, atk:10, spd:0.9, k:2.2, gold:10},
+ 3:{base:'eye',   name:'血眼魔',  hp:380, touch:6, atk:12, spd:1.1, k:2.2, gold:12},
+ 4:{base:'bat',   name:'夜翼蝠王',hp:520, touch:7, atk:14, spd:2.0, k:2.4, gold:14},
+ 5:{base:'skel',  name:'鏽劍將軍',hp:900, touch:9, atk:20, spd:1.5, k:1.7, gold:20}
+};
+const bossCd={};
+function spawnBoss(){
+  const b=BOSSES[MAP&&MAP.id]; if(!b||MAP.safe) return; if((bossCd[MAP.id]||0)>Date.now()) return;
+  const base=ETBY()[b.base]; if(!base) return;
+  const t=Object.assign({},base,{name:b.name,hp:b.hp,touch:b.touch,atk:b.atk,spd:b.spd,w:Math.round(base.w*b.k),h:Math.round(base.h*b.k),gold:b.gold,tier:4,boss:true,chase:true,def:(base.def||0)+1});
+  const x=MAP.w-ri(380,520);
+  enemies.push({t, x, y:t.fly?GROUND_Y-170:GROUND_Y-t.h, w:t.w,h:t.h, vx:0,vy:0, hp:t.hp, maxhp:t.hp, face:-1, touchCd:0, hurtT:0, phase:Math.random()*6.28, tele:0, xpPool:BALANCE.MON_XP(t)*3});
+  floats.push({x:clamp(x,80,WORLD_W-80), y:GROUND_Y-210, txt:'區域首領:'+b.name, color:'#ff9f43', size:18, t:3});
+}
+function bossDefeated(e){
+  bossCd[MAP.id]=Date.now()+180000;
+  for(let i=0;i<8;i++) drops.push({kind:'gold',amt:ri(10,25)*Math.max(1,Math.round(e.t.gold/4)),x:e.x,y:e.y-8,vy:-6-Math.random()*3,vx:(Math.random()-.5)*8,life:60});
+  for(let i=0;i<2;i++){ drops.push({kind:'hp',amt:1,x:e.x,y:e.y-8,vy:-6,vx:(Math.random()-.5)*6,life:60}); drops.push({kind:'mp',amt:1,x:e.x,y:e.y-8,vy:-6,vx:(Math.random()-.5)*6,life:60}); }
+  treasures.push({x:e.x,y:e.y-12,vy:-5}); treasures.push({x:e.x+30,y:e.y-12,vy:-5});
+  banner={t:3.5,txt:'擊敗 '+e.t.name+'!'}; floatText(e.x,e.y-50,'首領被擊敗!','#ff9f43',24); screenFlash('#ffd166',.35); shake=14;
+  for(let i=0;i<4;i++) spawnRing(e.x+ri(-40,40),e.y+ri(-30,30),i%2?'#ffd166':e.t.color);
+  spawnSparks(e.x,e.y,'#ffd166',40,9);
+}
 function spawnEnemy(){
   if(!MAP||MAP.safe) return;
   if(MAP.trainLv!==undefined){ const lv=MAP.trainLv(); if(lv<1) return; const by=ETBY(); const list= lv===1?['blob','eye']:['skel','gblob']; const t=by[list[ri(0,list.length-1)]];
@@ -318,6 +343,7 @@ function loadMap(id,tx){
   for(const a of allies){ a.x=P.x+ri(-50,50); a.y=P.y; }
   banner={t:3,txt:m.zname}; P.inMed=m.theme==='med';
   for(let i=0;i<(m.count||0);i++) spawnEnemy();
+  spawnBoss();
 }
 function exitLocked(ex){ if(!ex.cond) return null; if(P.guild[ex.cond]) return null; return GUILD_PRICE[ex.cond]; }
 function buyGuildHall(){
@@ -465,7 +491,7 @@ function hurtEnemy(e, dmg, kx){
       if(g>0) drops.push({kind:'gold',amt:g,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45});
       if(e.t.tier>=1 && Math.random()<0.08) drops.push({kind:'hp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45});
       if(e.t.tier>=2 && Math.random()<0.06) drops.push({kind:'mp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45}); }
-    questProgress(e.t.key);
+    questProgress(e.t.key); if(e.t.boss) bossDefeated(e);
     if(e.t.tier>=2 && Math.random()<0.15) treasures.push({x:e.x,y:e.y-12,vy:-4}); // 紫色問號寶物
     if(e.xpPool>0){ gainXP(e.xpPool); e.xpPool=0; } // 死亡時剩餘經驗即時全吸收,無論距離
     spawnRing(e.x, e.y, e.t.color); spawnSparks(e.x,e.y,e.t.color,22,8); shake=Math.min(shake+3,12);
@@ -1048,7 +1074,7 @@ function update(dt){
     if(e.tele>0){ e.tele-=dt; if(e.tele<=0 && Math.abs(P.x-e.x)<64 && Math.abs(P.y-e.y)<46) hurtPlayer(e.t.atk); }
     // 碰撞傷害(用 touch,獨立冷卻)
     else if(P.iframes<=0 && e.touchCd<=0 && Math.abs(dx)<(e.w+P.w)/2-4 && Math.abs(e.y-P.y)<(e.h+P.h)/2-4){
-      hurtPlayer(e.t.touch); e.touchCd = e.t.key==='sprout'? 3 : BALANCE.TOUCH_DMG_CD; e.vx = -e.face*4;
+      hurtPlayer(e.t.touch); e.touchCd = (e.t.key==='sprout'&&!e.t.boss)? 3 : BALANCE.TOUCH_DMG_CD; e.vx = -e.face*4;
     }
   }
   for(const a of [...allies]){
@@ -1242,8 +1268,10 @@ function draw(){
     else if(e.t.key==='blob') blob(e.x,e.y,e.w,e.h,c,e.face);
     else if(e.t.key==='bat') bat(e,c);
     else skel(e,c);
-    ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(e.x-16,e.y-10,32,4);
-    ctx.fillStyle='#ff6b6b'; ctx.fillRect(e.x-16,e.y-10,32*clamp(e.hp/e.maxhp,0,1),4);
+    if(e.t.boss){ ctx.fillStyle='#ffd166'; ctx.font='bold 14px system-ui'; ctx.textAlign='center'; ctx.fillText('♛ '+e.t.name,e.x,e.y-20); ctx.textAlign='left';
+      ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(e.x-30,e.y-14,60,6); ctx.fillStyle='#ff6b6b'; ctx.fillRect(e.x-30,e.y-14,60*clamp(e.hp/e.maxhp,0,1),6); }
+    else { ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(e.x-16,e.y-10,32,4);
+    ctx.fillStyle='#ff6b6b'; ctx.fillRect(e.x-16,e.y-10,32*clamp(e.hp/e.maxhp,0,1),4); }
     if(e.tele>0){ ctx.fillStyle='rgba(255,80,80,'+(0.4+0.4*Math.sin(time*20))+')'; ctx.fillRect(e.x+e.face*10,e.y, e.face*54, e.h); }
   }
   drawPlayer();
@@ -1258,6 +1286,7 @@ function draw(){
   ctx.textAlign='left';
   ctx.restore();
   drawHUD();
+  { const bs=enemies.find(q=>q.t.boss); if(bs&&MAP&&!MAP.safe){ const bw=420,bx=W/2-bw/2; ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(bx-4,126,bw+8,26); ctx.fillStyle='#3a1a1a'; ctx.fillRect(bx,130,bw,10); ctx.fillStyle='#ff5a4a'; ctx.fillRect(bx,130,bw*clamp(bs.hp/bs.maxhp,0,1),10); ctx.fillStyle='#ffd166'; ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.fillText('♛ '+bs.t.name+'  '+Math.max(0,Math.ceil(bs.hp))+'/'+bs.maxhp,W/2,149); ctx.textAlign='left'; } }
   if(MAP&&banner.t>0){ ctx.globalAlpha=Math.min(1,banner.t); ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(W/2-170,76,340,40); ctx.fillStyle='#fff'; ctx.font='bold 20px system-ui'; ctx.textAlign='center'; ctx.fillText(banner.txt,W/2,103); ctx.textAlign='left'; ctx.globalAlpha=1; }
   if(TEST_GOLD&&MAP&&MAP.safe&&!showShop&&!showClassMenu&&!showTele&&!showQuest){ ctx.fillStyle='rgba(255,209,102,.18)'; ctx.fillRect(TG_BTN.x,TG_BTN.y,TG_BTN.w,TG_BTN.h); ctx.strokeStyle='#ffd166'; ctx.strokeRect(TG_BTN.x+.5,TG_BTN.y+.5,TG_BTN.w,TG_BTN.h); ctx.fillStyle='#ffd166'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText('試玩 +100,000金',TG_BTN.x+TG_BTN.w/2,TG_BTN.y+20); ctx.font='9px system-ui'; ctx.fillStyle='#bba'; ctx.fillText('測試功能',TG_BTN.x+TG_BTN.w/2,TG_BTN.y+42); ctx.textAlign='left'; }
   if(flashT>0){ ctx.globalAlpha=clamp(flashT*3,0,.7); ctx.fillStyle=flashC; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1; }
@@ -1574,4 +1603,4 @@ function loop(now){
 requestAnimationFrame(loop);
 </script>
 </body>
-      </html>
+  </html>
