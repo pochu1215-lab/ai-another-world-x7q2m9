@@ -165,6 +165,7 @@ addEventListener('resize', resize); resize();
 let WORLD_W = 1300; const GROUND_Y = 470;
 let platforms = [{x:0,y:GROUND_Y,w:WORLD_W,h:70}]; const traps=[]; const trapWarned={};
 /* ---------------- 地圖(版圖):一次只模擬玩家所在嘅地圖 ---------------- */
+const TRAIN_UND_COUNT=16, TRAIN_SPAWN_P=0.12; // 練功房(亡靈)同時最多16隻,每幀補怪機率0.12(≈每秒7隻補位)
 const MAPS=[
  {id:0,name:'晨曦鎮',zname:'晨曦鎮(安全區)',w:1300,safe:true,theme:'town',tele:300,
   exits:[{kind:'edge',side:'R',to:1,tx:90,label:'微風草原'},{kind:'edge',side:'L',blocked:'城牆'},{kind:'door',x:1050,to:7,tx:640,label:'幫屋'}]},
@@ -196,13 +197,13 @@ const MAPS=[
  {id:12,name:'練功房2',zname:'練功房2(鏽劍衛兵+巨型史萊姆)',w:1600,theme:'train',tele:170,count:8,
   exits:[{kind:'door',x:110,to:7,tx:870,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}],
   trainMon:[['skel',1],['gblob',1]]},
- {id:13,name:'練功房3',zname:'練功房3(亡靈劍士)',w:1600,theme:'train',tele:170,count:8,
+ {id:13,name:'練功房3',zname:'練功房3(亡靈劍士)',w:1600,theme:'train',tele:170,count:TRAIN_UND_COUNT,
   exits:[{kind:'door',x:110,to:7,tx:980,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}],
   trainMon:[['und1',2]]},
- {id:14,name:'練功房4',zname:'練功房4(亡靈劍豪)',w:1600,theme:'train',tele:170,count:8,
+ {id:14,name:'練功房4',zname:'練功房4(亡靈劍豪)',w:1600,theme:'train',tele:170,count:TRAIN_UND_COUNT,
   exits:[{kind:'door',x:110,to:7,tx:1090,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}],
   trainMon:[['und2',3]]},
- {id:15,name:'練功房5',zname:'練功房5(亡靈劍王)',w:1600,theme:'train',tele:170,count:8,
+ {id:15,name:'練功房5',zname:'練功房5(亡靈劍王)',w:1600,theme:'train',tele:170,count:TRAIN_UND_COUNT,
   exits:[{kind:'door',x:110,to:7,tx:1200,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}],
   trainMon:[['und3',4]]},
 ];
@@ -462,7 +463,7 @@ function areaType(t,mapId){
 function spawnEnemy(){
   if(!MAP||MAP.safe) return;
   if(MAP.trainMon){ const by=ETBY(); const pick=MAP.trainMon[ri(0,MAP.trainMon.length-1)]; const t0=by[pick[0]]; const t=areaType(t0,pick[1]);
-    enemies.push({t, x:ri(400,MAP.w-260), y:GROUND_Y-t.h, w:t.w,h:t.h, vx:0,vy:0, hp:t.hp, maxhp:t.hp, face:-1, touchCd:0, hurtT:0, phase:Math.random()*6.28, tele:0, xpPool:Math.round(BALANCE.MON_XP(t)*(t.areaXp||1))});
+    enemies.push({t, x:(MAP.count>8? clamp(P.x+(Math.random()<.5?-1:1)*ri(260,700),330,MAP.w-120) : ri(400,MAP.w-260)), y:GROUND_Y-t.h, w:t.w,h:t.h, vx:0,vy:0, hp:t.hp, maxhp:t.hp, face:-1, touchCd:0, hurtT:0, phase:Math.random()*6.28, tele:0, xpPool:Math.round(BALANCE.MON_XP(t)*(t.areaXp||1))});
     return; }
   const by=ETBY(); const sum=MAP.mon.reduce((a,m)=>a+m[1],0); let r=Math.random()*sum, t=by[MAP.mon[0][0]];
   for(const m of MAP.mon){ r-=m[1]; if(r<0){ t=by[m[0]]; break; } }
@@ -1222,7 +1223,7 @@ function update(dt){
   }
   if(P.y>H+200){ P.y=GROUND_Y-P.h; P.vy=0; P.x=Math.min(P.x,WORLD_W-100); }
   P.atkCd-=dt; P.skillCd-=dt; P.comboT-=dt; P.iframes-=dt; P.hurtT-=dt; P.regenCd=Math.max(0,(P.regenCd||0)-dt); swing-=dt; P.ultCd=Math.max(0,(P.ultCd||0)-dt); if(P.timeStop>0)P.timeStop-=dt;
-  if((MAP.mon||MAP.trainMon) && enemies.length < MAP.count && Math.random()<0.03) spawnEnemy();
+  if((MAP.mon||MAP.trainMon) && enemies.length < MAP.count && Math.random()<(MAP.trainMon&&MAP.count>8?TRAIN_SPAWN_P:0.03)) spawnEnemy();
   for(const e of [...enemies]){
     e.phase+=dt; e.touchCd-=dt; e.hurtT-=dt;
     if(P.timeStop>0) continue; // 時之凝滯:敵人完全停頓
