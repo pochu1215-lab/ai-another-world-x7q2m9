@@ -102,6 +102,9 @@ const BALANCE = {
     3:{hp:8, atk:14, def:8,  xp:4.5},
     4:{hp:18,atk:28, def:20, xp:9},
     5:{hp:40,atk:50, def:45, xp:18} },
+  UND: { HIT_MULT:0.6, REWIND:0.18, SWING:0.14, RECOVER:0.7, CD:1.4,   // 亡靈劍士系:每下傷害=atk×HIT_MULT;連斬之間間隔=REWIND+SWING;連斬完硬直RECOVER(可打);之後CD先再斬
+    TIERS:[ {n:'亡靈劍士',hits:2,R:40,L:22,W:0.55,pass:false}, {n:'亡靈劍豪',hits:3,R:52,L:32,W:0.50,pass:true}, {n:'亡靈劍王',hits:4,R:64,L:42,W:0.45,pass:true},
+            {n:'亡靈劍聖',hits:5,R:76,L:52,W:0.42,pass:true}, {n:'亡靈劍神',hits:6,R:88,L:62,W:0.40,pass:true} ] },  // R=劍長 L=每下前衝距離 W=第一下蓄力(紅色預警)
   SPIKE_HP_FRAC: 0.10,                // 地刺每次傷害 = 最大HP × 呢個比例(固定,唔受防禦減免)
   KB_PLAYER_MIN: 2, KB_PLAYER_PER_DMG: 0.3, KB_PLAYER_MAX: 10,   // 玩家受擊後退:基礎 + 實際傷害×比例,上限封頂
   KB_MON_MIN: 0.5, KB_MON_PER_DMG: 0.06, KB_MON_MAX: 2.5, KB_BOSS_MULT: 0.3, // 怪物擊退倍率(乘原本 kx);首領減重
@@ -139,14 +142,14 @@ const MAPS=[
   exits:[{kind:'edge',side:'R',to:1,tx:90,label:'微風草原'},{kind:'edge',side:'L',blocked:'城牆'},{kind:'door',x:1050,to:7,tx:640,label:'幫屋'}]},
  {id:1,name:'微風草原',zname:'微風草原 · 草靈',w:3200,mon:[['sprout',5],['hopper',2]],count:8,theme:'grass',tele:170,
   exits:[{kind:'edge',side:'L',to:0,tx:1210,label:'晨曦鎮'},{kind:'edge',side:'R',to:2,tx:90,label:'露珠谷'}]},
- {id:2,name:'露珠谷',zname:'露珠谷 · 史萊姆',w:3600,mon:[['blob',4],['wisp',2]],count:9,theme:'valley',tele:170,traps:[['spike',1400,70],['spike',2900,90]],
+ {id:2,name:'露珠谷',zname:'露珠谷 · 史萊姆',w:3600,mon:[['blob',4],['wisp',2],['und1',1]],count:9,theme:'valley',tele:170,traps:[['spike',1400,70],['spike',2900,90]],
   exits:[{kind:'edge',side:'L',to:1,tx:3110,label:'微風草原'},{kind:'edge',side:'R',to:4,tx:90,label:'夜翼林'},
          {kind:'door',x:2000,to:3,tx:170,label:'洞穴入口'}]},
- {id:3,name:'眼球洞穴',zname:'眼球洞穴 · 眼球怪',w:2600,mon:[['eye',3],['blob',1]],count:9,theme:'cave',tele:320,traps:[['rock',700],['rock',1400],['rock',2100],['spike',1750,60]],
+ {id:3,name:'眼球洞穴',zname:'眼球洞穴 · 眼球怪',w:2600,mon:[['eye',3],['blob',1],['und2',1]],count:9,theme:'cave',tele:320,traps:[['rock',700],['rock',1400],['rock',2100],['spike',1750,60]],
   exits:[{kind:'door',x:110,to:2,tx:2000,label:'出口(返露珠谷)'},{kind:'wall',x:2540,to:4,tx:700,label:'裂縫石壁(穿過去)'},{kind:'edge',side:'L',blocked:'岩壁'},{kind:'edge',side:'R',blocked:'岩壁'}]},
- {id:4,name:'夜翼林',zname:'夜翼林 · 蝙蝠',w:4000,mon:[['bat',3],['moth',2],['eye',1]],count:10,theme:'forest',tele:170,traps:[['spike',1200,80],['spike',2600,80],['spike',3400,70]],
+ {id:4,name:'夜翼林',zname:'夜翼林 · 蝙蝠',w:4000,mon:[['bat',3],['moth',2],['eye',1],['und3',1]],count:10,theme:'forest',tele:170,traps:[['spike',1200,80],['spike',2600,80],['spike',3400,70]],
   exits:[{kind:'edge',side:'L',to:2,tx:3510,label:'露珠谷'},{kind:'edge',side:'R',to:5,tx:90,label:'鏽劍嶺'}]},
- {id:5,name:'鏽劍嶺',zname:'鏽劍嶺 · 劍兵',w:4200,mon:[['skel',3],['knight',2],['bat',1]],count:11,theme:'ridge',tele:170,traps:[['flame',1800],['flame',3500],['spike',2300,80]],
+ {id:5,name:'鏽劍嶺',zname:'鏽劍嶺 · 劍兵',w:4200,mon:[['skel',3],['knight',2],['bat',1],['und4',1],['und5',1]],count:11,theme:'ridge',tele:170,traps:[['flame',1800],['flame',3500],['spike',2300,80]],
   exits:[{kind:'edge',side:'L',to:4,tx:3910,label:'夜翼林'},{kind:'ladder',x:3000,dir:'up',to:6,tx:300,label:'梯 ↑ 嶺頂關隘'},{kind:'edge',side:'R',blocked:'巨石封路'}]},
  {id:6,name:'嶺頂關隘',zname:'嶺頂關隘(安全區)',w:1400,safe:true,theme:'pass',tele:700,
   exits:[{kind:'ladder',x:300,dir:'down',to:5,tx:3000,label:'梯 ↓ 鏽劍嶺'},{kind:'edge',side:'L',blocked:'關牆'},{kind:'edge',side:'R',blocked:'更多地區開發中'}]},
@@ -354,6 +357,11 @@ const ETYPES = [
   {key:'wisp',  name:'水靈',    tier:1, hp:20, touch:4, atk:0,  spd:1.5, w:24,h:20, color:'#5eead4', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:1, draw:'bat'},
   {key:'moth',  name:'夜蛾',    tier:2, hp:28, touch:5, atk:0,  spd:1.9, w:28,h:20, color:'#a5b4fc', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:2, draw:'bat'},
   {key:'knight',name:'鏽甲騎士',tier:3, hp:68, touch:7, atk:16, spd:1.3, w:28,h:44, color:'#cbd5e1', fly:false, chase:true,  regen:0, def:2,  zone:[0,0], gold:3, draw:'skel', melee:1},
+  {key:'und1',name:'亡靈劍士',tier:3, hp:30, touch:3, atk:7, spd:1.2, w:28,h:44, color:'#b9c4a8', fly:false, chase:true, regen:0, def:0, zone:[0,0], gold:3, draw:'skel', combo:2, ctier:0},
+  {key:'und2',name:'亡靈劍豪',tier:3, hp:40, touch:4, atk:8, spd:1.2, w:28,h:44, color:'#8fd0c4', fly:false, chase:true, regen:0, def:1, zone:[0,0], gold:4, draw:'skel', combo:3, ctier:1},
+  {key:'und3',name:'亡靈劍王',tier:4, hp:50, touch:5, atk:9, spd:1.2, w:28,h:44, color:'#c3a6ef', fly:false, chase:true, regen:0, def:2, zone:[0,0], gold:5, draw:'skel', combo:4, ctier:2},
+  {key:'und4',name:'亡靈劍聖',tier:4, hp:60, touch:6, atk:10, spd:1.2, w:28,h:44, color:'#f2b26f', fly:false, chase:true, regen:0, def:3, zone:[0,0], gold:6, draw:'skel', combo:5, ctier:3},
+  {key:'und5',name:'亡靈劍神',tier:5, hp:80, touch:7, atk:11, spd:1.2, w:28,h:44, color:'#ff7f86', fly:false, chase:true, regen:0, def:4, zone:[0,0], gold:7, draw:'skel', combo:6, ctier:4},
   {key:'eye',   name:'眼球怪',    tier:1, hp:30, touch:3, atk:6,  spd:0.8, w:28,h:28, color:'#f87171', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:1},
 ];
 const drops=[];
@@ -1177,6 +1185,7 @@ function update(dt){
     const dx = P.x-e.x;
     const playerInTown = inTown();
     if(e.fear>0){ e.fear-=dt; e.vx += (e.x>P.x?1:-1)*0.5; e.vx*=0.9; e.x+=e.vx; continue; }
+    if(e.t.combo && undUpdate(e,dt,playerInTown)) continue;
     if(e.t.fly){
       // 蝙蝠追人,但唔入安全區
       const wantChase = e.t.chase && !playerInTown;
@@ -1274,6 +1283,25 @@ function update(dt){
   for(const r of [...rings]){ r.t-=dt; r.r+=4.6; if(r.t<=0) rings.splice(rings.indexOf(r),1); }
   shake*=0.85;
   camX = clamp(P.x - W/2, 0, WORLD_W-W);
+}
+function undUpdate(e,dt,inTownNow){
+  const U=BALANCE.UND, tr=U.TIERS[e.t.ctier]; const c=e.ck||(e.ck={s:'idle',t:0,i:0,face:1});
+  if(c.s==='idle'){
+    if(inTownNow||P.dead||e.touchCd>0) return false;
+    if(Math.abs(P.x-e.x)<tr.R+34 && Math.abs(P.y-e.y)<46){ c.s='wind'; c.t=tr.W; c.i=0; c.face=Math.sign(P.x-e.x)||1; e.face=c.face; return true; }
+    return false;
+  }
+  if(c.s==='wind'){ c.t-=dt; c.face=Math.sign(P.x-e.x)||c.face; e.face=c.face; e.vx=0;
+    if(c.t<=0){ c.s='swing'; c.t=U.SWING; c.hit=false; const dx=Math.abs(P.x-e.x); c.dist= tr.pass? Math.min(Math.max(tr.L,dx+28),tr.L*1.8) : tr.L; }
+    return true; }
+  if(c.s==='swing'){
+    e.x=clamp(e.x+c.face*c.dist/U.SWING*dt,16,WORLD_W-16); e.vx=0; c.t-=dt;
+    if(!c.hit && c.t<=U.SWING-0.05){ c.hit=true; c.flash=0.15;
+      const sx=e.x+c.face*tr.R/2;
+      if(Math.abs(P.x-sx)<tr.R/2+P.w/2 && Math.abs((P.y+P.h/2)-(e.y+e.h/2))<(e.h+P.h)/2) hurtPlayer(Math.max(1,Math.round(e.t.atk*U.HIT_MULT)),false,c.face); }
+    if(c.t<=0){ c.i++; if(c.i>=tr.hits){ c.s='rest'; c.t=U.RECOVER; e.touchCd=U.CD; } else { c.s='wind'; c.t=U.REWIND; } }
+    return true; }
+  c.t-=dt; if(c.t<=0) c.s='idle'; return true;
 }
 function hurtPlayer(dmg, pierce, dir){
   if(P.iframes>0||P.dead) return;
@@ -1468,6 +1496,15 @@ function draw(){
     else { ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(e.x-16,e.y-10,32,4);
     ctx.fillStyle='#ff6b6b'; ctx.fillRect(e.x-16,e.y-10,32*clamp(e.hp/e.maxhp,0,1),4); }
     if(e.tele>0){ ctx.fillStyle='rgba(255,80,80,'+(0.4+0.4*Math.sin(time*20))+')'; ctx.fillRect(e.x+e.face*10,e.y, e.face*54, e.h); }
+    if(e.ck&&e.t.combo){ const c=e.ck, tr=BALANCE.UND.TIERS[e.t.ctier];
+      ctx.fillStyle=e.t.color; ctx.font='bold 10px system-ui'; ctx.textAlign='center'; ctx.fillText(e.t.name,e.x,e.y-28);
+      for(let k=0;k<tr.hits;k++){ ctx.fillStyle=(c.s==='wind'||c.s==='swing')&&k<c.i? '#ff5a5a' : (c.s==='wind'||c.s==='swing')&&k===c.i? '#ffd166':'#556'; ctx.fillRect(e.x-tr.hits*4+k*8,e.y-22,6,4); }
+      ctx.textAlign='left';
+      if(c.s==='wind'){ const big=c.i===0; ctx.fillStyle='rgba(255,70,70,'+(big?0.30+0.25*Math.sin(time*24):0.22)+')'; ctx.fillRect(c.face>0?e.x+8:e.x-8-tr.R,e.y-4,tr.R,e.h+8); ctx.strokeStyle='#ff6b6b'; ctx.lineWidth=2; ctx.strokeRect(c.face>0?e.x+8:e.x-8-tr.R,e.y-4,tr.R,e.h+8);
+        ctx.fillStyle='#ff6b6b'; ctx.font='bold 16px system-ui'; ctx.textAlign='center'; ctx.fillText(big?'!!':'!',e.x,e.y-34); ctx.textAlign='left';
+        ctx.strokeStyle='#e8e8ff'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(e.x,e.y+e.h*0.45); ctx.lineTo(e.x+c.face*tr.R*0.35,e.y-6); ctx.stroke(); }
+      else if(c.s==='swing'){ ctx.strokeStyle='#ffffff'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(e.x,e.y+e.h*0.45); ctx.lineTo(e.x+c.face*tr.R,e.y+e.h*0.45); ctx.stroke(); ctx.strokeStyle=e.t.color; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(e.x,e.y+e.h*0.45,tr.R*0.9,c.face>0?-0.9:Math.PI-0.9+0.0,c.face>0?0.9:Math.PI+0.9); ctx.stroke(); }
+      else { ctx.strokeStyle='#c8c8dd'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(e.x,e.y+e.h*0.5); ctx.lineTo(e.x+(e.face||1)*tr.R*0.5,e.y+e.h*0.5+8); ctx.stroke(); } }
   }
   drawPlayer();
   for(const pr of projectiles){
