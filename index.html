@@ -1494,8 +1494,9 @@ function undUpdate(e,dt,inTownNow){
     if(inTownNow||P.dead) return false;
     const ct=e.t.ctier||0, JH=U.JUMP[ct], HOP=U.HOP[ct], dyTop=P.y-e.y, rise=(e.y+e.h)-(P.y+P.h);
     e.jcd=(e.jcd||0)-dt;
-    if(e.onG && e.jcd<=0 && rise>46+HOP && rise<=JH+8 && Math.abs(P.x-e.x)<150){   // 玩家企喺跳得上嘅平台:跳上去(劍階越高跳得越高)
-      e.vy=-Math.sqrt(2*0.6*Math.min(JH+8,rise+16)); e.vx+=Math.sign(P.x-e.x)*2.5; e.onG=false; e.jcd=U.JCD; return false; }
+    const above=Math.abs(P.x-e.x)<(e.w+P.w)/2+24 && rise>18;   // 玩家喺頭頂/正上方(企喺頭上、跳起): 一齊跳
+    if(e.onG && e.jcd<=0 && ((rise>46+HOP && Math.abs(P.x-e.x)<150)||above) && rise<=JH+8+(above?60:0) && rise>18){   // 玩家企喺跳得上嘅平台:跳上去(劍階越高跳得越高)
+      e.vy=-Math.sqrt(2*0.6*Math.max(24,Math.min(JH+8+(above?24:0),rise+16))); e.vx+=Math.sign(P.x-e.x)*2.5; e.onG=false; e.jcd=U.JCD; return false; }
     if(e.touchCd>0) return false;
     if(Math.abs(P.x-e.x)<tr.R+34 && dyTop>-(46+HOP) && dyTop<46 && (!(MAP.trainMon&&MAP.count>8)||trainTok<=0)){ if(MAP.trainMon&&MAP.count>8) trainTok=TRAIN_STAG[0]+Math.random()*(TRAIN_STAG[1]-TRAIN_STAG[0]); c.s='wind'; c.t=tr.W; c.i=0; c.lift=clamp(-dyTop-40,0,HOP); c.face=Math.sign(P.x-e.x)||1; e.face=c.face; return true; }
     if(MAP.trainMon&&MAP.count>8&&Math.abs(P.x-e.x)>tr.R){ e.x+=Math.sign(P.x-e.x)*TRAIN_RUSH; } // 練功房:衝向玩家
@@ -1508,7 +1509,8 @@ function undUpdate(e,dt,inTownNow){
     e.x=clamp(e.x+c.face*c.dist/gap*dt,16,WORLD_W-16); e.vx=0; c.t-=dt;
     if(!c.hit && c.t<=gap*0.5){ c.hit=true; c.flash=0.15;   // 每下喺落地一刻重新判斷範圍:玩家已離開就打空
       const sx=e.x+c.face*tr.R/2;
-      if(Math.abs(P.x-sx)<tr.R/2+P.w/2 && Math.abs((P.y+P.h/2)-(e.y+e.h/2))<(e.h+P.h)/2) { const before=P.hp; hurtPlayer(Math.max(1,Math.round(e.t.atk*U.HIT_MULT)),false,c.face,{combo:true,last:c.i+1>=tr.hits,idx:c.i}); if(P.hp<before) floatText(P.x,P.y-62-c.i*8,'連斬 '+(c.i+1)+'/'+tr.hits,'#ffd166',14); } }
+      const vd=(P.y+P.h/2)-(e.y+e.h/2), hopR=U.HOP[e.t.ctier||0]+6;   // 玩家喺上面:容許多 HOP 高度(頭頂都打到)
+      if(Math.abs(P.x-sx)<tr.R/2+P.w/2+(Math.abs(P.x-e.x)<(e.w+P.w)/2?tr.R/2:0) && vd>-((e.h+P.h)/2+hopR) && vd<(e.h+P.h)/2) { const before=P.hp; hurtPlayer(Math.max(1,Math.round(e.t.atk*U.HIT_MULT)),false,c.face,{combo:true,last:c.i+1>=tr.hits,idx:c.i}); if(P.hp<before) floatText(P.x,P.y-62-c.i*8,'連斬 '+(c.i+1)+'/'+tr.hits,'#ffd166',14); } }
     if(c.t<=0){ c.i++; if(c.i>=tr.hits){ c.s='rest'; c.t=U.RECOVER; e.touchCd=U.CD; } else undStartSwing(e,c,tr); }
     return true; }
   c.t-=dt; if(c.t<=0) c.s='idle'; return true;
