@@ -704,7 +704,7 @@ function sfx(k){
   }catch(e){}
 }
 function toggleSfx(){ sfxOn=!sfxOn; try{ localStorage.setItem('sfxOff',sfxOn?'0':'1'); }catch(e){} floatText(P.x,P.y-60,sfxOn?'音效 開':'音效 關','#cfd3e6',14); if(sfxOn) sfx('coin'); }
-const HINT_FULL='←→移動 Z跳 空白攻 X/C/V技(B換頁) 按住=連發 NM,./自動 E用/開店 A自動用藥(HP/MP低先用;裝備石時改為按住A受擊訓練) S換A鍵用途(藥水/石) D=持續A(開/關) Q/R藥 I狀態 T轉職 G傳送 F必殺 O音效 · H收起';
+const HINT_FULL='←→移動 Z跳 空白攻 X/C/V技(B換頁) 按住=連發 NM,./自動 E用/開店 A自動用藥(HP/MP低先用;裝備石時改為按住A受擊訓練) S換A鍵用途(藥水/石) D=持續A(開/關) Q/R藥 I狀態 T轉職 E(喺傳送點)或 G=傳送列表(←→翻頁,1-7選) F必殺 O音效 · H收起';
 let hintMini = localStorage.getItem('hintMini')!=='0';
 function setHintUI(){ const el=document.getElementById('hint'); if(!el) return; if(el.classList) el.classList.toggle('mini',hintMini); el.textContent = hintMini? '\u2328 H 提示' : HINT_FULL; }
 function toggleHint(){ hintMini=!hintMini; localStorage.setItem('hintMini',hintMini?'1':'0'); setHintUI(); }
@@ -761,6 +761,7 @@ addEventListener('keydown', e=>{
   if(e.code==='KeyU'||(e.code==='KeyS'&&!showShop&&!showGuild&&!showStatus&&!showClassMenu)) toggleStone();
   if(e.code==='KeyQ') usePotion('hp');
   if(e.code==='KeyR') usePotion('mp');
+  if(e.code==='KeyE'&&MAP&&TELE_IDS.includes(MAP.id)&&Math.abs(P.x-MAP.tele)<60&&!nearExit()){ showTele=true; telePg=Math.floor(Math.max(0,teleList().indexOf(MAP.id))/7); return; }
   if(e.code==='KeyE'){ const nx=nearExit(); if(MAP.id===7&&Math.abs(P.x-640)<90&&!nx){ if(P.guild.owned){showGuild=true;guildTab=0;} else buyGuildHall(); return; } if(TEST_GOLD&&MAP.id===0&&Math.abs(P.x-150)<70&&!nx){ giveTestGold(); return; } if(nx) goExit(nx); else if(MAP.id===0&&Math.abs(P.x-BALANCE.KING_X)<90) showQuest=true; else if(MAP.id===0&&Math.abs(P.x-BALANCE.MAGIC_X)<90){ showShop=true; showScrolls=true; magicMode=true; } else if(MAP.id===0&&Math.abs(P.x-BALANCE.SHOP_X)<90){ showShop=true; magicMode=false; } else if(MAP.id===11){ showUlt=true; } else usePotion('hp'); }
   if(showGuild){
     if(e.code==='Digit0'){ if(guildTab===1){ guildTab=0; guildPage=0; } else if(guildTab===2&&guildPage+1>=Math.ceil(GSK_KEYS.length/9)){ guildTab=0; guildPage=0; } else guildPage++; return; }
@@ -822,11 +823,14 @@ function questProgress(key){
 }
 /* ---------------- 區域傳送(呼叫天神):到過嘅地方先入列表,一王免費 ---------------- */
 let telePg=0;
-function teleList(){ return ZONES.map((z,i)=>i).filter(i=>!MAPS[i].safe||i===0||P.visited[ZONES[i].name]).filter(i=>i===0||P.visited[ZONES[i].name]||(!MAPS[i].safe&&!MAPS[i].trainMon&&MAPS[i].mon)); }
+const TELE_ALL=true, TELE_FREE=true; // 試玩:全部區域已解鎖、免費傳送(之後想收費/要到過先開,改呢兩個)
+const TELE_IDS=[0,1,2,3,4,5,6,16];
+function teleList(){ return TELE_IDS.filter(i=>MAPS[i]&&(TELE_ALL||i===0||P.visited[ZONES[i].name])); }
+function teleOk(i){ return TELE_ALL||i===0||!!P.visited[ZONES[i].name]; }
 function teleportTo(i){
   const z=ZONES[i]; if(!z) return;
-  if(!P.visited[z.name]){ floatText(P.x,P.y-60,'未到過「'+z.name+'」,行過去先開到傳送','#ffb86b'); return; }
-  const cost=i===0?0:100;
+  if(!teleOk(i)){ floatText(P.x,P.y-60,'未到過「'+z.name+'」,行過去先開到傳送','#ffb86b'); return; }
+  const cost=(i===0||TELE_FREE)?0:100;
   if(P.gold<cost){ floatText(P.x,P.y-60,'傳送費 '+cost+' 金唔夠','#ff6b6b'); return; }
   P.gold-=cost; showTele=false; loadMap(z.map,z.x);
   floatText(P.x,P.y-50,'傳送到 '+z.name,'#8ecaff',18); spawnRing(P.x,P.y,'#8ecaff'); saveGame();
@@ -843,15 +847,16 @@ function identifyTreasure(){
 function drawTele(){
   ctx.fillStyle='rgba(8,10,22,.92)'; ctx.fillRect(0,0,W,H);
   ctx.textAlign='center'; ctx.fillStyle='#8ecaff'; ctx.font='bold 22px system-ui'; ctx.fillText('呼叫天神 — 區域傳送',W/2,110);
-  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText('到過嘅區域先會入傳送列表 · 晨曦鎮免費,其他 100 金',W/2,140);
+  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText(TELE_ALL?'全部區域已解鎖'+(TELE_FREE?' · 免費傳送':' · 100 金'):'到過嘅區域先會入傳送列表 · 晨曦鎮免費,其他 100 金',W/2,140);
   { const tl=teleList(), pages=Math.max(1,Math.ceil(tl.length/7)); telePg=Math.min(telePg,pages-1);
-    for(let r=0;r<7;r++){ const i=tl[telePg*7+r]; if(i===undefined) break; const z=ZONES[i], y=180+r*44, v=P.visited[z.name]||i===0;
+    for(let r=0;r<7;r++){ const i=tl[telePg*7+r]; if(i===undefined) break; const z=ZONES[i], y=180+r*44, v=teleOk(i);
       ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-220,y-18,440,36);
       ctx.strokeStyle=v?'#8ecaff':'#445'; ctx.strokeRect(W/2-220.5,y-18.5,440,36);
       ctx.fillStyle=v?'#8ecaff':'#667'; ctx.font='bold 15px system-ui'; ctx.textAlign='center';
       ctx.fillText((r+1)+'. '+z.name+(v?'':' (未到過)'),W/2,y+5);
       ctx.fillStyle='#ffd166'; ctx.font='12px system-ui';
-      if(v) ctx.fillText(i===0?'免費':'100 金',W/2+170,y+5); }
+      if(v) ctx.fillText((i===0||TELE_FREE)?'免費':'100 金',W/2+170,y+5);
+      if(MAP.id===i){ ctx.fillStyle='#7be3a8'; ctx.textAlign='left'; ctx.fillText('· 依家喺度',W/2-212,y+5); ctx.textAlign='center'; } }
     ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.textAlign='center'; ctx.fillText('第 '+(telePg+1)+' / '+pages+' 頁 · ←/→ 翻頁',W/2,H-62); }
   ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('按 1-7 傳送 · G/Esc 關閉',W/2,H-40); ctx.textAlign='left';
 }
@@ -1737,6 +1742,7 @@ function drawScenery(TH){
   if(TH.cave){ ctx.fillStyle='#120e1a'; for(let i=0;i<MAP.w/90;i++){ const x=i*90+((i*37)%30), h=30+((i*53)%60); ctx.beginPath(); ctx.moveTo(x-18,0); ctx.lineTo(x,h); ctx.lineTo(x+18,0); ctx.fill(); } }
   // 傳送點
   const tp=MAP.tele; ctx.fillStyle='rgba(142,202,255,.25)'; ctx.fillRect(tp-16,GROUND_Y-70,32,70);
+  if(TELE_IDS.includes(MAP.id)&&Math.abs(P.x-MAP.tele)<60) cands.push({d:Math.abs(P.x-MAP.tele),x:MAP.tele,y:GROUND_Y-70,t:'按 E 傳送(開啟區域列表)'});
   ctx.fillStyle=P.visited&&P.visited[ZONES[MAP.id].name]?'#8ecaff':'#556'; ctx.fillRect(tp-12,GROUND_Y-8,24,8);
   ctx.fillStyle='#8ecaff'; ctx.font='11px system-ui'; ctx.fillText('傳送點',tp,GROUND_Y-76);
   for(const ex of MAP.exits){
@@ -1895,7 +1901,7 @@ function drawHUD(){
   { const L=mySpells(); const g=[0,1,2].map(i=>L[spellOff+i]?(['X','C','V'][i]+'·'+L[spellOff+i].n):''); ctx.fillText('技 '+g.join('  ')+'  [B換頁 '+(Math.floor(spellOff/3)+1)+'/'+Math.max(1,Math.ceil(L.length/3))+']',14,108); }
   if(P.guild.ultSel&&P.guild.ult&&P.guild.ult[P.guild.ultSel]){ ctx.fillStyle=P.ultCd>0?'#8a93b8':'#c89af0'; ctx.fillText('F必殺 '+ULTS[P.guild.ultSel].n+(P.ultCd>0?' 冷卻'+Math.ceil(P.ultCd)+'s':' 可使用'),212,73); }
   if(P.quest){ const q=QUESTS[P.quest.i]; ctx.fillStyle='#ffd166'; ctx.fillText('任務 '+q.n+': '+q.desc+' ('+Math.min(P.quest.prog,q.need)+'/'+q.need+')',14,140); }
-  else if(P.medals<QUESTS.length){ ctx.fillStyle='#8a93b8'; ctx.fillText('皇宮有國王任務(按E見國王) · G傳送',14,140); }
+  else if(P.medals<QUESTS.length){ ctx.fillStyle='#8a93b8'; ctx.fillText('皇宮有國王任務(按E見國王) · G傳送(任何地方)',14,140); }
   else { ctx.fillStyle='#7be3a8'; ctx.fillText('國王任務全完成!勛章×4',14,140); }
   { const bits=[]; if(P.throws.dart)bits.push('飛鏢×'+P.throws.dart); if(P.throws.knife)bits.push('小刀×'+P.throws.knife); if(P.throws.boom)bits.push('回力鏢×'+P.throws.boom); if(P.tfruit)bits.push('馴獸果×'+P.tfruit); const np=allies.filter(a=>a.kind==='pet').length; if(np)bits.push('寵物×'+np); if(bits.length){ ctx.fillStyle='#8a93b8'; ctx.fillText(bits.join('  '),14,124); } }
   if(P.level>=BALANCE.CLASS_CHANGE_LEVEL && !showClassMenu){
