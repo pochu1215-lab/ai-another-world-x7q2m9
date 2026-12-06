@@ -138,7 +138,8 @@ const BALANCE = {
     5:{hp:40,atk:50, def:45, xp:18},
     16:{hp:70,atk:80, def:70, xp:28},   // 區6 霜牙山道(自訂數字)
     17:{hp:100,atk:130,def:100,xp:40} },   // 區7 炎嶽火道(自訂數字,未同 Po 確認)
-  UND: { GAP:0.1, COMBO_IFRAMES:0, COMBO_KB_MULT:0.4, HIT_MULT:0.6, RECOVER:0.7, CD:1.4,   // 亡靈劍士系:每下傷害=atk×HIT_MULT;連斬之間間隔=REWIND+SWING;連斬完硬直RECOVER(可打);之後CD先再斬
+  UND: { JUMP:[30,60,90,120,150], HOP:[14,27,40,54,68], JCD:1.2,   // 亡靈劍跳躍(Po 10:58pm):JUMP=起跳高度(像素,按劍階 劍士→劍神),HOP=出招時再跳高幾多去夠高處嘅玩家;數值我設
+    GAP:0.1, COMBO_IFRAMES:0, COMBO_KB_MULT:0.4, HIT_MULT:0.6, RECOVER:0.7, CD:1.4,   // 亡靈劍士系:每下傷害=atk×HIT_MULT;連斬之間間隔=REWIND+SWING;連斬完硬直RECOVER(可打);之後CD先再斬
     TIERS:[ {n:'亡靈劍士',hits:2,R:52,L:22,W:0.55,pass:false}, {n:'亡靈劍豪',hits:3,R:64,L:32,W:0.50,pass:true}, {n:'亡靈劍王',hits:4,R:67,L:42,W:0.45,pass:true},
             {n:'亡靈劍聖',hits:5,R:74,L:52,W:0.42,pass:true}, {n:'亡靈劍神',hits:6,R:80,L:62,W:0.40,pass:true} ] },  // R=劍長 L=每下前衝距離 W=第一下蓄力(紅色預警)
   SPIKE_HP_FRAC: 0.10,                // 地刺每次傷害 = 最大HP × 呢個比例(固定,唔受防禦減免)
@@ -1487,9 +1488,16 @@ function undSprite(e){
 function undStartSwing(e,c,tr){ const gap=tr.gap||BALANCE.UND.GAP; c.s='swing'; c.t=gap; c.hit=false; c.face=Math.sign(P.x-e.x)||c.face; e.face=c.face; const dx=Math.abs(P.x-e.x); c.dist= tr.pass? Math.min(Math.max(tr.L,dx+28),tr.L*1.8) : Math.min(Math.max(tr.L,dx-10),tr.L*1.8); }
 function undUpdate(e,dt,inTownNow){
   const U=BALANCE.UND, tr=comboOf(e.t); const gap=tr.gap||U.GAP; const c=e.ck||(e.ck={s:'idle',t:0,i:0,face:1});
+  { const ct=e.t.ctier||0, tgt=(c.s==='wind'||c.s==='swing')?(c.lift||0):0; c.ly=c.ly||0;   // 出招時跳起少少(平滑上落)
+    if(c.ly!==tgt){ const d=clamp(tgt-c.ly,-420*dt,420*dt); c.ly+=d; e.y-=d; } }
   if(c.s==='idle'){
-    if(inTownNow||P.dead||e.touchCd>0) return false;
-    if(Math.abs(P.x-e.x)<tr.R+34 && Math.abs(P.y-e.y)<46 && (!(MAP.trainMon&&MAP.count>8)||trainTok<=0)){ if(MAP.trainMon&&MAP.count>8) trainTok=TRAIN_STAG[0]+Math.random()*(TRAIN_STAG[1]-TRAIN_STAG[0]); c.s='wind'; c.t=tr.W; c.i=0; c.face=Math.sign(P.x-e.x)||1; e.face=c.face; return true; }
+    if(inTownNow||P.dead) return false;
+    const ct=e.t.ctier||0, JH=U.JUMP[ct], HOP=U.HOP[ct], dyTop=P.y-e.y, rise=(e.y+e.h)-(P.y+P.h);
+    e.jcd=(e.jcd||0)-dt;
+    if(e.onG && e.jcd<=0 && rise>46+HOP && rise<=JH+8 && Math.abs(P.x-e.x)<150){   // 玩家企喺跳得上嘅平台:跳上去(劍階越高跳得越高)
+      e.vy=-Math.sqrt(2*0.6*Math.min(JH+8,rise+16)); e.vx+=Math.sign(P.x-e.x)*2.5; e.onG=false; e.jcd=U.JCD; return false; }
+    if(e.touchCd>0) return false;
+    if(Math.abs(P.x-e.x)<tr.R+34 && dyTop>-46 && dyTop<46+HOP && (!(MAP.trainMon&&MAP.count>8)||trainTok<=0)){ if(MAP.trainMon&&MAP.count>8) trainTok=TRAIN_STAG[0]+Math.random()*(TRAIN_STAG[1]-TRAIN_STAG[0]); c.s='wind'; c.t=tr.W; c.i=0; c.lift=clamp(dyTop-40,0,HOP); c.face=Math.sign(P.x-e.x)||1; e.face=c.face; return true; }
     if(MAP.trainMon&&MAP.count>8&&Math.abs(P.x-e.x)>tr.R){ e.x+=Math.sign(P.x-e.x)*TRAIN_RUSH; } // 練功房:衝向玩家
     return false;
   }
