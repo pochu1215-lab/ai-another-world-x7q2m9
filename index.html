@@ -833,7 +833,7 @@ addEventListener('keydown', e=>{
   if(e.code==='KeyE'&&MAP&&TELE_IDS.includes(MAP.id)&&Math.abs(P.x-MAP.tele)<60&&!nearExit()){ showTele=true; telePg=Math.floor(Math.max(0,teleList().indexOf(MAP.id))/7); return; }
   if(e.code==='KeyE'&&!e.repeat&&townNpcNear()&&!nearExit()){ const t=townNpcNear(), d=townNpcData(t); dlg={name:d.name,spr:d.spr,col:d.col,lines:d.lines,i:0,done:()=>{}}; dlgLine(); clearLatch(); return; }
   if(e.code==='KeyE'&&!e.repeat&&!dlg&&!EDIT.on){ const nn=npcNear(); if(nn){ delete TALKED[nn.id]; talkTo(nn.id,()=>{}); return; } }
-  if(e.code==='KeyE'){ const nx=nearExit(); if(MAP.id===7&&Math.abs(P.x-640)<90&&!nx){ talkTo('guild',()=>{ if(P.guild.owned){showGuild=true;guildTab=0;} else buyGuildHall(); }); return; } if(TEST_GOLD&&MAP.id===0&&Math.abs(P.x-150)<70&&!nx){ giveTestGold(); return; } if(nx) goExit(nx); else if(MAP.id===0&&Math.abs(P.x-BALANCE.KING_X)<90) talkTo('king'+P.ch,()=>{ if(P.ch===0){ P.ch=1; floatText(P.x,P.y-90,'新目標:'+STORY[1].t,'#ffe066',18); saveGame(); } showQuest=true; }); else if(MAP.id===0&&Math.abs(P.x-BALANCE.MAGIC_X)<90) talkTo('magic',()=>{ showShop=true; showScrolls=true; magicMode=true; }); else if(MAP.id===0&&Math.abs(P.x-BALANCE.SHOP_X)<90) talkTo('shop',()=>{ showShop=true; magicMode=false; }); else if(MAP.id===11){ showUlt=true; } else usePotion('hp'); }
+  if(e.code==='KeyE'){ const nx=nearExit(); if(MAP.id===7&&Math.abs(P.x-640)<90&&!nx){ talkTo('guild',()=>{ if(P.guild.owned){showGuild=true;guildTab=0;} else buyGuildHall(); }); return; } if(TEST_GOLD&&MAP.id===0&&Math.abs(P.x-150)<70&&!nx){ giveTestGold(); return; } if(nx) goExit(nx); else if(MAP.id===0&&Math.abs(P.x-BALANCE.KING_X)<90) talkTo('king'+P.ch,()=>{ if(P.ch===0){ P.ch=1; floatText(P.x,P.y-90,'新目標:'+STORY[1].t,'#ffe066',18); saveGame(); } showQuest=true; }); else if(MAP.id===0&&Math.abs(P.x-BALANCE.MAGIC_X)<90) talkTo('magic',()=>{ showShop=true; showScrolls=true; magicMode=true; }); else if(MAP.id===0&&Math.abs(P.x-BALANCE.SHOP_X)<90) talkTo('shop',()=>{ showShop=true; magicMode=false; }); else if(MAP.id===22&&Math.abs(P.x-700)<90) talkTo('shop',()=>{ showShop=true; magicMode=false; }); else if(MAP.id===22&&Math.abs(P.x-960)<90) talkTo('magic',()=>{ showShop=true; showScrolls=true; magicMode=true; }); else if(MAP.id===11){ showUlt=true; } else usePotion('hp'); }
   if(showGuild){
     if(e.code==='Digit0'){ if(guildTab===1){ guildTab=0; guildPage=0; } else if(guildTab===2&&guildPage+1>=Math.ceil(GSK_KEYS.length/9)){ guildTab=0; guildPage=0; } else guildPage++; return; }
     if(e.code==='Minus'){ guildTab=1; guildPage=0; return; }
@@ -1219,6 +1219,7 @@ const SP=[
  {id:'knife',n:'飛刀',cls:['mage'],req:25,mp:1,cd:.35,price:350,sk:'mana'},
  {id:'ice1',n:'冰凍一',cls:['mage'],req:40,mp:6,cd:1.2,price:800,sk:'mana'},
  {id:'ice2',n:'冰凍二',cls:['mage'],req:80,mp:14,cd:2.2,price:3000,sk:'mana'},
+ {id:'bolt',n:'雷擊',cls:['mage'],req:60,mp:10,cd:1.6,price:8000,sk:'mana'},   // 魔法師專用:前方最近3隻各中一次(自訂,未同 Po 確認)
  {id:'heal1',n:'治療一',cls:['commoner','monk'],req:5,mp:3,cd:1,price:100,sk:'mana',hb:10,hk:1},
  {id:'heal2',n:'治療二',cls:['commoner','monk'],req:20,mp:4,cd:1,price:500,sk:'mana',hb:50,hk:2},
  {id:'heal3',n:'治療三',cls:['monk'],req:35,mp:7,cd:1,price:1000,sk:'mana',hb:100,hk:3},
@@ -1230,6 +1231,7 @@ const SP=[
  {id:'sm3',n:'召喚鏽劍',cls:['summoner'],req:40,mp:6,cd:1.2,price:1200,sk:'summon',m:3},
  {id:'msword',n:'幽冥魔劍',cls:['summoner'],req:50,mp:7,cd:1.2,price:2000,sk:'summon'},
  {id:'sm4',n:'召喚巨妖',cls:['summoner'],req:80,mp:11,cd:2,price:3500,sk:'summon'},
+ {id:'sm5',n:'召喚雷像',cls:['summoner'],req:95,mp:15,cd:2.4,price:9000,sk:'summon'},   // 召喚師最強召喚(自訂,未同 Po 確認)
 ];
 const SPBY=Object.fromEntries(SP.map(x=>[x.id,x]));
 const classOK=x=>!x.cls||x.cls.includes(P.cls);
@@ -1321,10 +1323,12 @@ function doSkill(slot){
     sfx('swing'); if(!fxLow) for(let k=0;k<3;k++) emberSpawn(hx,hy,(Math.random()-.5)*3,-1-Math.random()*2,.4+Math.random()*.3,1,2+Math.random()*2); flashT=Math.max(flashT,0.06); flashC='#ff7a29'; }
   else if(id==='wind') proj({dmg:M*1.1,vx:f*6,r:14,color:'#a5f3fc',kind:'wind',pierce:true,t:2.2});
   else if(id==='knife'){ proj({dmg:M*0.8,vx:f*17,r:5,color:'#e2e8f0',t:.9,y:P.y-12}); proj({dmg:M*0.8,vx:f*17,r:5,color:'#e2e8f0',t:.9,y:P.y+4}); }
+  else if(id==='bolt'){ const ts=enemies.filter(e=>(e.x-P.x)*f>0&&Math.abs(e.x-P.x)<520).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x)).slice(0,3); if(ts.length){ for(const e of ts){ hurtEnemy(e,M*3.2+(e.t.def||0),f*2); spawnRing(e.x,e.y,'#ffe14a'); } flashT=Math.max(flashT,0.08); flashC='#ffe14a'; sfx('swing'); } else floatText(P.x,P.y-30,'前方無目標','#ffe14a'); }
   else if(id==='ice1'){ const e=frontTarget(420); if(e){ hurtEnemy(e,M*2.6+(e.t.def||0),f*3); spawnRing(e.x,e.y,'#8ee8ff'); } else floatText(P.x,P.y-30,'前方無目標','#8ee8ff'); }
   else if(id==='ice2'){ const e=frontTarget(520); if(e){ const n=3+Math.floor(Math.random()*3); for(let i=0;i<n;i++) setTimeout(()=>{ if(enemies.includes(e)){ hurtEnemy(e,Math.min(M*3.4,e.maxhp*0.18)+(e.t.def||0),f*2); spawnRing(e.x,e.y,'#8ee8ff'); } },i*130); floatText(e.x,e.y-40,'冰凍×'+n,'#8ee8ff',16); } else floatText(P.x,P.y-30,'前方無目標','#8ee8ff'); }
   else if(id.startsWith('heal')){ const h=sp.hb+P.skills.mana*sp.hk; P.hp=clamp(P.hp+h,0,maxHP()); floatText(P.x,P.y-34,'+'+h,'#7be3a8',18); for(const a of allies){ a.hp=Math.min(a.maxhp,a.hp+h); } spawnRing(P.x,P.y,'#7be3a8'); if(id==='heal5') P.iframes=Math.max(P.iframes,1.5); }
   else if(id==='msword') summonAlly({x:P.x+f*20,y:P.y-30,hp:1,maxhp:1,t:10,kind:'msword',msword:1,atk:(8+P.skills.msword*0.5),color:'#e5c6ff',fly:true},50); // 魔劍攻擊力取決於魔劍技
+  else if(id==='sm5') summonAlly({x:P.x+f*50,w:48,h:84,hp:(160+P.skills.summon*3),maxhp:(160+P.skills.summon*3),t:18,kind:'sm4',atk:(24+P.skills.summon*0.6),color:'#8d93b8'},100);
   else if(id==='sm4') summonAlly({x:P.x+f*50,w:40,h:36,hp:(60+P.skills.summon*2),maxhp:(60+P.skills.summon*2),t:15,kind:'sm4',atk:(12+P.skills.summon*0.4),color:'#8d6ee0'},80);
   else if(sp.m!==undefined){ const t=ETYPES[sp.m]; const k=1+P.skills.summon/20; const hp=Math.max(10,t.hp)*k; summonAlly({x:P.x+f*40,w:t.w,h:t.h,hp:hp,maxhp:hp,t:12,kind:'sm'+sp.m,atk:Math.max(3,(t.atk||t.touch*2))*(1+P.skills.summon/40),color:t.color,fly:t.fly},sp.req); }
 }
@@ -1756,6 +1760,12 @@ function draw(){
     ctx.fillStyle='#ffe066'; ctx.font='bold 13px system-ui'; ctx.textAlign='center';
     ctx.fillText('按 E 開雜貨店', BALANCE.SHOP_X+30, GROUND_Y-108); ctx.textAlign='left';
   }
+  if(MAP.id===22){ // 雲梯哨站:雜貨店+魔法店(自訂,未同 Po 確認)
+    npc(746, GROUND_Y, '#ffd166', 'npc_shopgirl'); npc(1009, GROUND_Y, '#b78bff', 'npc_magic');
+    ctx.textAlign='center'; ctx.font='bold 13px system-ui';
+    if(Math.abs(P.x-700)<90 && !showShop){ ctx.fillStyle='#ffe066'; ctx.fillText('按 E 開雜貨店', 730, GROUND_Y-108); }
+    if(Math.abs(P.x-960)<90 && !showShop){ ctx.fillStyle='#e5c6ff'; ctx.fillText('按 E 入魔法店買魔法', 969, GROUND_Y-108); }
+    ctx.textAlign='left'; }
   for(const t of TOWN_NPCS){ npc(t.x,GROUND_Y,t.c,t.spr); if(Math.abs(P.x-t.x)<70&&!dlg){ ctx.fillStyle=t.c; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText('按 E 同'+t.name+'傾偈',t.x,GROUND_Y-106); ctx.textAlign='left'; } }
   }
   for(const tr of treasures){ if(drawSprite('item_treasure',tr.x,tr.y+12,28,1,0)){ if(tr.pin){ ctx.fillStyle='rgba(229,198,255,.9)'; ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.fillText('E',tr.x,tr.y-18); ctx.textAlign='left'; } continue; } ctx.fillStyle='#b78bff'; ctx.fillRect(tr.x-8,tr.y-8,16,16); ctx.strokeStyle='#e5c6ff'; ctx.strokeRect(tr.x-8.5,tr.y-8.5,16,16); ctx.fillStyle='#fff'; ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.fillText('?',tr.x,tr.y+4); ctx.textAlign='left'; if(tr.pin){ ctx.fillStyle='rgba(229,198,255,'+(0.5+0.5*Math.sin(time*4+tr.x))+')'; ctx.beginPath(); ctx.arc(tr.x+10*Math.sin(time*2+tr.x),tr.y-22+4*Math.sin(time*3),2.5,0,7); ctx.fill(); } }
