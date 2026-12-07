@@ -2049,6 +2049,7 @@ function bar(x,y,w,h,frac,fc){
 }
 let _hvCv=null; function hurtVignette(){ if(_hvCv) return _hvCv; const c=document.createElement('canvas'); c.width=240; c.height=135; const g=c.getContext('2d'), gr=g.createRadialGradient(120,67,40,120,67,140); gr.addColorStop(0,'rgba(200,20,30,0)'); gr.addColorStop(1,'rgba(200,20,30,.7)'); g.fillStyle=gr; g.fillRect(0,0,240,135); return _hvCv=c; }
 function drawHUD(){
+  ctx.fillStyle='rgba(6,10,22,.4)'; ctx.fillRect(206,12,262,50); ctx.fillRect(6,62,462,132);
   bar(14,14,190,15,P.hp/maxHP(),'#ff5b6a');
   bar(14,33,190,11,P.mp/maxMP(),'#5aa9ff');
   bar(14,48,190,8,P.xp/xpNext(),'#ffe066');
