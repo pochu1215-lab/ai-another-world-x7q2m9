@@ -2033,7 +2033,7 @@ function drawPlayer(){
     ctx.globalCompositeOperation='lighter';
     for(const [lw,col,al] of [[big?16:11,'#6ea8ff',.35],[big?9:6,'#cfe0ff',.7],[3,'#ffffff',1]]){
       ctx.globalAlpha=al*Math.min(1,swing*8); ctx.strokeStyle=col; ctx.lineWidth=lw; ctx.lineCap='round';
-      ctx.beginPath(); ctx.arc(0, 22, R, P.face>0? a0 : Math.PI+0.4, P.face>0? a0+(big?2.2:1.8) : Math.PI+(big?2.6:2.2), P.face<0); ctx.stroke();
+      const pg=Math.min(1,(0.18-swing)/0.11+0.2), sw1=big?2.2:1.8, sw2=big?2.6:2.2; ctx.beginPath(); ctx.arc(0, 22, R, P.face>0? a0 : Math.PI+0.4, P.face>0? a0+sw1*pg : Math.PI+sw2*pg, P.face<0); ctx.stroke();
     }
     ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
   }
