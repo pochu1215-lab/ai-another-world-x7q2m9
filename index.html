@@ -1249,7 +1249,7 @@ function drawThrows(){
   ctx.textAlign='left';
   THROW_SHOP.forEach((it,i)=>{ const y=190+i*52;
     ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-230,y-20,460,42); ctx.strokeStyle='#7be3a8'; ctx.strokeRect(W/2-230.5,y-20.5,460,42);
-    { const sk={dart:'item_dart',knife:'item_knife',boom:'item_boomerang'}[it[0]]; if(sk) drawSprite(sk,W/2-250,y+8,24,1,0); } ctx.fillStyle='#7be3a8'; ctx.font='bold 14px system-ui'; ctx.fillText((i+1)+'. '+it[1],W/2-215,y-2);
+    { const sk={dart:'item_dart',knife:'item_knife',boom:'item_boomerang'}[it[0]]; if(sk) drawSprite(sk,W/2-282,y+6,13,1,0); } ctx.fillStyle='#7be3a8'; ctx.font='bold 14px system-ui'; ctx.fillText((i+1)+'. '+it[1],W/2-215,y-2);
     ctx.fillStyle='#cfd3e6'; ctx.font='12px system-ui'; ctx.fillText(it[3],W/2-100,y-2);
     ctx.fillStyle='#9ab'; ctx.fillText('持有:'+(it[0]==='tfruit'?P.tfruit:P.throws[it[0]]),W/2-100,y+14);
     ctx.fillStyle='#ffd166'; ctx.fillText(it[2]+' 金幣',W/2+150,y+5); });
