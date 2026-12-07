@@ -993,17 +993,17 @@ function drawDex(){
     const y=130+r*52, sn=dexSeen(en.key), k=(P.dex[en.key]&&P.dex[en.key].k)||0;
     ctx.fillStyle='rgba(255,255,255,.06)'; ctx.fillRect(W/2-330,y-24,660,46);
     ctx.strokeStyle=sn?(en.boss?'#ff9f43':'#7be3a8'):'#3a4060'; ctx.strokeRect(W/2-330.5,y-24.5,660,46);
-    dexDrawIcon(en,W/2-296,y+18,en.boss?44:38,sn);
+    ctx.save(); ctx.beginPath(); ctx.rect(W/2-329,y-23,74,44); ctx.clip(); dexDrawIcon(en,W/2-293,y+17,en.boss?40:36,sn); ctx.restore();
     ctx.textAlign='left';
     if(sn){
       ctx.fillStyle=en.boss?'#ff9f43':'#fff'; ctx.font='bold 15px system-ui';
-      ctx.fillText((en.boss?'\u265b ':'')+en.name+(k?('   \u64ca\u6bba\u00d7'+k):''),W/2-256,y-4);
+      ctx.fillText((en.boss?'\u265b ':'')+en.name+(k?('   \u64ca\u6bba\u00d7'+k):''),W/2-256,y-8);
       const hp=en.boss?en.hp:en.t.hp, atk=en.boss?en.atk:en.t.atk, def=en.boss?en.def:(en.t.def||0), spd=en.boss?en.spd:en.t.spd;
       ctx.fillStyle='#cfd3e6'; ctx.font='12px system-ui';
-      ctx.fillText('HP '+hp+'  \u653b '+atk+'  \u9632 '+def+'  \u901f '+spd+(en.t&&en.t.combo?'  \u9023\u65ac\u00d7'+en.t.combo:'')+(en.t&&en.t.dash?'  \u7a81\u9032':''),W/2-256,y+13);
+      ctx.fillText('HP '+hp+'  \u653b '+atk+'  \u9632 '+def+'  \u901f '+spd+(en.t&&en.t.combo?'  \u9023\u65ac\u00d7'+en.t.combo:'')+(en.t&&en.t.dash?'  \u7a81\u9032':''),W/2-256,y+6);
       ctx.fillStyle='#8a93b8'; ctx.font='11px system-ui';
       const dr=en.t&&en.t.drops?en.t.drops.map(d=>ITEMN[d[0]]+' '+Math.round(d[1]*100)+'%').join('\u3001'):(en.boss?'\u661f\u2595\u9435\u00b7\u99b4\u7378\u679c\u00b7\u56de\u529b\u8f22+(\u5730\u5340\u6750\u6599)':'');
-      ctx.fillText('\u51fa\u6c12:'+(en.boss?(MAPS[en.area].name+'(\u9996\u9818)'):dexAreas(en.key))+(dr?'   \u6389\u843d:'+dr:''),W/2-256,y+27);
+      ctx.fillText('\u51fa\u6c12:'+(en.boss?(MAPS[en.area].name+'(\u9996\u9818)'):dexAreas(en.key))+(dr?'   \u6389\u843d:'+dr:''),W/2-256,y+19);
     } else {
       ctx.fillStyle='#5a628a'; ctx.font='bold 15px system-ui'; ctx.fillText('???',W/2-256,y-4);
       ctx.font='12px system-ui'; ctx.fillText('\u672a\u767c\u73fe \u2014 \u53bb\u5404\u500b\u5730\u5340\u63a2\u96aa\u5566',W/2-256,y+13);
