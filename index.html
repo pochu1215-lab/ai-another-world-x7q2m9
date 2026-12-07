@@ -301,7 +301,7 @@ const P = {
   hp:30, mp:5,
   pots:{hp:0,mp:0,hp2:0,mp2:0},
   combo:0, comboT:0, atkCd:0, skillCd:0, iframes:0, hurtT:0, ultCd:0, timeStop:0, regenCd:0, regenT:0, stone:{own:false,on:false},
-  dead:false, deadT:0, jumps:0, changes:0,
+  dead:false, deadT:0, jumps:0, changes:0, ch:0,
 };
 const clsMult = ()=>CLASSES[P.cls].mult;
 const maxHP = ()=>Math.round((P.base.hp + P.legacy.hp));
@@ -323,11 +323,11 @@ const ACCT_KEY='ai-isekai-acct-v1';
 let acct=null; try{acct=JSON.parse(localStorage.getItem(ACCT_KEY)||'null');}catch(e){}
 let cloudDirty=false,cloudBusy=false;
 let saveDirty=false;
-function buildSave(){return {cls:P.cls,gender:P.gender,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,weapons:P.weapons,weapon:P.weapon,armors:P.armors,armor:P.armor,quest:P.quest,medals:P.medals,visited:P.visited,dex:P.dex,starIron:P.starIron,ember:P.ember||0,frost:P.frost||0,guild:P.guild,map:P.map,px:Math.round(P.x),changes:P.changes,stone:P.stone,ts:Date.now()};}
+function buildSave(){return {cls:P.cls,gender:P.gender,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,weapons:P.weapons,weapon:P.weapon,armors:P.armors,armor:P.armor,quest:P.quest,medals:P.medals,visited:P.visited,dex:P.dex,starIron:P.starIron,ember:P.ember||0,frost:P.frost||0,guild:P.guild,map:P.map,px:Math.round(P.x),changes:P.changes,stone:P.stone,ch:P.ch||0,ts:Date.now()};}
 function applySave(s){P.cls=s.cls||'commoner'; P.gender=s.gender||'m'; P.level=s.level||1; P.xp=s.xp||0; P.gold=s.gold||0; P.kills=s.kills||0;
   Object.assign(P.base,s.base||{}); Object.assign(P.legacy,s.legacy||{});
   Object.assign(P.skills,s.skills||{}); Object.assign(P.prof,s.prof||{});
-  Object.assign(P.pots,s.pots||{}); P.scrolls=Object.assign({fire1:true},s.scrolls||{}); P.changes=s.changes||0; P.stone=Object.assign({own:false,on:false},s.stone||{});
+  Object.assign(P.pots,s.pots||{}); P.scrolls=Object.assign({fire1:true},s.scrolls||{}); P.changes=s.changes||0; P.ch=s.ch||0; P.stone=Object.assign({own:false,on:false},s.stone||{});
   Object.assign(P.throws,s.throws||{}); P.tfruit=s.tfruit||0;
   P.weapons=s.weapons||{}; P.weapon=s.weapon||null; P.armors=s.armors||{}; P.armor=s.armor||null;
   P.quest=s.quest||null; P.medals=s.medals||0; P.visited=s.visited||{}; P.dex=s.dex||{}; P.starIron=s.starIron||0; P.ember=s.ember||0; P.frost=s.frost||0;
@@ -497,6 +497,7 @@ function rollItemDrops(e){
   return got;
 }
 function bossDefeated(e){
+  storyBoss(MAP.id);
   bossCd[MAP.id]=Date.now()+180000;
   for(let i=0;i<8;i++) drops.push({kind:'gold',amt:ri(10,25)*Math.max(1,Math.round(e.t.gold/4)),x:e.x,y:e.y-8,vy:-6-Math.random()*3,vx:(Math.random()-.5)*8,life:60});
   for(let i=0;i<2;i++){ drops.push({kind:'hp',amt:1,x:e.x,y:e.y-8,vy:-6,vx:(Math.random()-.5)*6,life:60}); drops.push({kind:'mp',amt:1,x:e.x,y:e.y-8,vy:-6,vx:(Math.random()-.5)*6,life:60}); }
@@ -658,6 +659,7 @@ function drawGuild(){
   ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText('(點此離開)',W/2,H-14); ctx.textAlign='left';
 }
 function goExit(ex){
+  { const bm=storyBlock(ex.to); if(bm){ floatText(P.x,P.y-120,bm,'#ffb86b',16); return; } }
   const price=exitLocked(ex);
   if(price!==null){ floatText(P.x,P.y-120,'未解鎖,需要 '+price+' 金 (儲物室錢莊購買)','#ffb86b'); return; }
   floatText(P.x,P.y-50,'→ '+MAPS[ex.to].name,'#8ecaff',16);
@@ -802,7 +804,7 @@ addEventListener('keydown', e=>{
   if(e.code==='KeyQ') usePotion('hp');
   if(e.code==='KeyR') usePotion('mp');
   if(e.code==='KeyE'&&MAP&&TELE_IDS.includes(MAP.id)&&Math.abs(P.x-MAP.tele)<60&&!nearExit()){ showTele=true; telePg=Math.floor(Math.max(0,teleList().indexOf(MAP.id))/7); return; }
-  if(e.code==='KeyE'){ const nx=nearExit(); if(MAP.id===7&&Math.abs(P.x-640)<90&&!nx){ talkTo('guild',()=>{ if(P.guild.owned){showGuild=true;guildTab=0;} else buyGuildHall(); }); return; } if(TEST_GOLD&&MAP.id===0&&Math.abs(P.x-150)<70&&!nx){ giveTestGold(); return; } if(nx) goExit(nx); else if(MAP.id===0&&Math.abs(P.x-BALANCE.KING_X)<90) talkTo('king',()=>{ showQuest=true; }); else if(MAP.id===0&&Math.abs(P.x-BALANCE.MAGIC_X)<90) talkTo('magic',()=>{ showShop=true; showScrolls=true; magicMode=true; }); else if(MAP.id===0&&Math.abs(P.x-BALANCE.SHOP_X)<90) talkTo('shop',()=>{ showShop=true; magicMode=false; }); else if(MAP.id===11){ showUlt=true; } else usePotion('hp'); }
+  if(e.code==='KeyE'){ const nx=nearExit(); if(MAP.id===7&&Math.abs(P.x-640)<90&&!nx){ talkTo('guild',()=>{ if(P.guild.owned){showGuild=true;guildTab=0;} else buyGuildHall(); }); return; } if(TEST_GOLD&&MAP.id===0&&Math.abs(P.x-150)<70&&!nx){ giveTestGold(); return; } if(nx) goExit(nx); else if(MAP.id===0&&Math.abs(P.x-BALANCE.KING_X)<90) talkTo('king'+P.ch,()=>{ if(P.ch===0){ P.ch=1; floatText(P.x,P.y-90,'新目標:'+STORY[1].t,'#ffe066',18); saveGame(); } showQuest=true; }); else if(MAP.id===0&&Math.abs(P.x-BALANCE.MAGIC_X)<90) talkTo('magic',()=>{ showShop=true; showScrolls=true; magicMode=true; }); else if(MAP.id===0&&Math.abs(P.x-BALANCE.SHOP_X)<90) talkTo('shop',()=>{ showShop=true; magicMode=false; }); else if(MAP.id===11){ showUlt=true; } else usePotion('hp'); }
   if(showGuild){
     if(e.code==='Digit0'){ if(guildTab===1){ guildTab=0; guildPage=0; } else if(guildTab===2&&guildPage+1>=Math.ceil(GSK_KEYS.length/9)){ guildTab=0; guildPage=0; } else guildPage++; return; }
     if(e.code==='Minus'){ guildTab=1; guildPage=0; return; }
@@ -2027,6 +2029,7 @@ function drawHUD(){
   ctx.fillText(CLASSES[P.cls].name+' Lv'+P.level+(P.gender==='f'?' ♀':' ♂')+'  攻×'+clsMult().atk+' 魔×'+clsMult().mag, 212, 26);
   ctx.font='11px system-ui'; ctx.fillStyle='#cfd3e6';
   ctx.fillText('HP '+Math.ceil(P.hp)+'/'+maxHP()+'  MP '+Math.floor(P.mp)+'/'+maxMP(), 212, 42);
+  { const st=STORY[P.ch]; ctx.textAlign='center'; ctx.font='bold 12px system-ui'; ctx.fillStyle='rgba(0,0,0,.55)'; const tt=st?'目標 '+(P.ch+1)+'/'+STORY.length+':'+st.t:'故事完結 · 可繼續練功'; const tw=ctx.measureText(tt).width+20; ctx.fillRect(W/2-tw/2,4,tw,20); ctx.fillStyle=st?'#ffe9a8':'#9be3b4'; ctx.fillText(tt,W/2,18); ctx.textAlign='left'; ctx.font='11px system-ui'; ctx.fillStyle='#cfd3e6'; }
   ctx.fillText('金幣 '+P.gold+'  擊殺 '+P.kills+'  勛章 '+P.medals+'  ·'+(MAP?MAP.name+(MAP.safe?'(安全區)':''):''), 212, 57);
   ctx.fillStyle='#8a93b8';
   ctx.fillText('技能 生命'+P.skills.life+' 魔力'+P.skills.mana+' 力量'+P.skills.power+' 防禦'+P.skills.guard+' · 防具'+(P.armor&&ABY[P.armor]?ABY[P.armor].n+'(防'+DEF()+')':'冇(防'+DEF()+')')+(P.changes?('  轉職×'+P.changes):''), 14, 76);
@@ -2115,6 +2118,31 @@ function uiRow(x,y,w,h,key,label,sub,right,color,disabled){
 }
 function uiFooter(p,text){ ctx.fillStyle=UI.dim; ctx.font='12px system-ui'; ctx.textAlign='center'; ctx.fillText(text,W/2,p.y+p.h-14); }
 // 對話框:E / 空白 / Enter 繼續,Esc 略過。文字預先斷行,逐字顯示
+
+/* ---------------- 故事主線(原創):濃霧侵蝕七區首領,逐個擊敗先開路 ---------------- */
+const STORY_BOSS_AREAS=[1,2,3,4,5,16,17];
+const STORY=[
+ {t:'去皇宮見國王(按 E 對話)'},
+ {t:'擊敗微風草原嘅草靈王',boss:1},{t:'擊敗露珠谷嘅史萊姆王',boss:2},{t:'擊敗眼球洞穴嘅血眼魔',boss:3},
+ {t:'擊敗夜翼林嘅夜翼蝠王',boss:4},{t:'擊敗鏽劍嶺嘅鏽劍將軍',boss:5},{t:'擊敗霜牙山道嘅霜牙狼王',boss:16},{t:'擊敗炎嶽火道嘅炎嶽龍王',boss:17}
+];
+function storyNeed(m){ const i=STORY_BOSS_AREAS.indexOf(m); return i<=0?0:i+1; }
+function storyBlock(m){ // 回傳阻擋訊息;null=可以去(試玩傳送全開時唔鎖)
+  if(TELE_ALL) return null; const n=storyNeed(m); if(P.ch>=n) return null;
+  const b=BOSSES[STORY_BOSS_AREAS[Math.max(0,n-2)]]; return n<=1?'先去皇宮見國王':'濃霧封住前路:先擊敗'+(b?b.name:'上一區首領');
+}
+function storyBoss(id){
+  const c=STORY[P.ch]; if(!c||c.boss!==id) return;
+  P.ch++; const g=300*P.ch; P.gold+=g;
+  floatText(P.x,P.y-90,'章節完成!+'+g+'金','#ffe066',20);
+  banner={t:3,txt:P.ch>=STORY.length?'濃霧散去 — 故事完結(可繼續練功)':'下一目標:'+STORY[P.ch].t}; saveGame();
+}
+function kingData(){
+  const c=P.ch, L=c===0?['勇者,你終於嚟到。','近排七個區嘅首領被濃霧侵蝕,變得兇暴,連路都被封住。','由微風草原開始,逐個擊敗佢哋,封住嘅路就會打開。','去吧。有任務記得返嚟搵我。']
+   : c>=STORY.length?['所有首領都被你擊敗,濃霧散咗。','多謝你,勇者。你可以繼續練功,挑戰練功房嘅亡靈劍。']
+   : ['你已經擊敗咗 '+(c-1)+' 個首領。','下一個目標:'+STORY[c].t+'。','首領一區比一區強,小心準備。'];
+  return {name:'國王',spr:'npc_king',col:'#ffe066',lines:L};
+}
 const DLG_DATA={
   shop:{name:'雜貨店老闆',spr:'npc_shop',col:'#ffd166',lines:['歡迎光臨!出發前記得補給。','藥水係固定回復量:小瓶 +60HP/+40MP,大瓶 +250HP/+150MP。','想買卷軸、武器同投擲道具,入分店睇下。']},
   king:{name:'國王',spr:'npc_king',col:'#ffe066',lines:['勇者,王國需要你嘅力量。','完成任務可以得金幣同勛章,勛章最多四個。','準備好就接任務啦。']},
@@ -2124,7 +2152,7 @@ const DLG_DATA={
 function dlgWrap(txt,maxW){ ctx.font='17px system-ui'; const out=[]; let cur=''; for(const ch of txt){ if(ctx.measureText(cur+ch).width>maxW){ out.push(cur); cur=ch; } else cur+=ch; } if(cur) out.push(cur); return out; }
 function dlgLine(){ dlg.wrap=dlgWrap(dlg.lines[dlg.i],W-80-200); dlg.t0=time; dlg.len=dlg.lines[dlg.i].length; }
 function talkTo(id,done){
-  const d=DLG_DATA[id]; if(!d||TALKED[id]||(id==='guild'&&false)){ done(); return; }
+  const d=id.startsWith('king')?kingData():DLG_DATA[id]; if(!d||TALKED[id]||(id==='guild'&&false)){ done(); return; }
   TALKED[id]=1; dlg={name:d.name,spr:d.spr,col:d.col,lines:d.lines,i:0,done}; dlgLine(); clearLatch();
 }
 function dlgShown(){ return Math.min(dlg.len,Math.floor((time-dlg.t0)*50)); }
