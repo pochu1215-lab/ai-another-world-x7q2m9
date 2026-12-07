@@ -983,7 +983,7 @@ function dexDrawIcon(en,x,yBottom,hh,seen){
   ctx.drawImage(s.c,0,0,s.fw,s.fh,x-dw/2,yBottom-hh,dw,hh); return true;
 }
 function drawDex(){
-  ctx.fillStyle='rgba(8,10,22,.92)'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(8,10,22,.96)'; ctx.fillRect(0,0,W,H);
   const L=dexList(), seenN=L.filter(en=>dexSeen(en.key)).length;
   ctx.textAlign='center'; ctx.fillStyle='#ffd166'; ctx.font='bold 22px system-ui';
   ctx.fillText('\u9b54\u7269\u5716\u7451 \u2014 \u5df2\u767c\u73fe '+seenN+'/'+L.length,W/2,86);
@@ -1130,7 +1130,7 @@ function buyWA(i){
   floatText(P.x,P.y-60,'打造出「晨曦神劍」!攻+25 耐久無限(需劍技35裝備)','#ffe066',18); spawnRing(P.x,P.y,'#ffe066'); saveGame();
 }
 function drawWeapons(){
-  ctx.fillStyle='rgba(8,10,22,.92)'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(8,10,22,.96)'; ctx.fillRect(0,0,W,H);
   ctx.textAlign='center'; ctx.fillStyle='#ffd166'; ctx.font='bold 20px system-ui'; ctx.fillText('武器·防具店(持有後再按即裝備)',W/2,88);
   ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui';
   const eq=P.weapon? WBY[P.weapon].n+' '+(P.weapons[P.weapon]<0?'∞':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur) : '空手';
@@ -1243,7 +1243,7 @@ function buyThrow(i){
   floatText(P.x,P.y-60,'買咗 '+it[1],'#ffe066'); saveGame();
 }
 function drawThrows(){
-  ctx.fillStyle='rgba(8,10,22,.92)'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(8,10,22,.96)'; ctx.fillRect(0,0,W,H);
   ctx.textAlign='center'; ctx.fillStyle='#ffd166'; ctx.font='bold 20px system-ui'; ctx.fillText('投擲·馴獸道具店',W/2,110);
   ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; gfill('金幣:'+P.gold+'  投擲技'+P.skills.throw+' 馴獸技'+P.skills.tame+'  · 按數字購買 · 0/Esc 返回',W/2,138);
   ctx.textAlign='left';
