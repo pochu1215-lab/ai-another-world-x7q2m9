@@ -1627,7 +1627,7 @@ function drawStatus(){
     const names={life:'生命',mana:'魔力',power:'力量',guard:'防禦',summon:'召喚',tame:'馴獸',throw:'投擲',msword:'魔劍',fist:'格鬥',sword:'劍',blade:'刀',staff:'杖'};
     const desc={life:'每秒回復HP·被打成長',mana:'回復MP·施法成長·卷軸門檻',power:'攻擊成長·命中成長',guard:'防禦成長·被打成長',summon:'上限=(技/需求)+1',tame:'馴獸成功率·魔獸能力·獸戰鬥成長',throw:'飛射射程·投擲命中成長',msword:'幽冥魔劍攻擊·魔劍命中成長',fist:'空手命中成長',sword:'裝備劍類·劍命中成長',blade:'裝備刀類·刀命中成長',staff:'裝備杖類·杖命中成長'};
     Object.keys(names).forEach((k,i)=>{ const col=i<6?0:1, row=i%6, cx=36+col*205, y=100+row*60;
-      const ik={life:'hp_potion',mana:'mp_potion',power:'sword',guard:'armor',summon:'scroll',tame:'gem',msword:'sword',sword:'sword',blade:'sword',staff:'staff'}[k], hi=ik?icoDraw(ik,cx,y-14,20):(k==='throw'?drawSprite('item_dart',cx+10,y+2,10,1,0):false), tx=hi?cx+24:cx;
+      const ik={life:'hp_potion',mana:'mp_potion',power:'sword',guard:'shield',summon:'scroll',tame:'gem',msword:'sword',sword:'sword',blade:'sword',staff:'staff'}[k], hi=ik?icoDraw(ik,cx,y-14,20):(k==='throw'?drawSprite('item_dart',cx+10,y+2,10,1,0):false), tx=hi?cx+24:cx;
       ctx.fillStyle='#9fd0ff'; ctx.font='bold 14px system-ui'; ctx.fillText(names[k]+' Lv'+P.skills[k],tx,y);
       ctx.fillStyle='#7a86a8'; ctx.font='10px system-ui'; ctx.fillText(desc[k],tx,y+14);
       const pct=clamp(P.prof[k]/profNext(k),0,1);
