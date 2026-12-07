@@ -662,7 +662,7 @@ function drawGuild(){
     const gp=Math.ceil(GSK_KEYS.length/9); if(guildPage>=gp) guildPage=0;
     GSK_KEYS.slice(guildPage*9,guildPage*9+9).forEach((k,i)=>{
       const lv=gskLv(k), cost=GSK_PRICE(lv), maxed=lv>=GSK_MAX;
-      gRow(i,y,'幫技·'+skillName(k)+' Lv'+lv+'/10 '+(maxed?'(滿級)':'→ 升級 '+cost+' 金'),!maxed,()=>{ if(!P.guild.gsk){ floatText(P.x,P.y-60,'先解鎖技能開發室','#ffb86b'); return; } if(lv<GSK_MAX&&payFund(cost)){ P.guild.gskills[k]=lv+1; saveGame(); } }); y+=30;
+      gRow(i,y,'幫技·'+skillName(k)+' Lv'+lv+'/10 '+(maxed?'(滿級)':'→ 升級 '+cost+' 金'),!maxed,()=>{ if(!P.guild.gsk){ floatText(P.x,P.y-60,'先解鎖技能開發室','#ffb86b'); return; } if(lv<GSK_MAX&&payFund(cost)){ P.guild.gskills[k]=lv+1; saveGame(); } }); skillIcon(k,W/2-326,y-12,22); y+=30;
     });
     if(gp>1){ ctx.fillStyle='#ffd166'; ctx.font='bold 14px system-ui'; ctx.fillText('0 下一頁 ('+(guildPage+1)+'/'+gp+')  (可點擊)',W/2-288,y+8); guildPageY=y+8; } else guildPageY=-1;
   }
@@ -2276,6 +2276,7 @@ const ART2={"tree_round": {"s": "data:image/webp;base64,UklGRqIUAABXRUJQVlA4WAoA
 const ART_IMG={}; for(const k in ART2){ const im=new Image(); im.src=ART2[k].s; ART_IMG[k]=im; }
 function fistIcon(x,y,s){ ctx.save(); ctx.fillStyle='#f3c9a0'; ctx.strokeStyle='#8a5a3a'; ctx.lineWidth=1.2; const u=s/20; ctx.beginPath(); ctx.roundRect(x+3*u,y+5*u,14*u,11*u,3*u); ctx.fill(); ctx.stroke(); for(let i=0;i<4;i++){ ctx.beginPath(); ctx.roundRect(x+(3.5+i*3.4)*u,y+2*u,3*u,6*u,1.5*u); ctx.fill(); ctx.stroke(); } ctx.beginPath(); ctx.roundRect(x+1*u,y+9*u,5*u,3.5*u,1.7*u); ctx.fill(); ctx.stroke(); ctx.restore(); return true; }
 function gfill(s,x,y){ ctx.fillText(s,x,y); if(ctx.textAlign==='center'){ const w=ctx.measureText(s).width; icoDraw('gold',x-w/2-20,y-14,16); } }
+function skillIcon(k,x,y,s){ const m={life:'hp_potion',mana:'mp_potion',power:'sword',guard:'shield',summon:'scroll',tame:'tfruit',msword:'sword',sword:'sword',blade:'sword',staff:'staff'}[k]; if(m) return icoDraw(m,x,y,s); if(k==='throw') return drawSprite('item_dart',x+s/2,y+s*0.75,10,1,0); if(k==='fist') return fistIcon(x,y,s); return false; }
 function stashIcon(k,x,y){ const m={hp:'hp_potion',mp:'mp_potion',tfruit:'tfruit'}[k]; if(m) return icoDraw(m,x,y,24); const sp={dart:'item_dart',knife:'item_knife',boom:'item_boomerang'}[k]; if(sp) return drawSprite(sp,x+12,y+17,12,1,0); return false; }
 function icoDraw(k,x,y,sz){ const im=artOk('ico_'+k); if(im) ctx.drawImage(im,x,y,sz,sz); return !!im; }
 function artOk(k){ const im=ART_IMG[k]; return im&&im.complete&&im.naturalWidth?im:null; }
