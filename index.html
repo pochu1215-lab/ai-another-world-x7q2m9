@@ -1612,6 +1612,7 @@ function drawFormulas(tab){
       rows.forEach((r,i)=>{ ctx.fillStyle=r[1]?'#ffe066':'#a9b4d6'; ctx.font=(r[1]?'bold ':'')+fs+'px system-ui'; ctx.fillText(r[0],x0,100+i*lh); }); break; } }
 }
 function drawStatus(){
+  ctx.lineWidth=1;
   if(!showStatus) return;
   ctx.fillStyle='rgba(6,10,20,.94)'; ctx.fillRect(14,40,W-28,470);
   ctx.strokeStyle='#8ecaff'; ctx.strokeRect(14.5,40.5,W-28,470);
@@ -1789,16 +1790,17 @@ function draw(){
   ctx.textAlign='left';
   ctx.restore();
   if(P.hurtT>0&&!P.dead){ const vg=hurtVignette(); ctx.globalAlpha=clamp(P.hurtT/BALANCE.HURT_FLASH_SEC,0,1)*.75; ctx.drawImage(vg,0,0,W,H); ctx.globalAlpha=1; }   // 受傷紅邊(預畫貼圖,每幀一次 drawImage)
-  drawHUD();
+  ctx.lineWidth=1; drawHUD();
   { const bs=enemies.find(q=>q.t.boss); if(bs&&MAP&&!MAP.safe&&Math.abs(bs.x-P.x)<900){ const bw=420,bx=W/2-bw/2; ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(bx-4,126,bw+8,26); ctx.fillStyle='#3a1a1a'; ctx.fillRect(bx,130,bw,10); ctx.fillStyle='#ff5a4a'; ctx.fillRect(bx,130,bw*clamp(bs.hp/bs.maxhp,0,1),10); ctx.fillStyle='#ffd166'; ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.fillText('♛ '+bs.t.name+'  '+Math.max(0,Math.ceil(bs.hp))+'/'+bs.maxhp,W/2,149); ctx.textAlign='left'; } }
   if(MAP&&banner.t>0){ ctx.globalAlpha=Math.min(1,banner.t); ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(W/2-170,76,340,40); ctx.fillStyle='#fff'; ctx.font='bold 20px system-ui'; ctx.textAlign='center'; ctx.fillText(banner.txt,W/2,103); ctx.textAlign='left'; ctx.globalAlpha=1; }
   if(TEST_GOLD&&MAP&&MAP.safe&&!showShop&&!showClassMenu&&!showTele&&!showQuest&&!showDex){ ctx.fillStyle='rgba(255,209,102,.18)'; ctx.fillRect(TG_BTN.x,TG_BTN.y,TG_BTN.w,TG_BTN.h); ctx.strokeStyle='#ffd166'; ctx.strokeRect(TG_BTN.x+.5,TG_BTN.y+.5,TG_BTN.w,TG_BTN.h); ctx.fillStyle='#ffd166'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText('試玩 +100,000金',TG_BTN.x+TG_BTN.w/2,TG_BTN.y+20); ctx.font='9px system-ui'; ctx.fillStyle='#bba'; ctx.fillText('測試功能',TG_BTN.x+TG_BTN.w/2,TG_BTN.y+42); ctx.textAlign='left'; }
   if(flashT>0){ ctx.globalAlpha=clamp(flashT*3,0,.7); ctx.fillStyle=flashC; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1; }
   if(P.hurtT>0){ ctx.fillStyle='rgba(255,60,60,'+(P.hurtT*0.8)+')'; ctx.fillRect(0,0,W,H); }
-  if(!P.dead && P.hp<maxHP()*0.25){ const a=0.25+0.2*Math.sin(time*6); ctx.strokeStyle='rgba(255,60,60,'+a+')'; ctx.lineWidth=8; ctx.strokeRect(0,0,W,H); if(!P.lowHpT||time>P.lowHpT){ P.lowHpT=time+3; floatText(P.x,P.y-66,'HP 危險!','#ff6b6b',16); } }
+  if(!P.dead && P.hp<maxHP()*0.25){ const a=0.25+0.2*Math.sin(time*6); ctx.strokeStyle='rgba(255,60,60,'+a+')'; ctx.lineWidth=8; ctx.strokeRect(0,0,W,H); ctx.lineWidth=1; if(!P.lowHpT||time>P.lowHpT){ P.lowHpT=time+3; floatText(P.x,P.y-66,'HP 危險!','#ff6b6b',16); } }
   if(P.timeStop>0){ ctx.fillStyle='rgba(110,160,255,.16)'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#8ecaff'; ctx.font='bold 16px system-ui'; ctx.textAlign='center'; ctx.fillText('時之凝滯 '+P.timeStop.toFixed(1)+'s',W/2,150); ctx.textAlign='left'; }
   if(showGuild) drawGuild();
   if(showUlt) drawUlt();
+  ctx.lineWidth=1; ctx.lineCap='butt'; ctx.setLineDash&&ctx.setLineDash([]);
   if(showShop) drawShop();
   else if(showClassMenu) drawClassMenu();
   else if(showTele) drawTele();
