@@ -2079,7 +2079,7 @@ function drawScrolls(){
   ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText('職業:'+(CLSN[P.cls]||P.cls)+'  金幣:'+P.gold+'  魔力技'+P.skills.mana+' 召喚技'+P.skills.summon+'  · 按數字購買 · 0/Esc 離開',W/2,114);
   const LA=shopScrolls(); const sp=Math.ceil(LA.length/9); if(scrollPage>=sp) scrollPage=0; const L=LA.slice(scrollPage*9,scrollPage*9+9); ctx.textAlign='left';
   L.forEach((x,i)=>{ const y=150+i*36; const ok=P.skills[x.sk]>=x.req, own=!!P.scrolls[x.id];
-    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-16,500,32); ctx.strokeStyle=own?'#556':ok?'#7be3a8':'#b78bff'; ctx.strokeRect(W/2-250.5,y-16.5,500,32);
+    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-16,500,32); ctx.strokeStyle=own?'#556':ok?'#7be3a8':'#b78bff'; ctx.strokeRect(W/2-250.5,y-16.5,500,32); ctx.globalAlpha=own?.45:1; icoDraw('scroll',W/2-282,y-14,28); ctx.globalAlpha=1;
     ctx.fillStyle=own?'#778':ok?'#7be3a8':'#d9c4ff'; ctx.font='bold 14px system-ui'; ctx.fillText((i+1)+'. '+x.n,W/2-236,y+5);
     ctx.fillStyle='#cfd3e6'; ctx.font='12px system-ui'; ctx.fillText('需要'+skillName(x.sk)+'技 '+x.req+'  MP'+x.mp+(x.cls&&x.cls.length<4?'  ('+x.cls.map(c=>CLSN[c]||c).join('/')+'限定)':''),W/2-110,y+5);
     ctx.textAlign='right'; ctx.fillStyle=own?'#778':'#ffd166'; ctx.fillText(own?'已學':x.price+' 金',W/2+236,y+5); ctx.textAlign='left'; });
