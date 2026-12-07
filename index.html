@@ -538,9 +538,9 @@ function spawnEnemy(){
 }
 /* 進入地圖:清走舊地圖嘅怪/掉落,寵物跟隨 */
 /* 效能:霜牙(sprites9)同炎嶽(sprites10)美術大約1MB,遊戲開始後先背景載入,入嗰區之前會優先載 */
-const LAZY_ART={9:'sprites9.js',10:'sprites10.js',11:'sprites11.js',12:'sprites12.js',13:'sprites13.js',14:'sprites14.js',15:'sprites15.js',16:'sprites16.js',17:'sprites17.js',18:'sprites18.js',19:'sprites19.js',20:'sprites20.js',21:'sprites21.js',22:'sprites22.js',23:'sprites23.js',24:'sprites24.js',25:'sprites25.js',26:'sprites26.js',27:'sprites27.js',28:'sprites28.js',29:'sprites29.js'}, lazyDone={};
+const LAZY_ART={9:'sprites9.js',10:'sprites10.js',11:'sprites11.js',12:'sprites12.js',13:'sprites13.js',14:'sprites14.js',15:'sprites15.js',16:'sprites16.js',17:'sprites17.js',18:'sprites18.js',19:'sprites19.js',20:'sprites20.js',21:'sprites21.js',22:'sprites22.js',23:'sprites23.js',24:'sprites24.js',25:'sprites25.js',26:'sprites26.js',27:'sprites27.js',28:'sprites28.js',29:'sprites29.js',30:'sprites30.js'}, lazyDone={};
 function lazyArt(n){ if(lazyDone[n]) return; lazyDone[n]=1; const sc=document.createElement('script'); sc.src=LAZY_ART[n]; sc.async=true; document.head.appendChild(sc); }
-lazyArt(11); lazyArt(12); lazyArt(13); lazyArt(14); lazyArt(15); lazyArt(16); lazyArt(17); lazyArt(18); lazyArt(19); lazyArt(20); lazyArt(21); lazyArt(22); lazyArt(23); lazyArt(24); lazyArt(25); lazyArt(26); lazyArt(27); lazyArt(28); lazyArt(29);
+lazyArt(11); lazyArt(12); lazyArt(13); lazyArt(14); lazyArt(15); lazyArt(16); lazyArt(17); lazyArt(18); lazyArt(19); lazyArt(20); lazyArt(21); lazyArt(22); lazyArt(23); lazyArt(24); lazyArt(25); lazyArt(26); lazyArt(27); lazyArt(28); lazyArt(29); lazyArt(30);
 setTimeout(()=>{ lazyArt(9); setTimeout(()=>lazyArt(10),2500); },3000);
 function loadMap(id,tx){
   if(id===16) lazyArt(9); if(id===17) lazyArt(10);
@@ -1249,7 +1249,7 @@ function drawThrows(){
   ctx.textAlign='left';
   THROW_SHOP.forEach((it,i)=>{ const y=190+i*52;
     ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-230,y-20,460,42); ctx.strokeStyle='#7be3a8'; ctx.strokeRect(W/2-230.5,y-20.5,460,42);
-    { const sk={dart:'item_dart',knife:'item_knife',boom:'item_boomerang'}[it[0]]; if(sk) drawSprite(sk,W/2-282,y+6,13,1,0); } ctx.fillStyle='#7be3a8'; ctx.font='bold 14px system-ui'; ctx.fillText((i+1)+'. '+it[1],W/2-215,y-2);
+    { const sk={dart:'item_dart',knife:'item_knife',boom:'item_boomerang'}[it[0]]; if(sk) drawSprite(sk,W/2-282,y+6,13,1,0); else icoDraw(it[0],W/2-284,y-10,22); } ctx.fillStyle='#7be3a8'; ctx.font='bold 14px system-ui'; ctx.fillText((i+1)+'. '+it[1],W/2-215,y-2);
     ctx.fillStyle='#cfd3e6'; ctx.font='12px system-ui'; ctx.fillText(it[3],W/2-100,y-2);
     ctx.fillStyle='#9ab'; ctx.fillText('持有:'+(it[0]==='tfruit'?P.tfruit:P.throws[it[0]]),W/2-100,y+14);
     ctx.fillStyle='#ffd166'; ctx.fillText(it[2]+' 金幣',W/2+150,y+5); });
@@ -1627,7 +1627,7 @@ function drawStatus(){
     const names={life:'生命',mana:'魔力',power:'力量',guard:'防禦',summon:'召喚',tame:'馴獸',throw:'投擲',msword:'魔劍',fist:'格鬥',sword:'劍',blade:'刀',staff:'杖'};
     const desc={life:'每秒回復HP·被打成長',mana:'回復MP·施法成長·卷軸門檻',power:'攻擊成長·命中成長',guard:'防禦成長·被打成長',summon:'上限=(技/需求)+1',tame:'馴獸成功率·魔獸能力·獸戰鬥成長',throw:'飛射射程·投擲命中成長',msword:'幽冥魔劍攻擊·魔劍命中成長',fist:'空手命中成長',sword:'裝備劍類·劍命中成長',blade:'裝備刀類·刀命中成長',staff:'裝備杖類·杖命中成長'};
     Object.keys(names).forEach((k,i)=>{ const col=i<6?0:1, row=i%6, cx=36+col*205, y=100+row*60;
-      const ik={life:'hp_potion',mana:'mp_potion',power:'sword',guard:'shield',summon:'scroll',tame:'gem',msword:'sword',sword:'sword',blade:'sword',staff:'staff'}[k], hi=ik?icoDraw(ik,cx,y-14,20):(k==='throw'?drawSprite('item_dart',cx+10,y+2,10,1,0):false), tx=hi?cx+24:cx;
+      const ik={life:'hp_potion',mana:'mp_potion',power:'sword',guard:'shield',summon:'scroll',tame:'tfruit',msword:'sword',sword:'sword',blade:'sword',staff:'staff'}[k], hi=ik?icoDraw(ik,cx,y-14,20):(k==='throw'?drawSprite('item_dart',cx+10,y+2,10,1,0):false), tx=hi?cx+24:cx;
       ctx.fillStyle='#9fd0ff'; ctx.font='bold 14px system-ui'; ctx.fillText(names[k]+' Lv'+P.skills[k],tx,y);
       ctx.fillStyle='#7a86a8'; ctx.font='10px system-ui'; ctx.fillText(desc[k],tx,y+14);
       const pct=clamp(P.prof[k]/profNext(k),0,1);
