@@ -526,6 +526,7 @@ function spawnEnemy(){
   if(MAP.trainMon){ const by=ETBY(); const pick=MAP.trainMon[ri(0,MAP.trainMon.length-1)]; const t0=by[pick[0]]; const t=areaType(t0,pick[1]);
     enemies.push({t, x:(MAP.count>8? trainSpawnX() : ri(400,MAP.w-260)), y:GROUND_Y-t.h, w:t.w,h:t.h, vx:0,vy:0, hp:t.hp, maxhp:t.hp, face:-1, touchCd:0, hurtT:0, phase:Math.random()*6.28, tele:0, xpPool:Math.round(BALANCE.MON_XP(t)*(t.areaXp||1))});
     return; }
+  if(MAP.zones&&MAP.zones.length){ const z=MAP.zones[ri(0,MAP.zones.length-1)], t0=ETBY()[z.k]; if(t0){ const t=areaType(t0,MAP.id); enemies.push({t, x:ri(z.x1,z.x2), y:t.fly? GROUND_Y-140-Math.random()*80 : GROUND_Y-t.h, w:t.w,h:t.h, vx:0,vy:0, hp:t.hp, maxhp:t.hp, face:-1, touchCd:0, hurtT:0, phase:Math.random()*6.28, tele:0, xpPool:Math.round(BALANCE.MON_XP(t)*(t.areaXp||1))}); return; } }
   const by=ETBY(); const sum=MAP.mon.reduce((a,m)=>a+m[1],0); let r=Math.random()*sum, t=by[MAP.mon[0][0]];
   for(const m of MAP.mon){ r-=m[1]; if(r<0){ t=by[m[0]]; break; } }
   t=areaType(t,MAP.id);
@@ -816,6 +817,7 @@ addEventListener('keydown', e=>{
   if(e.code==='KeyE'&&!e.repeat&&chestNear()&&!nearExit()){ openChest(chestNear()); return; }
   if(e.code==='KeyE'&&MAP&&TELE_IDS.includes(MAP.id)&&Math.abs(P.x-MAP.tele)<60&&!nearExit()){ showTele=true; telePg=Math.floor(Math.max(0,teleList().indexOf(MAP.id))/7); return; }
   if(e.code==='KeyE'&&!e.repeat&&townNpcNear()&&!nearExit()){ const t=townNpcNear(), d=townNpcData(t); dlg={name:d.name,spr:d.spr,col:d.col,lines:d.lines,i:0,done:()=>{}}; dlgLine(); clearLatch(); return; }
+  if(e.code==='KeyE'&&!e.repeat&&!dlg&&!EDIT.on){ const nn=npcNear(); if(nn){ delete TALKED[nn.id]; talkTo(nn.id,()=>{}); return; } }
   if(e.code==='KeyE'){ const nx=nearExit(); if(MAP.id===7&&Math.abs(P.x-640)<90&&!nx){ talkTo('guild',()=>{ if(P.guild.owned){showGuild=true;guildTab=0;} else buyGuildHall(); }); return; } if(TEST_GOLD&&MAP.id===0&&Math.abs(P.x-150)<70&&!nx){ giveTestGold(); return; } if(nx) goExit(nx); else if(MAP.id===0&&Math.abs(P.x-BALANCE.KING_X)<90) talkTo('king'+P.ch,()=>{ if(P.ch===0){ P.ch=1; floatText(P.x,P.y-90,'新目標:'+STORY[1].t,'#ffe066',18); saveGame(); } showQuest=true; }); else if(MAP.id===0&&Math.abs(P.x-BALANCE.MAGIC_X)<90) talkTo('magic',()=>{ showShop=true; showScrolls=true; magicMode=true; }); else if(MAP.id===0&&Math.abs(P.x-BALANCE.SHOP_X)<90) talkTo('shop',()=>{ showShop=true; magicMode=false; }); else if(MAP.id===11){ showUlt=true; } else usePotion('hp'); }
   if(showGuild){
     if(e.code==='Digit0'){ if(guildTab===1){ guildTab=0; guildPage=0; } else if(guildTab===2&&guildPage+1>=Math.ceil(GSK_KEYS.length/9)){ guildTab=0; guildPage=0; } else guildPage++; return; }
@@ -1668,7 +1670,7 @@ function draw(){
   for(let i=0;i<6;i++){ const bx=i*640-(camX*0.55%640); hill(bx-100, 440, 360, 110); }
   }
   ctx.save(); ctx.translate(-camX+sx, sy);
-  drawDecor(); drawChests(); drawRamps();
+  drawDecor(); drawNpcs(); drawChests(); drawRamps();
   for(const pl of platforms){
     if(pl.x+pl.w<camX-40||pl.x>camX+W+40) continue;
     drawTiles(pl,TH);
@@ -2274,6 +2276,8 @@ function artOk(k){ const im=ART_IMG[k]; return im&&im.complete&&im.naturalWidth?
 const TREE_KINDS=['round','pine','snowpine','dead','sign','door_v','door_d','shopsign','int1','int2','int3','int4','int5','int6','int7','int8','portal','bridge','pgrass','pstone','p2_1','p2_2','p2_3','p2_4','p2_5','p2_6'], THEME_TREE={grass:'round',forest:'round',valley:'round',town:'round',snow:'snowpine',lava:'dead',cave:'dead',ridge:'pine',pass:'pine',hall:'round',train:'pine',med:'round'};
 function platTopAt(x){ let y=GROUND_Y+70; for(const q of platforms){ if(x>=q.x&&x<=q.x+q.w&&q.y<y) y=q.y; } return y>GROUND_Y+60?GROUND_Y:y; }
 const PROP_H={sign:90,door_v:150,door_d:150,shopsign:80,int1:110,int2:110,int3:110,int4:110,int5:110,int6:110,int7:110,int8:130,portal:160,bridge:44,pgrass:44,pstone:44,p2_1:70,p2_2:70,p2_3:70,p2_4:70,p2_5:70,p2_6:70};
+function drawNpcs(){ const L=MAP&&MAP.npcs; if(!L||!L.length) return; for(const n of L){ if(n.x<camX-80||n.x>camX+W+80) continue; const d=DLG_DATA[n.id]; if(!d) continue; const yb=platTopAt(n.x)+2; if(!drawSprite(d.spr,n.x,yb,96,1,time)){ ctx.fillStyle=d.col; ctx.fillRect(n.x-14,yb-64,28,64); } if(Math.abs(P.x-n.x)<80){ ctx.fillStyle='#ffe9a8'; ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.fillText('E 對話',n.x,yb-104); } } }
+function npcNear(){ const L=MAP&&MAP.npcs; if(!L) return null; return L.find(n=>Math.abs(P.x-n.x)<80&&DLG_DATA[n.id])||null; }
 function drawDecor(){ const dc=MAP.decor; if(!dc||!dc.length) return; for(const d of dc){ if(d.x<camX-80||d.x>camX+W+80) continue; const pk=PROP_H[d.k]?'prop_'+d.k:'tree_'+(d.k==='tree'?'round':d.k); const im=artOk(pk); if(!im) continue; const a=ART2[pk], hh=PROP_H[d.k]||130, ww=hh*a.w/a.h; ctx.drawImage(im,d.x-ww/2,(PROP_H[d.k]?platTopAt(d.x)+2:GROUND_Y+4)-hh,ww,hh); } }
 function chestKey(c){ return MAP.id+'_'+c.x; }
 function chestNear(){ if(!MAP||!MAP.chests) return null; return MAP.chests.find(c=>!P.chests[chestKey(c)]&&Math.abs(P.x-c.x)<55&&Math.abs(P.y+P.h-platTopAt(c.x))<70)||null; }
@@ -2288,14 +2292,14 @@ function rampCollide(){ const rs=MAP&&MAP.ramps; if(!rs) return; for(const r of 
   else if(feet>sy+mg&&feet<=r.y+r.h+6&&P.y<r.y+r.h){ const hi=r.dir>0?r.x+r.w:r.x, lo=r.dir>0?r.x:r.x+r.w; if(Math.abs(P.x-hi)<Math.abs(P.x-lo)){ P.x=hi+(r.dir>0?1:-1); P.vx=0; } } } }
 
 /* ---------------- 地圖編輯器 v1 (F2):畫平台/擦走/擺地刺/改地圖闊度,存 localStorage + 匯出 JSON ---------------- */
-const EDIT={on:false,tree:'round',skin:'grass',tool:1,drag:null,undo:[],mx:0,my:0,msg:''};
+const EDIT={mon:'sprout',npc:'shop',on:false,tree:'round',skin:'grass',tool:1,drag:null,undo:[],mx:0,my:0,msg:''};
 const EDIT_KEY='aaw_mapedits', EDIT_SNAP=32;
-function editApplySaved(){ try{ const o=JSON.parse(localStorage.getItem(EDIT_KEY)||'{}'); for(const id in o){ const m=MAPS[id], d=o[id]; if(!m) continue; if(d.plats) m.plats=d.plats; if(d.traps) m.traps=d.traps; if(d.w) m.w=d.w; if(d.exits) m.exits=d.exits; if(d.decor) m.decor=d.decor; if(d.chests) m.chests=d.chests; if(d.bg) m.bg=d.bg; if(d.ramps) m.ramps=d.ramps; if(d.start!==undefined) m.start=d.start; } }catch(e){} }
+function editApplySaved(){ try{ const o=JSON.parse(localStorage.getItem(EDIT_KEY)||'{}'); for(const id in o){ const m=MAPS[id], d=o[id]; if(!m) continue; if(d.plats) m.plats=d.plats; if(d.traps) m.traps=d.traps; if(d.w) m.w=d.w; if(d.exits) m.exits=d.exits; if(d.decor) m.decor=d.decor; if(d.chests) m.chests=d.chests; if(d.zones) m.zones=d.zones; if(d.npcs) m.npcs=d.npcs; if(d.bg) m.bg=d.bg; if(d.ramps) m.ramps=d.ramps; if(d.start!==undefined) m.start=d.start; } }catch(e){} }
 editApplySaved();
-function editSnapshot(){ EDIT.undo.push(JSON.stringify({p:MAP.plats,t:MAP.traps,w:MAP.w,e:MAP.exits,s:MAP.start,d:MAP.decor,r:MAP.ramps,c:MAP.chests})); if(EDIT.undo.length>60) EDIT.undo.shift(); }
+function editSnapshot(){ EDIT.undo.push(JSON.stringify({p:MAP.plats,t:MAP.traps,w:MAP.w,e:MAP.exits,s:MAP.start,d:MAP.decor,r:MAP.ramps,c:MAP.chests,z:MAP.zones,n:MAP.npcs})); if(EDIT.undo.length>60) EDIT.undo.shift(); }
 function editRefresh(){ platforms=buildPlatforms(MAP); WORLD_W=MAP.w; }
-function editSave(){ try{ const o=JSON.parse(localStorage.getItem(EDIT_KEY)||'{}'); o[MAP.id]={plats:MAP.plats,traps:MAP.traps||[],w:MAP.w,exits:MAP.exits,start:MAP.start,decor:MAP.decor,bg:MAP.bg,ramps:MAP.ramps,chests:MAP.chests}; localStorage.setItem(EDIT_KEY,JSON.stringify(o)); EDIT.msg='已儲存(只喺呢部瀏覽器)'; }catch(e){ EDIT.msg='儲存失敗'; } }
-function editExport(){ const d=JSON.stringify({id:MAP.id,name:MAP.name,w:MAP.w,theme:MAP.theme,plats:MAP.plats,traps:MAP.traps||[],exits:MAP.exits||[],mon:MAP.mon||[]},null,1); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([d],{type:'application/json'})); a.download='map_'+MAP.id+'.json'; a.click(); EDIT.msg='已匯出 map_'+MAP.id+'.json'; }
+function editSave(){ try{ const o=JSON.parse(localStorage.getItem(EDIT_KEY)||'{}'); o[MAP.id]={plats:MAP.plats,traps:MAP.traps||[],w:MAP.w,exits:MAP.exits,start:MAP.start,decor:MAP.decor,bg:MAP.bg,ramps:MAP.ramps,chests:MAP.chests,zones:MAP.zones,npcs:MAP.npcs}; localStorage.setItem(EDIT_KEY,JSON.stringify(o)); EDIT.msg='已儲存(只喺呢部瀏覽器)'; }catch(e){ EDIT.msg='儲存失敗'; } }
+function editExport(){ const d=JSON.stringify({id:MAP.id,name:MAP.name,w:MAP.w,theme:MAP.theme,plats:MAP.plats,traps:MAP.traps||[],exits:MAP.exits||[],mon:MAP.mon||[],zones:MAP.zones||[],npcs:MAP.npcs||[]},null,1); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([d],{type:'application/json'})); a.download='map_'+MAP.id+'.json'; a.click(); EDIT.msg='已匯出 map_'+MAP.id+'.json'; }
 function editToggle(){
   if(!EDIT.on){ if(dlg||showShop||showStatus||showTele||showQuest||showGuild||showClassMenu||showUlt) return; EDIT.on=true; if(!MAP.plats) MAP.plats=platforms.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,sk:p.sk})); MAP.traps=MAP.traps||[]; EDIT.undo=[]; EDIT.msg='編輯模式:1平台 2擦平台 3地刺 4擦地刺 5改闊度 6加門 7擦門 8起點 9刷皮膚 0樹 Q換皮膚 T全圖套主題皮膚 B換背景 V換樹種 R斜坡 F擦斜坡 方向鍵移鏡頭 Ctrl+Z還原 Ctrl+S存 X匯出 F2離開'; }
   else { EDIT.on=false; EDIT.drag=null; const x=P.x; loadMap(MAP.id,x); }
@@ -2307,7 +2311,7 @@ function editKey(e){
   e.preventDefault();
   const c=e.code;
   if(c>='Digit1'&&c<='Digit8'){ EDIT.tool=+c.slice(5); if(EDIT.tool===5){ const v=parseInt(prompt('地圖闊度(px,720-60000)',MAP.w),10); if(v>=720&&v<=60000){ editSnapshot(); MAP.w=v; const g=MAP.plats[0]; if(g&&g.y===GROUND_Y) g.w=v; editRefresh(); } EDIT.tool=1; } return true; }
-  if(c==='KeyZ'&&(e.ctrlKey||e.metaKey)){ const u=EDIT.undo.pop(); if(u){ const o=JSON.parse(u); MAP.plats=o.p; MAP.traps=o.t; MAP.w=o.w; MAP.exits=o.e; MAP.start=o.s; MAP.decor=o.d; MAP.chests=o.c; MAP.ramps=o.r; editRefresh(); } return true; }
+  if(c==='KeyZ'&&(e.ctrlKey||e.metaKey)){ const u=EDIT.undo.pop(); if(u){ const o=JSON.parse(u); MAP.plats=o.p; MAP.traps=o.t; MAP.w=o.w; MAP.exits=o.e; MAP.start=o.s; MAP.decor=o.d; MAP.chests=o.c; MAP.zones=o.z; MAP.npcs=o.n; MAP.ramps=o.r; editRefresh(); } return true; }
   if(c==='KeyS'&&(e.ctrlKey||e.metaKey)){ editSave(); return true; }
   if(c==='KeyX'){ editExport(); return true; }
   if(c==='KeyB'){ const L=[null,'town2','cave2','forest2'], i=L.indexOf(MAP.bg||null); MAP.bg=L[(i+1)%L.length]||undefined; bgTheme=null; EDIT.msg='背景:'+(MAP.bg||MAP.theme); return true; }
@@ -2317,6 +2321,10 @@ function editKey(e){
   if(c==='KeyV'){ EDIT.tree=TREE_KINDS[(TREE_KINDS.indexOf(EDIT.tree)+1)%TREE_KINDS.length]; EDIT.tool=10; EDIT.msg='樹:'+EDIT.tree; return true; }
   if(c==='KeyR'){ EDIT.tool=11; EDIT.msg='斜坡:由低點向右/左拖(45度)'; return true; }
   if(c==='KeyF'){ EDIT.tool=12; return true; }
+  if(c==='KeyY'){ EDIT.tool=14; EDIT.msg='刷怪區:拖曳劃範圍(U換怪種:'+EDIT.mon+'),點一下現有區=刪除'; return true; }
+  if(c==='KeyU'){ const L=ETYPES.filter(t=>!t.boss).map(t=>t.key); EDIT.mon=L[(L.indexOf(EDIT.mon)+1)%L.length]; EDIT.tool=14; EDIT.msg='刷怪區怪種:'+EDIT.mon; return true; }
+  if(c==='KeyK'){ EDIT.tool=15; EDIT.msg='NPC:點擊放置/移除(L換NPC:'+EDIT.npc+')'; return true; }
+  if(c==='KeyL'){ const L=['shop','magic','guild']; EDIT.npc=L[(L.indexOf(EDIT.npc)+1)%L.length]; EDIT.tool=15; EDIT.msg='NPC種類:'+EDIT.npc; return true; }
   if(c==='KeyC'){ EDIT.tool=13; EDIT.msg='寶箱:點擊放置/移除(V循環裝飾:樹/路牌/門/招牌)'; return true; }
   if(c==='ArrowLeft') camX=clamp(camX-(e.shiftKey?600:120),0,Math.max(0,MAP.w-W));
   if(c==='ArrowRight') camX=clamp(camX+(e.shiftKey?600:120),0,Math.max(0,MAP.w-W));
@@ -2332,12 +2340,14 @@ cv.addEventListener('mousedown',e=>{ if(!EDIT.on) return; const p=editWorld(e), 
   else if(EDIT.tool===11){ EDIT.drag={x:sx,y:sy,x2:sx,ramp:true}; }
   else if(EDIT.tool===12){ const i=(MAP.ramps||[]).findIndex(r=>p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h); if(i>=0){ editSnapshot(); MAP.ramps.splice(i,1); } }
   else if(EDIT.tool===9){ const q=MAP.plats.find(q=>p.x>=q.x&&p.x<=q.x+q.w&&p.y>=q.y-6&&p.y<=q.y+q.h+6); if(q){ editSnapshot(); q.sk=EDIT.skin; editRefresh(); } }
+  else if(EDIT.tool===14){ EDIT.drag={x:sx,y:sy,x2:sx,zone:true}; }
+  else if(EDIT.tool===15){ MAP.npcs=MAP.npcs||[]; const i=MAP.npcs.findIndex(c=>Math.abs(c.x-p.x)<40); editSnapshot(); if(i>=0) MAP.npcs.splice(i,1); else MAP.npcs.push({x:sx,id:EDIT.npc}); }
   else if(EDIT.tool===13){ MAP.chests=MAP.chests||[]; const i=MAP.chests.findIndex(c=>Math.abs(c.x-p.x)<40); editSnapshot(); if(i>=0) MAP.chests.splice(i,1); else MAP.chests.push({x:sx}); }
   else if(EDIT.tool===10){ MAP.decor=MAP.decor||[]; const i=MAP.decor.findIndex(d=>Math.abs(d.x-p.x)<40); editSnapshot(); if(i>=0) MAP.decor.splice(i,1); else MAP.decor.push({k:EDIT.tree,x:sx}); }
   else if(EDIT.tool===4){ const i=MAP.traps.findIndex(t=>Math.abs(t[1]+(t[2]||0)/2-p.x)<60); if(i>=0){ editSnapshot(); MAP.traps.splice(i,1); const j=traps.findIndex(t=>t.k==='spike'&&Math.abs(t.x+(t.w||0)/2-p.x)<60); if(j>=0) traps.splice(j,1); } }
 });
 cv.addEventListener('mousemove',e=>{ if(!EDIT.on) return; const p=editWorld(e); EDIT.mx=p.x; EDIT.my=p.y; if(EDIT.drag) EDIT.drag.x2=Math.round(p.x/EDIT_SNAP)*EDIT_SNAP; });
-addEventListener('mouseup',()=>{ if(!EDIT.on||!EDIT.drag) return; const d=EDIT.drag; EDIT.drag=null; if(d.ramp){ const rw=Math.abs(d.x2-d.x); if(rw>=EDIT_SNAP){ editSnapshot(); MAP.ramps=MAP.ramps||[]; MAP.ramps.push({x:Math.min(d.x,d.x2),y:d.y-rw,w:rw,h:rw,dir:d.x2>=d.x?1:-1,sk:EDIT.skin}); } return; } const x=Math.min(d.x,d.x2), w=Math.abs(d.x2-d.x); if(w>=EDIT_SNAP){ editSnapshot(); MAP.plats.push({x,y:d.y,w,h:18,sk:EDIT.skin}); editRefresh(); } });
+addEventListener('mouseup',()=>{ if(!EDIT.on||!EDIT.drag) return; const d=EDIT.drag; EDIT.drag=null; if(d.zone){ const x1=Math.min(d.x,d.x2), x2=Math.max(d.x,d.x2); MAP.zones=MAP.zones||[]; if(x2-x1<EDIT_SNAP){ const i=MAP.zones.findIndex(z=>d.x>=z.x1&&d.x<=z.x2); if(i>=0){ editSnapshot(); MAP.zones.splice(i,1); } } else { editSnapshot(); MAP.zones.push({x1,x2,k:EDIT.mon}); } return; } if(d.ramp){ const rw=Math.abs(d.x2-d.x); if(rw>=EDIT_SNAP){ editSnapshot(); MAP.ramps=MAP.ramps||[]; MAP.ramps.push({x:Math.min(d.x,d.x2),y:d.y-rw,w:rw,h:rw,dir:d.x2>=d.x?1:-1,sk:EDIT.skin}); } return; } const x=Math.min(d.x,d.x2), w=Math.abs(d.x2-d.x); if(w>=EDIT_SNAP){ editSnapshot(); MAP.plats.push({x,y:d.y,w,h:18,sk:EDIT.skin}); editRefresh(); } });
 function drawEdit(){
   ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0);
   ctx.save(); ctx.translate(-camX,0);
@@ -2346,11 +2356,14 @@ function drawEdit(){
   ctx.strokeStyle='#ff5b6a'; for(const t of MAP.traps||[]) ctx.strokeRect(t[1],GROUND_Y-16,t[2]||64,16);
   ctx.strokeStyle='#c89af0'; for(const r of MAP.ramps||[]){ ctx.beginPath(); if(r.dir>0){ ctx.moveTo(r.x,r.y+r.h); ctx.lineTo(r.x+r.w,r.y); ctx.lineTo(r.x+r.w,r.y+r.h);} else { ctx.moveTo(r.x+r.w,r.y+r.h); ctx.lineTo(r.x,r.y); ctx.lineTo(r.x,r.y+r.h);} ctx.closePath(); ctx.stroke(); }
   if(EDIT.drag&&EDIT.drag.ramp){ const d=EDIT.drag, rw=Math.abs(d.x2-d.x), sg=d.x2>=d.x?1:-1; ctx.strokeStyle='#8ecaff'; ctx.beginPath(); ctx.moveTo(d.x,d.y); ctx.lineTo(d.x+sg*rw,d.y-rw); ctx.lineTo(d.x+sg*rw,d.y); ctx.closePath(); ctx.stroke(); }
-  else if(EDIT.drag){ const d=EDIT.drag; ctx.strokeStyle='#8ecaff'; ctx.strokeRect(Math.min(d.x,d.x2),d.y,Math.abs(d.x2-d.x),18); }
+  else if(EDIT.drag&&!EDIT.drag.zone){ const d=EDIT.drag; ctx.strokeStyle='#8ecaff'; ctx.strokeRect(Math.min(d.x,d.x2),d.y,Math.abs(d.x2-d.x),18); }
+  for(const z of MAP.zones||[]){ ctx.fillStyle='rgba(123,227,168,.16)'; ctx.fillRect(z.x1,GROUND_Y-60,z.x2-z.x1,60); ctx.strokeStyle='#7be3a8'; ctx.strokeRect(z.x1,GROUND_Y-60,z.x2-z.x1,60); ctx.fillStyle='#7be3a8'; ctx.font='bold 11px system-ui'; ctx.textAlign='left'; ctx.fillText('刷怪:'+z.k,z.x1+4,GROUND_Y-46); }
+  if(EDIT.drag&&EDIT.drag.zone){ const d=EDIT.drag; ctx.strokeStyle='#bef264'; ctx.strokeRect(Math.min(d.x,d.x2),GROUND_Y-60,Math.abs(d.x2-d.x),60); }
+  ctx.strokeStyle='#f0abfc'; for(const n of MAP.npcs||[]) ctx.strokeRect(n.x-24,platTopAt(n.x)-90,48,90);
   ctx.strokeStyle='#8ecaff'; for(const q of MAP.exits||[]) if(q.kind==='door') ctx.strokeRect(q.x-30,GROUND_Y-90,60,90); if(MAP.start!==undefined){ ctx.strokeStyle='#7be3a8'; ctx.strokeRect(MAP.start-10,GROUND_Y-46,20,46); }
   ctx.restore();
   ctx.fillStyle='rgba(0,0,0,.7)'; ctx.fillRect(0,H-52,W,26); ctx.fillStyle='#ffe9a8'; ctx.font='bold 12px system-ui'; ctx.textAlign='left';
-  ctx.fillText('[編輯 地圖'+MAP.id+' 闊'+MAP.w+'] 工具:'+['','平台','擦平台','地刺','擦地刺','闊度','加門','擦門','起點','刷皮膚','樹('+EDIT.tree+',再按=擦)','斜坡','擦斜坡'][EDIT.tool]+' 皮膚:'+EDIT.skin+'  x='+Math.round(EDIT.mx)+' y='+Math.round(EDIT.my)+'   '+EDIT.msg,10,H-35);
+  ctx.fillText('[編輯 地圖'+MAP.id+' 闊'+MAP.w+'] 工具:'+['','平台','擦平台','地刺','擦地刺','闊度','加門','擦門','起點','刷皮膚','樹('+EDIT.tree+',再按=擦)','斜坡','擦斜坡','寶箱','刷怪區('+EDIT.mon+')','NPC('+EDIT.npc+')'][EDIT.tool]+' 皮膚:'+EDIT.skin+'  x='+Math.round(EDIT.mx)+' y='+Math.round(EDIT.my)+'   '+EDIT.msg,10,H-35);
 }
 function loop(now){
   const dt = Math.min((now-last)/1000, .05); last=now;
