@@ -2041,7 +2041,7 @@ function monsterSpriteKey(e,dk){
   if(typeof SPRITES==='undefined') return null;
   if(e.t.boss){ if(SPRITES['mon_boss_'+dk]) return 'mon_boss_'+dk; if(['blob','bat','skel','eye','sprout'].includes(dk)&&SPRITES['mon_'+dk]) return 'mon_'+dk; return null; }
   // 有專屬圖嘅原生 key 先用 sprite;draw alias(跳跳菇/水靈/夜蛾)保持矢量,避免又變返換色
-  if(['sprout','blob','bat','skel','eye','gblob','knight','hopper','wisp','moth','snowbunny','mushroom','skelw','batimp'].includes(e.t.key)&&SPRITES['mon_'+e.t.key]) return 'mon_'+e.t.key;
+  if(['sprout','blob','bat','skel','eye','gblob','knight','hopper','wisp','moth','snowbunny','mushroom','skelw','batimp','sparkblob','thunderhawk','colossus','galewolf','skyknight'].includes(e.t.key)&&SPRITES['mon_'+e.t.key]) return 'mon_'+e.t.key;
   return null;
 }
 function playerSpriteKey(){
