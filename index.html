@@ -533,8 +533,9 @@ function spawnEnemy(){
 }
 /* 進入地圖:清走舊地圖嘅怪/掉落,寵物跟隨 */
 /* 效能:霜牙(sprites9)同炎嶽(sprites10)美術大約1MB,遊戲開始後先背景載入,入嗰區之前會優先載 */
-const LAZY_ART={9:'sprites9.js',10:'sprites10.js'}, lazyDone={};
+const LAZY_ART={9:'sprites9.js',10:'sprites10.js',11:'sprites11.js'}, lazyDone={};
 function lazyArt(n){ if(lazyDone[n]) return; lazyDone[n]=1; const sc=document.createElement('script'); sc.src=LAZY_ART[n]; sc.async=true; document.head.appendChild(sc); }
+lazyArt(11);
 setTimeout(()=>{ lazyArt(9); setTimeout(()=>lazyArt(10),2500); },3000);
 function loadMap(id,tx){
   if(id===16) lazyArt(9); if(id===17) lazyArt(10);
@@ -1644,8 +1645,9 @@ function draw(){
   ctx.clearRect(0,0,W,H);
   const sx = (Math.random()-0.5)*shake, sy=(Math.random()-0.5)*shake;
   const TH=THEMES[MAP.theme]||THEMES.town;
-  const bgS=spriteDef('bg_'+MAP.theme);
-  if(bgS&&bgLayerOn(MAP.theme,bgS)){ const pan=(WORLD_W>W)?(camX/(WORLD_W-W)):0;
+  let bgk=MAP.bg||MAP.theme; if(bgk!==MAP.theme&&!SPRITES['bg_'+bgk]) bgk=MAP.theme;
+  const bgS=spriteDef('bg_'+bgk);
+  if(bgS&&bgLayerOn(bgk,bgS)){ const pan=(WORLD_W>W)?(camX/(WORLD_W-W)):0;
     document.getElementById('bgi').style.transform='translate3d('+((-(bgDims.dw-W)*pan*0.5)*scale)+'px,'+((-(bgDims.dh-H)/2)*scale)+'px,0)'; }
   else {
   bgLayerOff();
@@ -2146,6 +2148,7 @@ function storyBoss(id){
   floatText(P.x,P.y-90,'章節完成!+'+g+'金','#ffe066',20);
   banner={t:3,txt:P.ch>=STORY.length?'濃霧散去 — 故事完結(可繼續練功)':'下一目標:'+STORY[P.ch].t}; saveGame();
 }
+MAPS[0].bg='town2'; MAPS[3].bg='cave2';
 const TOWN_NPCS=[{id:'elder',x:930,spr:'npc_elder',name:'村長',c:'#9be3b4'},{id:'fortune',x:1170,spr:'npc_fortuneteller',name:'占卜師',c:'#e5a8ff'}];
 function townNpcNear(){ if(!MAP||MAP.id!==0) return null; return TOWN_NPCS.find(t=>Math.abs(P.x-t.x)<70)||null; }
 function townNpcData(t){
@@ -2257,14 +2260,14 @@ function drawDecor(){ const dc=MAP.decor; if(!dc||!dc.length) return; const im=T
 /* ---------------- 地圖編輯器 v1 (F2):畫平台/擦走/擺地刺/改地圖闊度,存 localStorage + 匯出 JSON ---------------- */
 const EDIT={on:false,skin:'grass',tool:1,drag:null,undo:[],mx:0,my:0,msg:''};
 const EDIT_KEY='aaw_mapedits', EDIT_SNAP=32;
-function editApplySaved(){ try{ const o=JSON.parse(localStorage.getItem(EDIT_KEY)||'{}'); for(const id in o){ const m=MAPS[id], d=o[id]; if(!m) continue; if(d.plats) m.plats=d.plats; if(d.traps) m.traps=d.traps; if(d.w) m.w=d.w; if(d.exits) m.exits=d.exits; if(d.decor) m.decor=d.decor; if(d.start!==undefined) m.start=d.start; } }catch(e){} }
+function editApplySaved(){ try{ const o=JSON.parse(localStorage.getItem(EDIT_KEY)||'{}'); for(const id in o){ const m=MAPS[id], d=o[id]; if(!m) continue; if(d.plats) m.plats=d.plats; if(d.traps) m.traps=d.traps; if(d.w) m.w=d.w; if(d.exits) m.exits=d.exits; if(d.decor) m.decor=d.decor; if(d.bg) m.bg=d.bg; if(d.start!==undefined) m.start=d.start; } }catch(e){} }
 editApplySaved();
 function editSnapshot(){ EDIT.undo.push(JSON.stringify({p:MAP.plats,t:MAP.traps,w:MAP.w,e:MAP.exits,s:MAP.start,d:MAP.decor})); if(EDIT.undo.length>60) EDIT.undo.shift(); }
 function editRefresh(){ platforms=buildPlatforms(MAP); WORLD_W=MAP.w; }
-function editSave(){ try{ const o=JSON.parse(localStorage.getItem(EDIT_KEY)||'{}'); o[MAP.id]={plats:MAP.plats,traps:MAP.traps||[],w:MAP.w,exits:MAP.exits,start:MAP.start,decor:MAP.decor}; localStorage.setItem(EDIT_KEY,JSON.stringify(o)); EDIT.msg='已儲存(只喺呢部瀏覽器)'; }catch(e){ EDIT.msg='儲存失敗'; } }
+function editSave(){ try{ const o=JSON.parse(localStorage.getItem(EDIT_KEY)||'{}'); o[MAP.id]={plats:MAP.plats,traps:MAP.traps||[],w:MAP.w,exits:MAP.exits,start:MAP.start,decor:MAP.decor,bg:MAP.bg}; localStorage.setItem(EDIT_KEY,JSON.stringify(o)); EDIT.msg='已儲存(只喺呢部瀏覽器)'; }catch(e){ EDIT.msg='儲存失敗'; } }
 function editExport(){ const d=JSON.stringify({id:MAP.id,name:MAP.name,w:MAP.w,theme:MAP.theme,plats:MAP.plats,traps:MAP.traps||[],exits:MAP.exits||[],mon:MAP.mon||[]},null,1); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([d],{type:'application/json'})); a.download='map_'+MAP.id+'.json'; a.click(); EDIT.msg='已匯出 map_'+MAP.id+'.json'; }
 function editToggle(){
-  if(!EDIT.on){ if(dlg||showShop||showStatus||showTele||showQuest||showGuild||showClassMenu||showUlt) return; EDIT.on=true; if(!MAP.plats) MAP.plats=platforms.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,sk:p.sk})); MAP.traps=MAP.traps||[]; EDIT.undo=[]; EDIT.msg='編輯模式:1平台 2擦平台 3地刺 4擦地刺 5改闊度 6加門 7擦門 8起點 9刷皮膚 0樹 Q換皮膚 T全圖套主題皮膚 方向鍵移鏡頭 Ctrl+Z還原 Ctrl+S存 X匯出 F2離開'; }
+  if(!EDIT.on){ if(dlg||showShop||showStatus||showTele||showQuest||showGuild||showClassMenu||showUlt) return; EDIT.on=true; if(!MAP.plats) MAP.plats=platforms.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,sk:p.sk})); MAP.traps=MAP.traps||[]; EDIT.undo=[]; EDIT.msg='編輯模式:1平台 2擦平台 3地刺 4擦地刺 5改闊度 6加門 7擦門 8起點 9刷皮膚 0樹 Q換皮膚 T全圖套主題皮膚 B換背景 方向鍵移鏡頭 Ctrl+Z還原 Ctrl+S存 X匯出 F2離開'; }
   else { EDIT.on=false; EDIT.drag=null; const x=P.x; loadMap(MAP.id,x); }
 }
 function editWorld(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width*W+camX, y:(e.clientY-r.top)/r.height*H}; }
@@ -2277,6 +2280,7 @@ function editKey(e){
   if(c==='KeyZ'&&(e.ctrlKey||e.metaKey)){ const u=EDIT.undo.pop(); if(u){ const o=JSON.parse(u); MAP.plats=o.p; MAP.traps=o.t; MAP.w=o.w; MAP.exits=o.e; MAP.start=o.s; MAP.decor=o.d; editRefresh(); } return true; }
   if(c==='KeyS'&&(e.ctrlKey||e.metaKey)){ editSave(); return true; }
   if(c==='KeyX'){ editExport(); return true; }
+  if(c==='KeyB'){ const L=[null,'town2','cave2','forest2'], i=L.indexOf(MAP.bg||null); MAP.bg=L[(i+1)%L.length]||undefined; bgTheme=null; EDIT.msg='背景:'+(MAP.bg||MAP.theme); return true; }
   if(c==='KeyQ'){ EDIT.skin=SKINS[(SKINS.indexOf(EDIT.skin)+1)%SKINS.length]; EDIT.msg='皮膚:'+EDIT.skin; return true; }
   if(c==='KeyT'){ editSnapshot(); const k=THEME_SKIN[MAP.theme]||'stone'; for(const q of MAP.plats) q.sk=k; editRefresh(); EDIT.msg='全部平台套用主題皮膚:'+k; return true; }
   if(c==='Digit9'||c==='Digit0'){ EDIT.tool=c==='Digit9'?9:10; return true; }
