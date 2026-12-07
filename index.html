@@ -533,9 +533,9 @@ function spawnEnemy(){
 }
 /* 進入地圖:清走舊地圖嘅怪/掉落,寵物跟隨 */
 /* 效能:霜牙(sprites9)同炎嶽(sprites10)美術大約1MB,遊戲開始後先背景載入,入嗰區之前會優先載 */
-const LAZY_ART={9:'sprites9.js',10:'sprites10.js',11:'sprites11.js',12:'sprites12.js',13:'sprites13.js',14:'sprites14.js',15:'sprites15.js',16:'sprites16.js',17:'sprites17.js',18:'sprites18.js',19:'sprites19.js',20:'sprites20.js'}, lazyDone={};
+const LAZY_ART={9:'sprites9.js',10:'sprites10.js',11:'sprites11.js',12:'sprites12.js',13:'sprites13.js',14:'sprites14.js',15:'sprites15.js',16:'sprites16.js',17:'sprites17.js',18:'sprites18.js',19:'sprites19.js',20:'sprites20.js',21:'sprites21.js',22:'sprites22.js'}, lazyDone={};
 function lazyArt(n){ if(lazyDone[n]) return; lazyDone[n]=1; const sc=document.createElement('script'); sc.src=LAZY_ART[n]; sc.async=true; document.head.appendChild(sc); }
-lazyArt(11); lazyArt(12); lazyArt(13); lazyArt(14); lazyArt(15); lazyArt(16); lazyArt(17); lazyArt(18); lazyArt(19); lazyArt(20);
+lazyArt(11); lazyArt(12); lazyArt(13); lazyArt(14); lazyArt(15); lazyArt(16); lazyArt(17); lazyArt(18); lazyArt(19); lazyArt(20); lazyArt(21); lazyArt(22);
 setTimeout(()=>{ lazyArt(9); setTimeout(()=>lazyArt(10),2500); },3000);
 function loadMap(id,tx){
   if(id===16) lazyArt(9); if(id===17) lazyArt(10);
@@ -1998,8 +1998,8 @@ function playerSpriteKey(){
   const st=P.atkCd>0.1?'attack':(Math.abs(P.vx)>0.6?'walk':'idle');
   if((P.cls==='commoner'||P.cls==='warrior'||P.cls==='mage'||P.cls==='summoner'||P.cls==='monk'||P.cls==='tamer')&&g==='f'&&P.atkCd>0&&P.atkMax&&SPRITES[P.cls+'_f_attack2']) return P.cls+'_f_attack2';
   if((P.cls==='warrior'||P.cls==='mage'||P.cls==='summoner'||P.cls==='monk'||P.cls==='tamer')&&g==='f'&&st==='walk'&&SPRITES[P.cls+'_f_walk2']) return P.cls+'_f_walk2';
-  if(P.cls==='warrior'&&g==='m'&&P.atkCd>0&&P.atkMax&&SPRITES.warrior_m_attack2) return 'warrior_m_attack2';
-  if(P.cls==='warrior'&&g==='m'&&st==='walk'&&SPRITES.warrior_m_walk2) return 'warrior_m_walk2';
+  if((P.cls==='warrior'||P.cls==='mage'||P.cls==='monk')&&g==='m'&&P.atkCd>0&&P.atkMax&&SPRITES[P.cls+'_m_attack2']) return P.cls+'_m_attack2';
+  if((P.cls==='warrior'||P.cls==='mage'||P.cls==='monk')&&g==='m'&&st==='walk'&&SPRITES[P.cls+'_m_walk2']) return P.cls+'_m_walk2';
   if(P.cls==='commoner'&&g==='f'&&st==='walk'&&SPRITES.commoner_f_walk2) return 'commoner_f_walk2';
   const cand=[P.cls+'_'+g+'_'+st, P.cls+'_'+g+'_idle', P.cls+'_m_'+st, P.cls+'_m_idle'];
   return cand.find(k=>typeof SPRITES!=='undefined'&&SPRITES[k])||null;
@@ -2010,7 +2010,7 @@ function drawPlayer(){
   if(P.iframes>0 && Math.floor(time*16)%2===0) ctx.globalAlpha=.45;
   const bob = P.onGround? Math.sin(time*10)*1.5 : 0;
   const psk=playerSpriteKey();
-  if(!(psk&&drawSprite(psk,0,P.h+bob,P.h*2.1*(psk==='commoner_f_walk2'||psk==='commoner_f_attack2'?1.2:1),P.face,(psk==='warrior_m_attack2'||psk==='commoner_f_attack2'||psk==='warrior_f_attack2'||psk==='mage_f_attack2'||psk==='summoner_f_attack2'||psk==='monk_f_attack2'||psk==='tamer_f_attack2')?Math.min(psk==='mage_f_attack2'?3.99:4.99,(1-Math.max(0,P.atkCd)/P.atkMax)*(psk==='mage_f_attack2'?4:5)):time))){
+  if(!(psk&&drawSprite(psk,0,P.h+bob,P.h*2.1*(psk==='commoner_f_walk2'||psk==='commoner_f_attack2'?1.2:1),P.face,(psk==='warrior_m_attack2'||psk==='mage_m_attack2'||psk==='monk_m_attack2'||psk==='commoner_f_attack2'||psk==='warrior_f_attack2'||psk==='mage_f_attack2'||psk==='summoner_f_attack2'||psk==='monk_f_attack2'||psk==='tamer_f_attack2')?Math.min(psk==='mage_f_attack2'?3.99:4.99,(1-Math.max(0,P.atkCd)/P.atkMax)*(psk==='mage_f_attack2'?4:5)):time))){
   ctx.fillStyle=c;
   ctx.fillRect(-P.w/2, 12+bob, P.w, P.h-12-bob);
   ctx.beginPath(); ctx.arc(0, 6+bob, 9, 0, 7); ctx.fill();
