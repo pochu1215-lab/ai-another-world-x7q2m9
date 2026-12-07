@@ -86,8 +86,6 @@ Object.assign(SPRITES,{
 <script src="sprites6.js"></script>
 <script src="sprites7.js"></script>
 <script src="sprites8.js"></script>
-<script src="sprites9.js"></script>
-<script src="sprites10.js"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -533,7 +531,12 @@ function spawnEnemy(){
     touchCd:0, hurtT:0, phase:Math.random()*6.28, tele:0, xpPool:Math.round(BALANCE.MON_XP(t)*(t.areaXp||1))});
 }
 /* 進入地圖:清走舊地圖嘅怪/掉落,寵物跟隨 */
+/* 效能:霜牙(sprites9)同炎嶽(sprites10)美術大約1MB,遊戲開始後先背景載入,入嗰區之前會優先載 */
+const LAZY_ART={9:'sprites9.js',10:'sprites10.js'}, lazyDone={};
+function lazyArt(n){ if(lazyDone[n]) return; lazyDone[n]=1; const sc=document.createElement('script'); sc.src=LAZY_ART[n]; sc.async=true; document.head.appendChild(sc); }
+setTimeout(()=>{ lazyArt(9); setTimeout(()=>lazyArt(10),2500); },3000);
 function loadMap(id,tx){
+  if(id===16) lazyArt(9); if(id===17) lazyArt(10);
   const m=MAPS[id]||MAPS[0]; MAP=m; P.map=m.id; WORLD_W=m.w; platforms=buildPlatforms(m);
   enemies.length=0; drops.length=0; orbs.length=0; projectiles.length=0; firewaves.length=0; EMB.t.fill(0); treasures.length=0;
   traps.length=0; (m.traps||[]).forEach((a,i)=>{ traps.push(a[0]==='spike'? {k:'spike',x:a[1],w:a[2],y:GROUND_Y,dmg:8+m.id*3} : a[0]==='rock'? {k:'rock',x:a[1],dmg:14+m.id*3,cyc:4+i*0.6,tt:i*1.1,hit:false} : {k:'flame',x:a[1],dmg:10+m.id*3,cyc:4.4,tt:i*2.1}); });
