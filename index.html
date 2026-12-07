@@ -553,9 +553,9 @@ function spawnEnemy(){
 }
 /* 進入地圖:清走舊地圖嘅怪/掉落,寵物跟隨 */
 /* 效能:霜牙(sprites9)同炎嶽(sprites10)美術大約1MB,遊戲開始後先背景載入,入嗰區之前會優先載 */
-const LAZY_ART={9:'sprites9.js',10:'sprites10.js',11:'sprites11.js',12:'sprites12.js',13:'sprites13.js',14:'sprites14.js',15:'sprites15.js',16:'sprites16.js',17:'sprites17.js',18:'sprites18.js',19:'sprites19.js',20:'sprites20.js',21:'sprites21.js',22:'sprites22.js',23:'sprites23.js',24:'sprites24.js',25:'sprites25.js',26:'sprites26.js',27:'sprites27.js',28:'sprites28.js',29:'sprites29.js',30:'sprites30.js'}, lazyDone={};
+const LAZY_ART={9:'sprites9.js',10:'sprites10.js',11:'sprites11.js',12:'sprites12.js',13:'sprites13.js',14:'sprites14.js',15:'sprites15.js',16:'sprites16.js',17:'sprites17.js',18:'sprites18.js',19:'sprites19.js',20:'sprites20.js',21:'sprites21.js',22:'sprites22.js',23:'sprites23.js',24:'sprites24.js',25:'sprites25.js',26:'sprites26.js',27:'sprites27.js',28:'sprites28.js',29:'sprites29.js',30:'sprites30.js',31:'sprites31.js'}, lazyDone={};
 function lazyArt(n){ if(lazyDone[n]) return; lazyDone[n]=1; const sc=document.createElement('script'); sc.src=LAZY_ART[n]; sc.async=true; document.head.appendChild(sc); }
-lazyArt(11); lazyArt(12); lazyArt(13); lazyArt(14); lazyArt(15); lazyArt(16); lazyArt(17); lazyArt(18); lazyArt(19); lazyArt(20); lazyArt(21); lazyArt(22); lazyArt(23); lazyArt(24); lazyArt(25); lazyArt(26); lazyArt(27); lazyArt(28); lazyArt(29); lazyArt(30);
+lazyArt(11); lazyArt(12); lazyArt(13); lazyArt(14); lazyArt(15); lazyArt(16); lazyArt(17); lazyArt(18); lazyArt(19); lazyArt(20); lazyArt(21); lazyArt(22); lazyArt(23); lazyArt(24); lazyArt(25); lazyArt(26); lazyArt(27); lazyArt(28); lazyArt(29); lazyArt(30); lazyArt(31);
 setTimeout(()=>{ lazyArt(9); setTimeout(()=>lazyArt(10),2500); },3000);
 function loadMap(id,tx){
   if(id===16) lazyArt(9); if(id===17) lazyArt(10);
@@ -2021,7 +2021,7 @@ function drawSprite(key,x,yBottom,h,face,animT){
   ctx.restore(); return true;
 }
 const NMS={wolf:{p:'fw',H:44,boss:'wk',HB:88},golem:{p:'ig',H:84},lavablob:{p:'lb',H:52},firecrow:{p:'fc',H:54,fly:1},flamewar:{p:'fm',H:88,boss:'fd',HB:170},
-  sparkblob:{p:'lb',H:54},thunderhawk:{p:'fc',H:56,fly:1},colossus:{p:'ig',H:94},galewolf:{p:'fw',H:46},skyknight:{p:'fm',H:84}};   // 雷鳴荒原/雲海浮島:暫借現有美術(待專屬美術)   // 霜牙山道原創美術:前綴 / 待機圖世界高度
+  skyknight:{p:'fm',H:84}};   // 雷鳴荒原/雲海浮島:暫借現有美術(待專屬美術)   // 霜牙山道原創美術:前綴 / 待機圖世界高度
 function newMonSprite(e){
   const c=NMS[e.t.key]; if(!c||typeof SPRITES==='undefined') return false;
   const pre=(e.t.boss&&c.boss)?c.boss:c.p; if(!SPRITES[pre+'_idle']||!spriteDef(pre+'_idle')) return false;
