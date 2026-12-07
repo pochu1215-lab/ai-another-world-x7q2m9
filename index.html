@@ -533,9 +533,9 @@ function spawnEnemy(){
 }
 /* 進入地圖:清走舊地圖嘅怪/掉落,寵物跟隨 */
 /* 效能:霜牙(sprites9)同炎嶽(sprites10)美術大約1MB,遊戲開始後先背景載入,入嗰區之前會優先載 */
-const LAZY_ART={9:'sprites9.js',10:'sprites10.js',11:'sprites11.js',12:'sprites12.js',13:'sprites13.js',14:'sprites14.js',15:'sprites15.js',16:'sprites16.js',17:'sprites17.js',18:'sprites18.js',19:'sprites19.js',20:'sprites20.js',21:'sprites21.js',22:'sprites22.js',23:'sprites23.js',24:'sprites24.js',25:'sprites25.js',26:'sprites26.js',27:'sprites27.js'}, lazyDone={};
+const LAZY_ART={9:'sprites9.js',10:'sprites10.js',11:'sprites11.js',12:'sprites12.js',13:'sprites13.js',14:'sprites14.js',15:'sprites15.js',16:'sprites16.js',17:'sprites17.js',18:'sprites18.js',19:'sprites19.js',20:'sprites20.js',21:'sprites21.js',22:'sprites22.js',23:'sprites23.js',24:'sprites24.js',25:'sprites25.js',26:'sprites26.js',27:'sprites27.js',28:'sprites28.js'}, lazyDone={};
 function lazyArt(n){ if(lazyDone[n]) return; lazyDone[n]=1; const sc=document.createElement('script'); sc.src=LAZY_ART[n]; sc.async=true; document.head.appendChild(sc); }
-lazyArt(11); lazyArt(12); lazyArt(13); lazyArt(14); lazyArt(15); lazyArt(16); lazyArt(17); lazyArt(18); lazyArt(19); lazyArt(20); lazyArt(21); lazyArt(22); lazyArt(23); lazyArt(24); lazyArt(25); lazyArt(26); lazyArt(27);
+lazyArt(11); lazyArt(12); lazyArt(13); lazyArt(14); lazyArt(15); lazyArt(16); lazyArt(17); lazyArt(18); lazyArt(19); lazyArt(20); lazyArt(21); lazyArt(22); lazyArt(23); lazyArt(24); lazyArt(25); lazyArt(26); lazyArt(27); lazyArt(28);
 setTimeout(()=>{ lazyArt(9); setTimeout(()=>lazyArt(10),2500); },3000);
 function loadMap(id,tx){
   if(id===16) lazyArt(9); if(id===17) lazyArt(10);
@@ -2267,9 +2267,9 @@ const ART2={"tree_round": {"s": "data:image/webp;base64,UklGRqIUAABXRUJQVlA4WAoA
 const ART_IMG={}; for(const k in ART2){ const im=new Image(); im.src=ART2[k].s; ART_IMG[k]=im; }
 function icoDraw(k,x,y,sz){ const im=artOk('ico_'+k); if(im) ctx.drawImage(im,x,y,sz,sz); return !!im; }
 function artOk(k){ const im=ART_IMG[k]; return im&&im.complete&&im.naturalWidth?im:null; }
-const TREE_KINDS=['round','pine','snowpine','dead','sign','door_v','door_d','shopsign','int1','int2','int3','int4','int5','int6','int7','int8'], THEME_TREE={grass:'round',forest:'round',valley:'round',town:'round',snow:'snowpine',lava:'dead',cave:'dead',ridge:'pine',pass:'pine',hall:'round',train:'pine',med:'round'};
+const TREE_KINDS=['round','pine','snowpine','dead','sign','door_v','door_d','shopsign','int1','int2','int3','int4','int5','int6','int7','int8','portal','bridge','pgrass','pstone','p2_1','p2_2','p2_3','p2_4','p2_5','p2_6'], THEME_TREE={grass:'round',forest:'round',valley:'round',town:'round',snow:'snowpine',lava:'dead',cave:'dead',ridge:'pine',pass:'pine',hall:'round',train:'pine',med:'round'};
 function platTopAt(x){ let y=GROUND_Y+70; for(const q of platforms){ if(x>=q.x&&x<=q.x+q.w&&q.y<y) y=q.y; } return y>GROUND_Y+60?GROUND_Y:y; }
-const PROP_H={sign:90,door_v:150,door_d:150,shopsign:80,int1:110,int2:110,int3:110,int4:110,int5:110,int6:110,int7:110,int8:130};
+const PROP_H={sign:90,door_v:150,door_d:150,shopsign:80,int1:110,int2:110,int3:110,int4:110,int5:110,int6:110,int7:110,int8:130,portal:160,bridge:44,pgrass:44,pstone:44,p2_1:70,p2_2:70,p2_3:70,p2_4:70,p2_5:70,p2_6:70};
 function drawDecor(){ const dc=MAP.decor; if(!dc||!dc.length) return; for(const d of dc){ if(d.x<camX-80||d.x>camX+W+80) continue; const pk=PROP_H[d.k]?'prop_'+d.k:'tree_'+(d.k==='tree'?'round':d.k); const im=artOk(pk); if(!im) continue; const a=ART2[pk], hh=PROP_H[d.k]||130, ww=hh*a.w/a.h; ctx.drawImage(im,d.x-ww/2,(PROP_H[d.k]?platTopAt(d.x)+2:GROUND_Y+4)-hh,ww,hh); } }
 function chestKey(c){ return MAP.id+'_'+c.x; }
 function chestNear(){ if(!MAP||!MAP.chests) return null; return MAP.chests.find(c=>!P.chests[chestKey(c)]&&Math.abs(P.x-c.x)<55&&Math.abs(P.y+P.h-platTopAt(c.x))<70)||null; }
