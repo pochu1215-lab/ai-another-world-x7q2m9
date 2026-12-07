@@ -2387,7 +2387,7 @@ function buildTouchUI(force){
   if(document.getElementById('tpad')) return;
   if(!force && !(window.matchMedia&&matchMedia('(pointer:coarse)').matches)) return;
   const st=document.createElement('style');
-  st.textContent='#tpad{position:fixed;left:0;right:0;bottom:0;height:0;z-index:50;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none}#tpad .tb{position:absolute;pointer-events:auto;min-width:54px;height:54px;border-radius:27px;background:rgba(20,26,50,.55);border:2px solid rgba(255,255,255,.35);color:#fff;font:bold 16px system-ui;display:flex;align-items:center;justify-content:center;touch-action:none}#tpad .tb.on{background:rgba(110,168,255,.7)}#tpad .tm{width:44px;height:44px;border-radius:10px;min-width:44px;font-size:14px}';
+  st.textContent='#hint{display:none!important}#tpad{position:fixed;left:0;right:0;bottom:0;height:0;z-index:50;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none}#tpad .tb{position:absolute;pointer-events:auto;min-width:54px;height:54px;border-radius:27px;background:rgba(20,26,50,.55);border:2px solid rgba(255,255,255,.35);color:#fff;font:bold 16px system-ui;display:flex;align-items:center;justify-content:center;touch-action:none}#tpad .tb.on{background:rgba(110,168,255,.7)}#tpad .tm{width:44px;height:44px;border-radius:10px;min-width:44px;font-size:14px}';
   document.head.appendChild(st);
   const pad=document.createElement('div'); pad.id='tpad'; document.body.appendChild(pad);
   const press=(code,on)=>{ window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,key:code,bubbles:true})); };
