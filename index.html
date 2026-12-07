@@ -193,20 +193,20 @@ const MAPS=[
   exits:[{kind:'edge',side:'R',to:1,tx:90,label:'微風草原'},{kind:'edge',side:'L',blocked:'城牆'},{kind:'door',x:1050,to:7,tx:640,label:'幫屋'}]},
  {id:1,name:'微風草原',zname:'微風草原 · 草靈',w:3200,mon:[['sprout',5],['hopper',2]],count:8,theme:'grass',tele:170,
   exits:[{kind:'edge',side:'L',to:0,tx:1210,label:'晨曦鎮'},{kind:'edge',side:'R',to:2,tx:90,label:'露珠谷'}]},
- {id:2,name:'露珠谷',zname:'露珠谷 · 史萊姆',w:3600,mon:[['blob',4],['wisp',2],['und1',1]],count:9,theme:'valley',tele:170,traps:[['spike',1400,70],['spike',2900,90]],
+ {id:2,name:'露珠谷',zname:'露珠谷 · 史萊姆',w:3600,mon:[['blob',4],['wisp',2],['mushroom',1],['und1',1]],count:9,theme:'valley',tele:170,traps:[['spike',1400,70],['spike',2900,90]],
   exits:[{kind:'edge',side:'L',to:1,tx:3110,label:'微風草原'},{kind:'edge',side:'R',to:4,tx:90,label:'夜翼林'},
          {kind:'door',x:2000,to:3,tx:170,label:'洞穴入口'}]},
  {id:3,name:'眼球洞穴',zname:'眼球洞穴 · 眼球怪',w:2600,mon:[['eye',3],['blob',1],['und2',1]],count:9,theme:'cave',tele:320,traps:[['rock',700],['rock',1400],['rock',2100],['spike',1750,60]],
   exits:[{kind:'door',x:110,to:2,tx:2000,label:'出口(返露珠谷)'},{kind:'wall',x:2540,to:4,tx:700,label:'裂縫石壁(穿過去)'},{kind:'edge',side:'L',blocked:'岩壁'},{kind:'edge',side:'R',blocked:'岩壁'}]},
  {id:4,name:'夜翼林',zname:'夜翼林 · 蝙蝠',w:4000,mon:[['bat',3],['moth',2],['eye',1],['und3',1]],count:10,theme:'forest',tele:170,traps:[['spike',1200,80],['spike',2600,80],['spike',3400,70]],
   exits:[{kind:'edge',side:'L',to:2,tx:3510,label:'露珠谷'},{kind:'edge',side:'R',to:5,tx:90,label:'鏽劍嶺'}]},
- {id:5,name:'鏽劍嶺',zname:'鏽劍嶺 · 劍兵',w:4200,mon:[['skel',3],['knight',2],['bat',1],['und4',1],['und5',1]],count:11,theme:'ridge',tele:170,traps:[['flame',1800],['flame',3500],['spike',2300,80]],
+ {id:5,name:'鏽劍嶺',zname:'鏽劍嶺 · 劍兵',w:4200,mon:[['skel',3],['knight',2],['skelw',1],['bat',1],['und4',1],['und5',1]],count:11,theme:'ridge',tele:170,traps:[['flame',1800],['flame',3500],['spike',2300,80]],
   exits:[{kind:'edge',side:'L',to:4,tx:3910,label:'夜翼林'},{kind:'ladder',x:3000,dir:'up',to:6,tx:300,label:'梯 ↑ 嶺頂關隘'},{kind:'edge',side:'R',blocked:'巨石封路'}]},
  {id:6,name:'嶺頂關隘',zname:'嶺頂關隘(安全區)',w:1400,safe:true,theme:'pass',tele:700,
   exits:[{kind:'ladder',x:300,dir:'down',to:5,tx:3000,label:'梯 ↓ 鏽劍嶺'},{kind:'edge',side:'L',blocked:'關牆'},{kind:'edge',side:'R',to:16,tx:90,label:'霜牙山道'}]},
- {id:16,name:'霜牙山道',zname:'霜牙山道 · 霜牙狼+冰岩傀儡',w:4600,mon:[['wolf',3],['golem',2],['bat',1],['und5',1]],count:12,theme:'snow',tele:170,traps:[['spike',1500,80],['spike',2800,90],['flame',3700]],
+ {id:16,name:'霜牙山道',zname:'霜牙山道 · 霜牙狼+冰岩傀儡',w:4600,mon:[['wolf',3],['golem',2],['snowbunny',2],['bat',1],['und5',1]],count:12,theme:'snow',tele:170,traps:[['spike',1500,80],['spike',2800,90],['flame',3700]],
   exits:[{kind:'edge',side:'L',to:6,tx:1300,label:'嶺頂關隘'},{kind:'edge',side:'R',to:17,tx:90,label:'炎嶽火道'}]},
- {id:17,name:'炎嶽火道',zname:'炎嶽火道 · 熔岩史萊姆+火羽鴉',w:4800,mon:[['lavablob',3],['firecrow',3],['flamewar',2],['bat',1]],count:12,theme:'lava',tele:170,traps:[['flame',1200],['spike',1800,80],['flame',2600],['spike',3400,90],['flame',4200]],
+ {id:17,name:'炎嶽火道',zname:'炎嶽火道 · 熔岩史萊姆+火羽鴉',w:4800,mon:[['lavablob',3],['firecrow',3],['flamewar',2],['batimp',1],['bat',1]],count:12,theme:'lava',tele:170,traps:[['flame',1200],['spike',1800,80],['flame',2600],['spike',3400,90],['flame',4200]],
   exits:[{kind:'edge',side:'L',to:16,tx:4510,label:'霜牙山道'},{kind:'edge',side:'R',blocked:'岩漿瀑布(更多地區開發中)'}]},
  {id:7,name:'幫屋大廳',zname:'幫屋大廳(安全區)',w:1650,safe:true,theme:'hall',tele:640,
   exits:[{kind:'door',x:130,to:0,tx:1050,label:'出口(晨曦鎮)'},{kind:'door',x:250,to:8,tx:500,label:'靜心房',cond:'med'},{kind:'door',x:370,to:11,tx:500,label:'必殺技開發室',cond:'lab'},{kind:'door',x:490,to:10,tx:500,label:'儲物室',cond:'store'},{kind:'door',x:760,to:9,tx:500,label:'練功房1',cond:'train1'},{kind:'door',x:870,to:12,tx:500,label:'練功房2',cond:'train2'},{kind:'door',x:980,to:13,tx:500,label:'練功房3',cond:'train3'},{kind:'door',x:1090,to:14,tx:500,label:'練功房4',cond:'train4'},{kind:'door',x:1200,to:15,tx:500,label:'練功房5',cond:'train5'},{kind:'door',x:1310,to:18,tx:500,label:'練功房6(亡靈劍全系)',cond:'train5'},{kind:'door',x:1420,to:19,tx:500,label:'練功房7(亡靈劍聖)',cond:'train5'},{kind:'door',x:1530,to:20,tx:500,label:'練功房8(亡靈劍神)',cond:'train5'}]},
@@ -452,6 +452,10 @@ const ETYPES = [
  {key:'lavablob',name:'熔岩史萊姆',tier:5, hp:130,touch:11,atk:24, spd:0.6, w:46,h:44, color:'#ff7a3c', fly:false, chase:true, regen:0, def:6, zone:[0,0], gold:10, draw:'blob', drops:[['ember',.30,1]]},
  {key:'firecrow',name:'火羽鴉',  tier:5, hp:55, touch:8, atk:20, spd:2.6, w:38,h:34, color:'#ff9a5a', fly:true,  chase:true, regen:0, def:2, zone:[0,0], gold:8, draw:'bat', dash:14, drops:[['ember',.25,1]]},
  {key:'flamewar',name:'炎魔武士',tier:6, hp:110,touch:10,atk:26, spd:1.4, w:36,h:70, color:'#e04a3a', fly:false, chase:true, regen:0, def:8, zone:[0,0], gold:12, draw:'skel', melee:1, drops:[['ember',.55,1]]},
+ {key:'snowbunny',name:'雪兔',tier:4, hp:28, touch:6, atk:11, spd:1.6, w:30,h:30, color:'#e0f2fe', fly:false, chase:true, regen:0, def:1, zone:[0,0], gold:5, draw:'blob', hop:1},
+ {key:'mushroom',name:'毒菇仔',tier:2, hp:26, touch:4, atk:8, spd:1.0, w:30,h:34, color:'#f97316', fly:false, chase:true, regen:0, def:0, zone:[0,0], gold:2, draw:'blob', hop:1},
+ {key:'skelw',name:'骸骨兵',tier:3, hp:46, touch:5, atk:12, spd:1.3, w:28,h:44, color:'#e5e7eb', fly:false, chase:true, regen:0, def:1, zone:[0,0], gold:3, draw:'skel', melee:1},
+ {key:'batimp',name:'蝠小鬼',tier:5, hp:50, touch:8, atk:19, spd:2.4, w:30,h:30, color:'#a78bfa', fly:true, chase:true, regen:0, def:2, zone:[0,0], gold:7, draw:'bat', dash:12},
 ];
 const drops=[];
 let magicMode=false;
@@ -533,9 +537,9 @@ function spawnEnemy(){
 }
 /* 進入地圖:清走舊地圖嘅怪/掉落,寵物跟隨 */
 /* 效能:霜牙(sprites9)同炎嶽(sprites10)美術大約1MB,遊戲開始後先背景載入,入嗰區之前會優先載 */
-const LAZY_ART={9:'sprites9.js',10:'sprites10.js',11:'sprites11.js',12:'sprites12.js',13:'sprites13.js',14:'sprites14.js',15:'sprites15.js',16:'sprites16.js',17:'sprites17.js',18:'sprites18.js',19:'sprites19.js',20:'sprites20.js',21:'sprites21.js',22:'sprites22.js',23:'sprites23.js',24:'sprites24.js',25:'sprites25.js',26:'sprites26.js',27:'sprites27.js',28:'sprites28.js'}, lazyDone={};
+const LAZY_ART={9:'sprites9.js',10:'sprites10.js',11:'sprites11.js',12:'sprites12.js',13:'sprites13.js',14:'sprites14.js',15:'sprites15.js',16:'sprites16.js',17:'sprites17.js',18:'sprites18.js',19:'sprites19.js',20:'sprites20.js',21:'sprites21.js',22:'sprites22.js',23:'sprites23.js',24:'sprites24.js',25:'sprites25.js',26:'sprites26.js',27:'sprites27.js',28:'sprites28.js',29:'sprites29.js'}, lazyDone={};
 function lazyArt(n){ if(lazyDone[n]) return; lazyDone[n]=1; const sc=document.createElement('script'); sc.src=LAZY_ART[n]; sc.async=true; document.head.appendChild(sc); }
-lazyArt(11); lazyArt(12); lazyArt(13); lazyArt(14); lazyArt(15); lazyArt(16); lazyArt(17); lazyArt(18); lazyArt(19); lazyArt(20); lazyArt(21); lazyArt(22); lazyArt(23); lazyArt(24); lazyArt(25); lazyArt(26); lazyArt(27); lazyArt(28);
+lazyArt(11); lazyArt(12); lazyArt(13); lazyArt(14); lazyArt(15); lazyArt(16); lazyArt(17); lazyArt(18); lazyArt(19); lazyArt(20); lazyArt(21); lazyArt(22); lazyArt(23); lazyArt(24); lazyArt(25); lazyArt(26); lazyArt(27); lazyArt(28); lazyArt(29);
 setTimeout(()=>{ lazyArt(9); setTimeout(()=>lazyArt(10),2500); },3000);
 function loadMap(id,tx){
   if(id===16) lazyArt(9); if(id===17) lazyArt(10);
@@ -1990,7 +1994,7 @@ function monsterSpriteKey(e,dk){
   if(typeof SPRITES==='undefined') return null;
   if(e.t.boss){ if(SPRITES['mon_boss_'+dk]) return 'mon_boss_'+dk; if(['blob','bat','skel','eye','sprout'].includes(dk)&&SPRITES['mon_'+dk]) return 'mon_'+dk; return null; }
   // 有專屬圖嘅原生 key 先用 sprite;draw alias(跳跳菇/水靈/夜蛾)保持矢量,避免又變返換色
-  if(['sprout','blob','bat','skel','eye','gblob','knight','hopper','wisp','moth'].includes(e.t.key)&&SPRITES['mon_'+e.t.key]) return 'mon_'+e.t.key;
+  if(['sprout','blob','bat','skel','eye','gblob','knight','hopper','wisp','moth','snowbunny','mushroom','skelw','batimp'].includes(e.t.key)&&SPRITES['mon_'+e.t.key]) return 'mon_'+e.t.key;
   return null;
 }
 function playerSpriteKey(){
