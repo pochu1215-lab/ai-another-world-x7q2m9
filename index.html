@@ -1137,7 +1137,7 @@ function drawWeapons(){
   const WA_TOT=WEAPONS.length+ARMORS.length+2, WA_PAGES=Math.max(1,Math.ceil(WA_TOT/WA_PAGE)); waPage=clamp(waPage,0,WA_PAGES-1);
   WEAPONS.forEach((w,i)=>{ if(i<waPage*WA_PAGE||i>=waPage*WA_PAGE+WA_PAGE) return; const y=128+(i-waPage*WA_PAGE)*22;
     const owned=P.weapons[w.id]!==undefined, eqd=P.weapon===w.id, ok=P.skills[w.type]>=w.req;
-    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-10,500,20);
+    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-10,500,20); icoDraw(w.type==='staff'?'staff':'sword',W/2-276,y-10,20);
     ctx.strokeStyle=eqd?'#ffe066':(ok?'#7be3a8':'#667'); ctx.strokeRect(W/2-250.5,y-10.5,500,20);
     ctx.fillStyle=ok?'#7be3a8':'#99a'; ctx.font='bold 13px system-ui';
     ctx.fillText(WA_LBL[i]+'. '+w.n+(eqd?' [裝備中]':(owned?' [持有 '+(P.weapons[w.id]<0?'∞':P.weapons[w.id]+'/'+w.dur)+']':'')),W/2-235,y+4);
@@ -1146,7 +1146,7 @@ function drawWeapons(){
     ctx.fillStyle='#ffd166'; ctx.fillText(w.forged?'要打造':(owned?'按鍵裝備':w.price+' 金'+(w.mat?'+霜晶'+w.mat:'')+(w.emat?'+炎晶'+w.emat:'')),W/2+160,y+4); });
   ARMORS.forEach((a,j)=>{ const i=WEAPONS.length+j; if(i<waPage*WA_PAGE||i>=waPage*WA_PAGE+WA_PAGE) return; const y=128+(i-waPage*WA_PAGE)*22;
     const owned=P.armors[a.id], eqd=P.armor===a.id, ok=P.skills.guard>=a.req;
-    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-10,500,20);
+    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-10,500,20); icoDraw('armor',W/2-276,y-10,20);
     ctx.strokeStyle=eqd?'#ffe066':(ok?'#7be3a8':'#667'); ctx.strokeRect(W/2-250.5,y-10.5,500,20);
     ctx.fillStyle=ok?'#7be3a8':'#99a'; ctx.font='bold 13px system-ui';
     ctx.fillText(WA_LBL[i]+'. '+a.n+(eqd?' [著緊]':(owned?' [持有]':'')),W/2-235,y+4);
