@@ -191,7 +191,7 @@ let platforms = [{x:0,y:GROUND_Y,w:WORLD_W,h:70}]; const traps=[]; const trapWar
 const TRAIN_UND_COUNT=16, TRAIN_SPAWN_P=0.12, TRAIN_SEP=15, TRAIN_STAG=[0,0], TRAIN_RUSH=1.6; // SEP:怪之間最少距離(px);STAG:兩隻怪開始出招之間最少間隔(秒,隨機範圍)
 let trainTok=0; // 練功房(亡靈)同時最多16隻,每幀補怪機率0.12(≈每秒7隻補位)
 const MAPS=[
- {id:0,name:'晨曦鎮',zname:'晨曦鎮(安全區)',w:1300,safe:true,theme:'town',tele:300,
+ {id:0,name:'晨曦鎮',zname:'晨曦鎮(安全區)',w:1300,safe:true,theme:'town',tele:180,
   exits:[{kind:'edge',side:'R',to:1,tx:90,label:'微風草原'},{kind:'edge',side:'L',blocked:'城牆'},{kind:'door',x:1050,to:7,tx:640,label:'幫屋'}]},
  {id:1,name:'微風草原',zname:'微風草原 · 草靈',w:3200,mon:[['sprout',5],['hopper',2]],count:8,theme:'grass',tele:170,
   exits:[{kind:'edge',side:'L',to:0,tx:1210,label:'晨曦鎮'},{kind:'edge',side:'R',to:2,tx:90,label:'露珠谷'}]},
@@ -897,23 +897,16 @@ function identifyTreasure(){
   saveGame();
 }
 function drawTele(){
-  ctx.fillStyle='rgba(8,10,22,.92)'; ctx.fillRect(0,0,W,H);
-  ctx.textAlign='center'; ctx.fillStyle='#8ecaff'; ctx.font='bold 22px system-ui'; ctx.fillText('呼叫天神 — 區域傳送',W/2,110);
-  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText(TELE_ALL?'全部區域已解鎖'+(TELE_FREE?' · 免費傳送':' · 100 金'):'到過嘅區域先會入傳送列表 · 晨曦鎮免費,其他 100 金',W/2,140);
-  { const tl=teleList(), pages=Math.max(1,Math.ceil(tl.length/7)); telePg=Math.min(telePg,pages-1);
-    for(let r=0;r<7;r++){ const i=tl[telePg*7+r]; if(i===undefined) break; const z=ZONES[i], y=180+r*44, v=teleOk(i);      ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-220,y-18,440,36);
-      ctx.strokeStyle=v?'#8ecaff':'#445'; ctx.strokeRect(W/2-220.5,y-18.5,440,36);
-      ctx.fillStyle=v?'#8ecaff':'#667'; ctx.font='bold 15px system-ui'; ctx.textAlign='center';
-      ctx.fillText((r+1)+'. '+z.name+(v?'':' (未到過)'),W/2,y+5);
-      ctx.fillStyle='#ffd166'; ctx.font='12px system-ui';
-      if(v) ctx.fillText((i===0||TELE_FREE)?'免費':'100 金',W/2+170,y+5);
-      if(MAP.id===i){ ctx.fillStyle='#7be3a8'; ctx.textAlign='left'; ctx.fillText('· 依家喺度',W/2-212,y+5); ctx.textAlign='center'; } }
-    ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.textAlign='center'; ctx.fillText('第 '+(telePg+1)+' / '+pages+' 頁 · ←/→ 翻頁',W/2,H-62); }
-  ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('按 1-7 傳送 · G/Esc 關閉',W/2,H-40); ctx.textAlign='left';
+  const p=uiPanel('呼叫天神 — 區域傳送',680,480,'#8ecaff');
+  ctx.textAlign='center'; ctx.fillStyle=UI.txt; ctx.font='13px system-ui'; ctx.fillText(TELE_ALL?'全部區域已解鎖'+(TELE_FREE?' · 免費傳送':' · 100 金'):'到過嘅區域先會入傳送列表 · 晨曦鎮免費,其他 100 金',W/2,p.y+58);
+  const tl=teleList(), pages=Math.max(1,Math.ceil(tl.length/7)); telePg=Math.min(telePg,pages-1);
+  for(let r=0;r<7;r++){ const i=tl[telePg*7+r]; if(i===undefined) break; const z=ZONES[i], v=teleOk(i);
+    uiRow(p.x+30,p.y+72+r*49,p.w-60,42,String(r+1),z.name,v?(MAP.id===i?'依家喺度':''):'未到過',v?((i===0||TELE_FREE)?'免費':'100 金'):'','#8ecaff',!v); }
+  ctx.textAlign='center'; ctx.fillStyle=UI.txt; ctx.font='13px system-ui'; ctx.fillText('第 '+(telePg+1)+' / '+pages+' 頁 · ←/→ 翻頁',W/2,p.y+p.h-36);
+  uiFooter(p,'按 1-7 傳送 · G/Esc 關閉'); ctx.textAlign='left';
 }
 function drawQuest(){
-  ctx.fillStyle='rgba(8,10,22,.92)'; ctx.fillRect(0,0,W,H);
-  ctx.textAlign='center'; ctx.fillStyle='#ffd166'; ctx.font='bold 22px system-ui'; ctx.fillText('國王任務',W/2,110);
+  const qp=uiPanel('國王任務',640,470,'#ffd166'); ctx.textAlign='center';
   ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText('勛章:'+P.medals+' / 4  ·  金幣:'+P.gold+'  · 每完成一個任務勛章+1',W/2,140);
   if(P.quest){ const q=QUESTS[P.quest.i];
     ctx.fillStyle='#ffe066'; ctx.font='bold 18px system-ui'; ctx.fillText('進行中:'+q.n+' '+q.desc,W/2,220);
@@ -928,7 +921,7 @@ function drawQuest(){
   QUESTS.forEach((q,i)=>{ const done=i<P.medals, cur=P.quest&&P.quest.i===i;
     ctx.fillStyle=done?'#7be3a8':(cur?'#ffe066':'#667');
     ctx.fillText(q.n+' '+q.desc+(done?' ✅':cur?' 進行中':''),W/2,330+i*26); });
-  ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('Esc 離開',W/2,H-36); ctx.textAlign='left';
+  ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('Esc 離開',W/2,qp.y+qp.h-14); ctx.textAlign='left';
 }
 /* ---------------- 魔物圖鑑:見過先揭曉,未見係剪影(按L開) ---------------- */
 let showDex=false, dexPg=0;
