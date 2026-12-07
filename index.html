@@ -533,9 +533,9 @@ function spawnEnemy(){
 }
 /* 進入地圖:清走舊地圖嘅怪/掉落,寵物跟隨 */
 /* 效能:霜牙(sprites9)同炎嶽(sprites10)美術大約1MB,遊戲開始後先背景載入,入嗰區之前會優先載 */
-const LAZY_ART={9:'sprites9.js',10:'sprites10.js',11:'sprites11.js',12:'sprites12.js',13:'sprites13.js',14:'sprites14.js',15:'sprites15.js',16:'sprites16.js',17:'sprites17.js',18:'sprites18.js'}, lazyDone={};
+const LAZY_ART={9:'sprites9.js',10:'sprites10.js',11:'sprites11.js',12:'sprites12.js',13:'sprites13.js',14:'sprites14.js',15:'sprites15.js',16:'sprites16.js',17:'sprites17.js',18:'sprites18.js',19:'sprites19.js'}, lazyDone={};
 function lazyArt(n){ if(lazyDone[n]) return; lazyDone[n]=1; const sc=document.createElement('script'); sc.src=LAZY_ART[n]; sc.async=true; document.head.appendChild(sc); }
-lazyArt(11); lazyArt(12); lazyArt(13); lazyArt(14); lazyArt(15); lazyArt(16); lazyArt(17); lazyArt(18);
+lazyArt(11); lazyArt(12); lazyArt(13); lazyArt(14); lazyArt(15); lazyArt(16); lazyArt(17); lazyArt(18); lazyArt(19);
 setTimeout(()=>{ lazyArt(9); setTimeout(()=>lazyArt(10),2500); },3000);
 function loadMap(id,tx){
   if(id===16) lazyArt(9); if(id===17) lazyArt(10);
