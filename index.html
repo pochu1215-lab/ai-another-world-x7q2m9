@@ -945,7 +945,7 @@ function drawTele(){
 }
 function drawQuest(){
   const qp=uiPanel('國王任務',640,470,'#ffd166'); ctx.textAlign='center';
-  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; gfill('勛章:'+P.medals+' / 4  ·  金幣:'+P.gold+'  · 每完成一個任務勛章+1',W/2,qp.y+62);
+  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; gfill('勛章:'+P.medals+' / '+QUESTS.length+'  ·  金幣:'+P.gold+'  · 每完成一個任務勛章+1',W/2,qp.y+62);
   if(P.quest){ const q=QUESTS[P.quest.i];
     ctx.fillStyle='#ffe066'; ctx.font='bold 18px system-ui'; ctx.fillText('進行中:'+q.n+' '+q.desc,W/2,220);
     ctx.fillStyle='#7be3a8'; ctx.font='15px system-ui'; ctx.fillText('進度 '+Math.min(P.quest.prog,q.need)+' / '+q.need+'  · 完成後自動領獎 '+q.gold+'金+勛章',W/2,252);
@@ -956,9 +956,11 @@ function drawQuest(){
     ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText('獎勵:'+q.gold+'金 + 勛章×1  ·  按 1 接受(點卡片都得)',W/2,240);
   }
   ctx.font='13px system-ui';
-  QUESTS.forEach((q,i)=>{ const done=i<P.medals, cur=P.quest&&P.quest.i===i;
-    ctx.fillStyle=done?'#7be3a8':(cur?'#ffe066':'#667');
-    ctx.fillText(q.n+' '+q.desc+(done?' ✅':cur?' 進行中':''),W/2+(i<5?-150:150),310+(i%5)*26); });
+  { const ci=P.quest?P.quest.i:Math.min(P.medals,QUESTS.length-1), pg0=Math.floor(ci/10)*10; // 一頁10個任務(2欄×5行),跟住而家嘅任務翻頁
+    QUESTS.slice(pg0,pg0+10).forEach((q,k)=>{ const i=pg0+k, done=i<P.medals, cur=P.quest&&P.quest.i===i;
+      ctx.fillStyle=done?'#7be3a8':(cur?'#ffe066':'#667');
+      ctx.fillText(q.n+' '+q.desc+(done?' ✅':cur?' 進行中':''),W/2+(k<5?-150:150),310+(k%5)*26); });
+    ctx.fillStyle='#8a93b8'; ctx.font='11px system-ui'; ctx.fillText('任務 '+(pg0+1)+'-'+Math.min(pg0+10,QUESTS.length)+' / 共 '+QUESTS.length,W/2,452); ctx.font='13px system-ui'; }
   ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('Esc 離開',W/2,qp.y+qp.h-14); ctx.textAlign='left';
 }
 /* ---------------- 魔物圖鑑:見過先揭曉,未見係剪影(按L開) ---------------- */
@@ -2008,7 +2010,8 @@ function drawSprite(key,x,yBottom,h,face,animT){
   ctx.drawImage(s.im,f*s.fw,0,s.fw,s.fh,-dw*(s.ax!==undefined?s.ax:0.5),-dh,dw,dh);
   ctx.restore(); return true;
 }
-const NMS={wolf:{p:'fw',H:44,boss:'wk',HB:88},golem:{p:'ig',H:84},lavablob:{p:'lb',H:52},firecrow:{p:'fc',H:54,fly:1},flamewar:{p:'fm',H:88,boss:'fd',HB:170}};   // 霜牙山道原創美術:前綴 / 待機圖世界高度
+const NMS={wolf:{p:'fw',H:44,boss:'wk',HB:88},golem:{p:'ig',H:84},lavablob:{p:'lb',H:52},firecrow:{p:'fc',H:54,fly:1},flamewar:{p:'fm',H:88,boss:'fd',HB:170},
+  sparkblob:{p:'lb',H:54},thunderhawk:{p:'fc',H:56,fly:1},colossus:{p:'ig',H:94},galewolf:{p:'fw',H:46},skyknight:{p:'fm',H:84}};   // 雷鳴荒原/雲海浮島:暫借現有美術(待專屬美術)   // 霜牙山道原創美術:前綴 / 待機圖世界高度
 function newMonSprite(e){
   const c=NMS[e.t.key]; if(!c||typeof SPRITES==='undefined') return false;
   const pre=(e.t.boss&&c.boss)?c.boss:c.p; if(!SPRITES[pre+'_idle']||!spriteDef(pre+'_idle')) return false;
