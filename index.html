@@ -484,7 +484,7 @@ function spawnBoss(){
   const base=ETBY()[b.base]; if(!base) return;
   const A=BALANCE.AREA[MAP.id]||{hp:1,atk:1,def:0};
   const t=Object.assign({},base,{name:b.name,hp:Math.round(b.hp*A.hp),touch:Math.round(b.touch*A.atk),atk:Math.round(b.atk*A.atk),spd:b.spd,w:b.w||Math.round(base.w*b.k),h:b.h||Math.round(base.h*b.k),gold:b.gold,tier:4,boss:true,chase:true,def:(base.def||0)+1+(A.def||0)});
-  const x=MAP.w-ri(380,520);
+  const x=MAP.bossX!==undefined?MAP.bossX:MAP.w-ri(380,520);
   enemies.push({t, x, y:t.fly?GROUND_Y-170:GROUND_Y-t.h, w:t.w,h:t.h, vx:0,vy:0, hp:t.hp, maxhp:t.hp, face:-1, touchCd:0, hurtT:0, phase:Math.random()*6.28, tele:0, xpPool:BALANCE.MON_XP(t)*3});
   floats.push({x:clamp(x,80,WORLD_W-80), y:GROUND_Y-210, txt:'區域首領:'+b.name, color:'#ff9f43', size:18, t:3});
 }
@@ -2294,12 +2294,12 @@ function rampCollide(){ const rs=MAP&&MAP.ramps; if(!rs) return; for(const r of 
 /* ---------------- 地圖編輯器 v1 (F2):畫平台/擦走/擺地刺/改地圖闊度,存 localStorage + 匯出 JSON ---------------- */
 const EDIT={mon:'sprout',npc:'shop',on:false,tree:'round',skin:'grass',tool:1,drag:null,undo:[],mx:0,my:0,msg:''};
 const EDIT_KEY='aaw_mapedits', EDIT_SNAP=32;
-function editApplySaved(){ try{ const o=JSON.parse(localStorage.getItem(EDIT_KEY)||'{}'); for(const id in o){ const m=MAPS[id], d=o[id]; if(!m) continue; if(d.plats) m.plats=d.plats; if(d.traps) m.traps=d.traps; if(d.w) m.w=d.w; if(d.exits) m.exits=d.exits; if(d.decor) m.decor=d.decor; if(d.chests) m.chests=d.chests; if(d.zones) m.zones=d.zones; if(d.npcs) m.npcs=d.npcs; if(d.bg) m.bg=d.bg; if(d.ramps) m.ramps=d.ramps; if(d.start!==undefined) m.start=d.start; } }catch(e){} }
+function editApplySaved(){ try{ const o=JSON.parse(localStorage.getItem(EDIT_KEY)||'{}'); for(const id in o){ const m=MAPS[id], d=o[id]; if(!m) continue; if(d.plats) m.plats=d.plats; if(d.traps) m.traps=d.traps; if(d.w) m.w=d.w; if(d.exits) m.exits=d.exits; if(d.decor) m.decor=d.decor; if(d.chests) m.chests=d.chests; if(d.zones) m.zones=d.zones; if(d.bossX!==undefined) m.bossX=d.bossX; if(d.npcs) m.npcs=d.npcs; if(d.bg) m.bg=d.bg; if(d.ramps) m.ramps=d.ramps; if(d.start!==undefined) m.start=d.start; } }catch(e){} }
 editApplySaved();
-function editSnapshot(){ EDIT.undo.push(JSON.stringify({p:MAP.plats,t:MAP.traps,w:MAP.w,e:MAP.exits,s:MAP.start,d:MAP.decor,r:MAP.ramps,c:MAP.chests,z:MAP.zones,n:MAP.npcs})); if(EDIT.undo.length>60) EDIT.undo.shift(); }
+function editSnapshot(){ EDIT.undo.push(JSON.stringify({p:MAP.plats,t:MAP.traps,w:MAP.w,e:MAP.exits,s:MAP.start,d:MAP.decor,r:MAP.ramps,c:MAP.chests,z:MAP.zones,n:MAP.npcs,bx:MAP.bossX})); if(EDIT.undo.length>60) EDIT.undo.shift(); }
 function editRefresh(){ platforms=buildPlatforms(MAP); WORLD_W=MAP.w; }
-function editSave(){ try{ const o=JSON.parse(localStorage.getItem(EDIT_KEY)||'{}'); o[MAP.id]={plats:MAP.plats,traps:MAP.traps||[],w:MAP.w,exits:MAP.exits,start:MAP.start,decor:MAP.decor,bg:MAP.bg,ramps:MAP.ramps,chests:MAP.chests,zones:MAP.zones,npcs:MAP.npcs}; localStorage.setItem(EDIT_KEY,JSON.stringify(o)); EDIT.msg='已儲存(只喺呢部瀏覽器)'; }catch(e){ EDIT.msg='儲存失敗'; } }
-function editExport(){ const d=JSON.stringify({id:MAP.id,name:MAP.name,w:MAP.w,theme:MAP.theme,plats:MAP.plats,traps:MAP.traps||[],exits:MAP.exits||[],mon:MAP.mon||[],zones:MAP.zones||[],npcs:MAP.npcs||[]},null,1); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([d],{type:'application/json'})); a.download='map_'+MAP.id+'.json'; a.click(); EDIT.msg='已匯出 map_'+MAP.id+'.json'; }
+function editSave(){ try{ const o=JSON.parse(localStorage.getItem(EDIT_KEY)||'{}'); o[MAP.id]={plats:MAP.plats,traps:MAP.traps||[],w:MAP.w,exits:MAP.exits,start:MAP.start,decor:MAP.decor,bg:MAP.bg,ramps:MAP.ramps,chests:MAP.chests,zones:MAP.zones,npcs:MAP.npcs,bossX:MAP.bossX}; localStorage.setItem(EDIT_KEY,JSON.stringify(o)); EDIT.msg='已儲存(只喺呢部瀏覽器)'; }catch(e){ EDIT.msg='儲存失敗'; } }
+function editExport(){ const d=JSON.stringify({id:MAP.id,name:MAP.name,w:MAP.w,theme:MAP.theme,plats:MAP.plats,traps:MAP.traps||[],exits:MAP.exits||[],mon:MAP.mon||[],zones:MAP.zones||[],npcs:MAP.npcs||[],bossX:MAP.bossX},null,1); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([d],{type:'application/json'})); a.download='map_'+MAP.id+'.json'; a.click(); EDIT.msg='已匯出 map_'+MAP.id+'.json'; }
 function editToggle(){
   if(!EDIT.on){ if(dlg||showShop||showStatus||showTele||showQuest||showGuild||showClassMenu||showUlt) return; EDIT.on=true; if(!MAP.plats) MAP.plats=platforms.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,sk:p.sk})); MAP.traps=MAP.traps||[]; EDIT.undo=[]; EDIT.msg='編輯模式:1平台 2擦平台 3地刺 4擦地刺 5改闊度 6加門 7擦門 8起點 9刷皮膚 0樹 Q換皮膚 T全圖套主題皮膚 B換背景 V換樹種 R斜坡 F擦斜坡 方向鍵移鏡頭 Ctrl+Z還原 Ctrl+S存 X匯出 F2離開'; }
   else { EDIT.on=false; EDIT.drag=null; const x=P.x; loadMap(MAP.id,x); }
@@ -2311,7 +2311,7 @@ function editKey(e){
   e.preventDefault();
   const c=e.code;
   if(c>='Digit1'&&c<='Digit8'){ EDIT.tool=+c.slice(5); if(EDIT.tool===5){ const v=parseInt(prompt('地圖闊度(px,720-60000)',MAP.w),10); if(v>=720&&v<=60000){ editSnapshot(); MAP.w=v; const g=MAP.plats[0]; if(g&&g.y===GROUND_Y) g.w=v; editRefresh(); } EDIT.tool=1; } return true; }
-  if(c==='KeyZ'&&(e.ctrlKey||e.metaKey)){ const u=EDIT.undo.pop(); if(u){ const o=JSON.parse(u); MAP.plats=o.p; MAP.traps=o.t; MAP.w=o.w; MAP.exits=o.e; MAP.start=o.s; MAP.decor=o.d; MAP.chests=o.c; MAP.zones=o.z; MAP.npcs=o.n; MAP.ramps=o.r; editRefresh(); } return true; }
+  if(c==='KeyZ'&&(e.ctrlKey||e.metaKey)){ const u=EDIT.undo.pop(); if(u){ const o=JSON.parse(u); MAP.plats=o.p; MAP.traps=o.t; MAP.w=o.w; MAP.exits=o.e; MAP.start=o.s; MAP.decor=o.d; MAP.chests=o.c; MAP.zones=o.z; MAP.npcs=o.n; MAP.bossX=o.bx; MAP.ramps=o.r; editRefresh(); } return true; }
   if(c==='KeyS'&&(e.ctrlKey||e.metaKey)){ editSave(); return true; }
   if(c==='KeyX'){ editExport(); return true; }
   if(c==='KeyB'){ const L=[null,'town2','cave2','forest2'], i=L.indexOf(MAP.bg||null); MAP.bg=L[(i+1)%L.length]||undefined; bgTheme=null; EDIT.msg='背景:'+(MAP.bg||MAP.theme); return true; }
@@ -2323,6 +2323,7 @@ function editKey(e){
   if(c==='KeyF'){ EDIT.tool=12; return true; }
   if(c==='KeyY'){ EDIT.tool=14; EDIT.msg='刷怪區:拖曳劃範圍(U換怪種:'+EDIT.mon+'),點一下現有區=刪除'; return true; }
   if(c==='KeyU'){ const L=ETYPES.filter(t=>!t.boss).map(t=>t.key); EDIT.mon=L[(L.indexOf(EDIT.mon)+1)%L.length]; EDIT.tool=14; EDIT.msg='刷怪區怪種:'+EDIT.mon; return true; }
+  if(c==='KeyO'){ EDIT.tool=16; EDIT.msg='首領出生點:點擊設定,再點同一位置=還原預設'; return true; }
   if(c==='KeyK'){ EDIT.tool=15; EDIT.msg='NPC:點擊放置/移除(L換NPC:'+EDIT.npc+')'; return true; }
   if(c==='KeyL'){ const L=['shop','magic','guild']; EDIT.npc=L[(L.indexOf(EDIT.npc)+1)%L.length]; EDIT.tool=15; EDIT.msg='NPC種類:'+EDIT.npc; return true; }
   if(c==='KeyC'){ EDIT.tool=13; EDIT.msg='寶箱:點擊放置/移除(V循環裝飾:樹/路牌/門/招牌)'; return true; }
@@ -2341,6 +2342,7 @@ cv.addEventListener('mousedown',e=>{ if(!EDIT.on) return; const p=editWorld(e), 
   else if(EDIT.tool===12){ const i=(MAP.ramps||[]).findIndex(r=>p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h); if(i>=0){ editSnapshot(); MAP.ramps.splice(i,1); } }
   else if(EDIT.tool===9){ const q=MAP.plats.find(q=>p.x>=q.x&&p.x<=q.x+q.w&&p.y>=q.y-6&&p.y<=q.y+q.h+6); if(q){ editSnapshot(); q.sk=EDIT.skin; editRefresh(); } }
   else if(EDIT.tool===14){ EDIT.drag={x:sx,y:sy,x2:sx,zone:true}; }
+  else if(EDIT.tool===16){ editSnapshot(); if(MAP.bossX!==undefined&&Math.abs(MAP.bossX-p.x)<60) MAP.bossX=undefined; else MAP.bossX=sx; EDIT.msg=MAP.bossX===undefined?'首領出生點:預設':'首領出生點 x='+MAP.bossX; }
   else if(EDIT.tool===15){ MAP.npcs=MAP.npcs||[]; const i=MAP.npcs.findIndex(c=>Math.abs(c.x-p.x)<40); editSnapshot(); if(i>=0) MAP.npcs.splice(i,1); else MAP.npcs.push({x:sx,id:EDIT.npc}); }
   else if(EDIT.tool===13){ MAP.chests=MAP.chests||[]; const i=MAP.chests.findIndex(c=>Math.abs(c.x-p.x)<40); editSnapshot(); if(i>=0) MAP.chests.splice(i,1); else MAP.chests.push({x:sx}); }
   else if(EDIT.tool===10){ MAP.decor=MAP.decor||[]; const i=MAP.decor.findIndex(d=>Math.abs(d.x-p.x)<40); editSnapshot(); if(i>=0) MAP.decor.splice(i,1); else MAP.decor.push({k:EDIT.tree,x:sx}); }
@@ -2359,11 +2361,12 @@ function drawEdit(){
   else if(EDIT.drag&&!EDIT.drag.zone){ const d=EDIT.drag; ctx.strokeStyle='#8ecaff'; ctx.strokeRect(Math.min(d.x,d.x2),d.y,Math.abs(d.x2-d.x),18); }
   for(const z of MAP.zones||[]){ ctx.fillStyle='rgba(123,227,168,.16)'; ctx.fillRect(z.x1,GROUND_Y-60,z.x2-z.x1,60); ctx.strokeStyle='#7be3a8'; ctx.strokeRect(z.x1,GROUND_Y-60,z.x2-z.x1,60); ctx.fillStyle='#7be3a8'; ctx.font='bold 11px system-ui'; ctx.textAlign='left'; ctx.fillText('刷怪:'+z.k,z.x1+4,GROUND_Y-46); }
   if(EDIT.drag&&EDIT.drag.zone){ const d=EDIT.drag; ctx.strokeStyle='#bef264'; ctx.strokeRect(Math.min(d.x,d.x2),GROUND_Y-60,Math.abs(d.x2-d.x),60); }
+  if(BOSSES[MAP.id]&&!MAP.safe){ const bx=MAP.bossX!==undefined?MAP.bossX:MAP.w-450; ctx.strokeStyle='#ff9f43'; ctx.setLineDash([6,4]); ctx.strokeRect(bx-40,GROUND_Y-100,80,100); ctx.setLineDash([]); ctx.fillStyle='#ff9f43'; ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.fillText('首領'+(MAP.bossX===undefined?'(預設)':''),bx,GROUND_Y-106); ctx.textAlign='left'; }
   ctx.strokeStyle='#f0abfc'; for(const n of MAP.npcs||[]) ctx.strokeRect(n.x-24,platTopAt(n.x)-90,48,90);
   ctx.strokeStyle='#8ecaff'; for(const q of MAP.exits||[]) if(q.kind==='door') ctx.strokeRect(q.x-30,GROUND_Y-90,60,90); if(MAP.start!==undefined){ ctx.strokeStyle='#7be3a8'; ctx.strokeRect(MAP.start-10,GROUND_Y-46,20,46); }
   ctx.restore();
   ctx.fillStyle='rgba(0,0,0,.7)'; ctx.fillRect(0,H-52,W,26); ctx.fillStyle='#ffe9a8'; ctx.font='bold 12px system-ui'; ctx.textAlign='left';
-  ctx.fillText('[編輯 地圖'+MAP.id+' 闊'+MAP.w+'] 工具:'+['','平台','擦平台','地刺','擦地刺','闊度','加門','擦門','起點','刷皮膚','樹('+EDIT.tree+',再按=擦)','斜坡','擦斜坡','寶箱','刷怪區('+EDIT.mon+')','NPC('+EDIT.npc+')'][EDIT.tool]+' 皮膚:'+EDIT.skin+'  x='+Math.round(EDIT.mx)+' y='+Math.round(EDIT.my)+'   '+EDIT.msg,10,H-35);
+  ctx.fillText('[編輯 地圖'+MAP.id+' 闊'+MAP.w+'] 工具:'+['','平台','擦平台','地刺','擦地刺','闊度','加門','擦門','起點','刷皮膚','樹('+EDIT.tree+',再按=擦)','斜坡','擦斜坡','寶箱','刷怪區('+EDIT.mon+')','NPC('+EDIT.npc+')','首領出生點'][EDIT.tool]+' 皮膚:'+EDIT.skin+'  x='+Math.round(EDIT.mx)+' y='+Math.round(EDIT.my)+'   '+EDIT.msg,10,H-35);
 }
 function loop(now){
   const dt = Math.min((now-last)/1000, .05); last=now;
@@ -2378,6 +2381,36 @@ function loop(now){
   if(saveTick>10){ saveTick=0; if(!P.dead) saveGame(); if(cloudDirty) cloudPush(); }
   requestAnimationFrame(loop);
 }
+
+/* ---------------- 觸控按鈕(只喺觸控裝置顯示;PC 鍵盤照舊,按鈕只係發出同一批按鍵事件) ---------------- */
+function buildTouchUI(force){
+  if(document.getElementById('tpad')) return;
+  if(!force && !(window.matchMedia&&matchMedia('(pointer:coarse)').matches)) return;
+  const st=document.createElement('style');
+  st.textContent='#tpad{position:fixed;left:0;right:0;bottom:0;height:0;z-index:50;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none}#tpad .tb{position:absolute;pointer-events:auto;min-width:54px;height:54px;border-radius:27px;background:rgba(20,26,50,.55);border:2px solid rgba(255,255,255,.35);color:#fff;font:bold 16px system-ui;display:flex;align-items:center;justify-content:center;touch-action:none}#tpad .tb.on{background:rgba(110,168,255,.7)}#tpad .tm{width:44px;height:44px;border-radius:10px;min-width:44px;font-size:14px}';
+  document.head.appendChild(st);
+  const pad=document.createElement('div'); pad.id='tpad'; document.body.appendChild(pad);
+  const press=(code,on)=>{ window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,key:code,bubbles:true})); };
+  const mk=(label,code,css,cls)=>{ const b=document.createElement('div'); b.className='tb'+(cls?' '+cls:''); b.textContent=label; b.style.cssText=css; let down=false;
+    const dn=e=>{ e.preventDefault(); if(down) return; down=true; b.classList.add('on'); press(code,true); };
+    const up=e=>{ e.preventDefault(); if(!down) return; down=false; b.classList.remove('on'); press(code,false); };
+    b.addEventListener('pointerdown',dn); b.addEventListener('pointerup',up); b.addEventListener('pointercancel',up); b.addEventListener('pointerleave',up); b.addEventListener('contextmenu',e=>e.preventDefault()); pad.appendChild(b); return b; };
+  mk('◀','ArrowLeft','left:14px;bottom:20px;min-width:68px;height:68px;border-radius:34px;font-size:24px');
+  mk('▶','ArrowRight','left:96px;bottom:20px;min-width:68px;height:68px;border-radius:34px;font-size:24px');
+  mk('跳','KeyZ','right:150px;bottom:24px');
+  mk('攻','KeyX','right:84px;bottom:56px;min-width:66px;height:66px;border-radius:33px;font-size:20px');
+  mk('C','KeyC','right:14px;bottom:100px');
+  mk('V','KeyV','right:14px;bottom:30px');
+  mk('E','KeyE','right:150px;bottom:92px');
+  mk('A','KeyA','right:216px;bottom:24px');
+  mk('F','KeyF','right:216px;bottom:92px');
+  const more=document.createElement('div'); more.className='tb tm'; more.textContent='⋯'; more.style.cssText='left:14px;bottom:100px'; pad.appendChild(more);
+  const row=document.createElement('div'); row.style.cssText='position:absolute;left:14px;bottom:152px;display:none;pointer-events:auto;width:300px'; pad.appendChild(row);
+  const rk=[['1','Digit1'],['2','Digit2'],['3','Digit3'],['4','Digit4'],['5','Digit5'],['6','Digit6'],['7','Digit7'],['8','Digit8'],['9','Digit9'],['0','Digit0'],['Esc','Escape'],['I','KeyI'],['G','KeyG'],['T','KeyT'],['B','KeyB'],['S','KeyS'],['D','KeyD'],['Q','KeyQ'],['R','KeyR'],['H','KeyH']];
+  for(const [l,c] of rk){ const b=mk(l,c,'position:relative;display:inline-flex;margin:2px;',''); b.classList.add('tm'); row.appendChild(b); }
+  more.addEventListener('pointerdown',e=>{ e.preventDefault(); row.style.display=row.style.display==='none'?'block':'none'; });
+}
+buildTouchUI(false);
 requestAnimationFrame(loop);
 </script>
 </body>
