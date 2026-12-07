@@ -907,7 +907,7 @@ function drawTele(){
 }
 function drawQuest(){
   const qp=uiPanel('國王任務',640,470,'#ffd166'); ctx.textAlign='center';
-  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText('勛章:'+P.medals+' / 4  ·  金幣:'+P.gold+'  · 每完成一個任務勛章+1',W/2,140);
+  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; ctx.fillText('勛章:'+P.medals+' / 4  ·  金幣:'+P.gold+'  · 每完成一個任務勛章+1',W/2,qp.y+62);
   if(P.quest){ const q=QUESTS[P.quest.i];
     ctx.fillStyle='#ffe066'; ctx.font='bold 18px system-ui'; ctx.fillText('進行中:'+q.n+' '+q.desc,W/2,220);
     ctx.fillStyle='#7be3a8'; ctx.font='15px system-ui'; ctx.fillText('進度 '+Math.min(P.quest.prog,q.need)+' / '+q.need+'  · 完成後自動領獎 '+q.gold+'金+勛章',W/2,252);
@@ -920,7 +920,7 @@ function drawQuest(){
   ctx.font='13px system-ui';
   QUESTS.forEach((q,i)=>{ const done=i<P.medals, cur=P.quest&&P.quest.i===i;
     ctx.fillStyle=done?'#7be3a8':(cur?'#ffe066':'#667');
-    ctx.fillText(q.n+' '+q.desc+(done?' ✅':cur?' 進行中':''),W/2,330+i*26); });
+    ctx.fillText(q.n+' '+q.desc+(done?' ✅':cur?' 進行中':''),W/2+(i<5?-150:150),310+(i%5)*26); });
   ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('Esc 離開',W/2,qp.y+qp.h-14); ctx.textAlign='left';
 }
 /* ---------------- 魔物圖鑑:見過先揭曉,未見係剪影(按L開) ---------------- */
