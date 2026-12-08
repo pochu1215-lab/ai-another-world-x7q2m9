@@ -681,12 +681,12 @@ function drawGuild(){
   let y=128;
   if(guildTab===0){
     const ents=[]; TREASURY.forEach((r,i)=>ents.push([r[0],r[1](P),r[2]]));
+    ents.push(['幫稅率:'+P.guild.tax+'% (撿錢自動入幫財 · 按此切換 0/10/20/30) · 累計入帳 '+(P.guild.taxTotal||0),true,()=>{ const i=GUILD_TAXES.indexOf(P.guild.tax); P.guild.tax=GUILD_TAXES[(i+1)%GUILD_TAXES.length]; floatText(P.x,P.y-60,'幫稅率 '+P.guild.tax+'%','#c89af0',16); saveGame(); }]);
     ROOMS.forEach((r,i)=>{ const owned=P.guild[r[0]], cost=GUILD_PRICE[r[0]];
       ents.push([(owned?'✔ ':'')+r[1]+(owned?'  (已解鎖)':'  '+cost+' 金'),!owned,()=>{ if(!P.guild[r[0]]&&payFund(cost)){ P.guild[r[0]]=true; floatText(P.x,P.y-60,'解鎖 '+r[1],'#7be3a8',16); saveGame(); } }]); });
-    ents.push(['幫稅率:'+P.guild.tax+'% (撿錢自動入幫財 · 按此切換 0/10/20/30) · 累計入帳 '+(P.guild.taxTotal||0),true,()=>{ const i=GUILD_TAXES.indexOf(P.guild.tax); P.guild.tax=GUILD_TAXES[(i+1)%GUILD_TAXES.length]; floatText(P.x,P.y-60,'幫稅率 '+P.guild.tax+'%','#c89af0',16); saveGame(); }]);
     const pages=Math.ceil(ents.length/9); if(guildPage>=pages) guildPage=0;
     const sl=ents.slice(guildPage*9,guildPage*9+9);
-    sl.forEach((r,i)=>{ if(guildPage===0&&i===4){ y+=8; ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('(第5項起:房間解鎖,一次付清,優先用幫財)',W/2-288,y); y+=22; } gRow(i,y,r[0],r[1],r[2]); y+=34; });
+    sl.forEach((r,i)=>{ if(guildPage===0&&i===5){ y+=8; ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('(第6項起:房間解鎖,一次付清,優先用幫財)',W/2-288,y); y+=22; } gRow(i,y,r[0],r[1],r[2]); y+=34; });
     if(pages>1){ ctx.fillStyle='#ffd166'; ctx.font='bold 14px system-ui'; ctx.fillText('0 下一頁 ('+(guildPage+1)+'/'+pages+')  (可點擊)',W/2-288,y+8); guildPageY=y+8; } else guildPageY=-1;
   } else if(guildTab===1){
     ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('按 1-7 取出1件 · Shift+1-7 存入1件 · 倉庫每種上限999(跟指南)',W/2-288,y); y+=28;
