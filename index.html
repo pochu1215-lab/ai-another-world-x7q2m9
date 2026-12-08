@@ -243,7 +243,7 @@ const MAPS=[
  {id:20,name:'練功房8',zname:'練功房8(亡靈劍神)',w:1600,theme:'train',tele:170,count:TRAIN_UND_COUNT,
   exits:[{kind:'door',x:110,to:7,tx:1530,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}],
   trainMon:[['und5',16]]},   // 全系五階一齊出;劍聖用區5倍率、劍神用區6(霜牙)倍率=我設,未同Po確認
- {id:21,name:'雷鳴荒原',zname:'雷鳴荒原 · 雷電史萊姆+雷羽鷹+雷岩巨像',w:5000,mon:[['sparkblob',3],['thunderhawk',3],['colossus',2],['firecrow',1]],count:13,theme:'storm',tele:170,traps:[['spike',1400,90],['flame',2300],['spike',3100,90],['flame',3900]],
+ {id:21,name:'雷鳴荒原',zname:'雷鳴荒原 · 雷電史萊姆+雷羽鷹+雷岩巨像',w:5000,mon:[['sparkblob',3],['thunderhawk',3],['colossus',2],['firecrow',1],['thunderlizard',2]],count:13,theme:'storm',tele:170,traps:[['spike',1400,90],['flame',2300],['spike',3100,90],['flame',3900]],
   exits:[{kind:'edge',side:'L',to:17,tx:4710,label:'炎嶽火道'},{kind:'ladder',x:4300,dir:'up',to:22,tx:300,label:'梯 ↑ 雲梯哨站'},{kind:'edge',side:'R',blocked:'雷雲壁'}]},
  {id:22,name:'雲梯哨站',zname:'雲梯哨站(安全區)',w:1400,safe:true,theme:'storm',tele:700,
   exits:[{kind:'ladder',x:300,dir:'down',to:21,tx:4300,label:'梯 ↓ 雷鳴荒原'},{kind:'edge',side:'L',blocked:'關牆'},{kind:'edge',side:'R',to:23,tx:90,label:'雲海浮島'}]},
@@ -472,6 +472,7 @@ const ETYPES = [
  {key:'galewolf',name:'疾風狼',tier:8, hp:95,touch:12,atk:32, spd:2.5, w:56,h:34, color:'#c8f0ff', fly:false, chase:true, regen:0, def:5, zone:[0,0], gold:15, draw:'blob', dash:13, drops:[['storm',.30,1]]},
  {key:'skyknight',name:'雲海天兵',tier:8, hp:190,touch:14,atk:38, spd:1.5, w:38,h:72, color:'#a9b8ff', fly:false, chase:true, regen:0, def:13, zone:[0,0], gold:18, draw:'skel', melee:1, drops:[['storm',.55,1]]},
  {key:'batimp',name:'蝠小鬼',tier:5, hp:50, touch:8, atk:19, spd:2.4, w:30,h:30, color:'#a78bfa', fly:true, chase:true, regen:0, def:2, zone:[0,0], gold:7, draw:'bat', dash:12},
+ {key:'thunderlizard',name:'雷鳴蜥',tier:7, hp:140,touch:12,atk:30, spd:1.8, w:52,h:32, color:'#d4e157', fly:false, chase:true, regen:0, def:9, zone:[0,0], gold:15, draw:'blob', dash:11, drops:[['storm',.40,1]]}, // 自訂數,未同 Po 確認
  {key:'windspirit',name:'雲海風靈',tier:9, hp:230,touch:15,atk:42, spd:2.0, w:34,h:34, color:'#bfe3ff', fly:true, chase:true, regen:0, def:15, zone:[0,0], gold:20, draw:'bat', dash:14, drops:[['storm',.60,1]]}, // 自訂數,未同 Po 確認
 ];
 const drops=[];
@@ -944,6 +945,7 @@ const QUESTS=[
  {n:'五十一任',desc:'討伐鏽甲騎士 ×30',key:'knight',need:30,gold:60000},
  {n:'五十二任',desc:'討伐巨型史萊姆 ×25',key:'gblob',need:25,gold:80000},
  {n:'五十三任',desc:'討伐雲海風靈 ×25',key:'windspirit',need:25,gold:350000},
+ {n:'五十四任',desc:'討伐雷鳴蜥 ×30',key:'thunderlizard',need:30,gold:150000},
 ];
 function acceptQuest(){
   if(P.quest){ floatText(P.x,P.y-60,'任務進行中:'+QUESTS[P.quest.i].n,'#ffb86b'); return; }
