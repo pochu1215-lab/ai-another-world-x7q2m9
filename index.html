@@ -195,14 +195,14 @@ const MAPS=[
   exits:[{kind:'edge',side:'R',to:1,tx:90,label:'微風草原'},{kind:'edge',side:'L',blocked:'城牆'},{kind:'door',x:1050,to:7,tx:640,label:'幫屋'}]},
  {id:1,name:'微風草原',zname:'微風草原 · 草靈',w:3200,mon:[['sprout',5],['hopper',2]],count:8,theme:'grass',tele:170,
   exits:[{kind:'edge',side:'L',to:0,tx:1210,label:'晨曦鎮'},{kind:'edge',side:'R',to:2,tx:90,label:'露珠谷'}]},
- {id:2,name:'露珠谷',zname:'露珠谷 · 史萊姆',w:3600,mon:[['blob',4],['wisp',2],['mushroom',1],['und1',1]],count:9,theme:'valley',tele:170,traps:[['spike',1400,70],['spike',2900,90]],
+ {id:2,name:'露珠谷',zname:'露珠谷 · 史萊姆',w:3600,mon:[['blob',4],['wisp',2],['mushroom',1],['und1',1],['burrower',1]],count:9,theme:'valley',tele:170,traps:[['spike',1400,70],['spike',2900,90]],
   exits:[{kind:'edge',side:'L',to:1,tx:3110,label:'微風草原'},{kind:'edge',side:'R',to:4,tx:90,label:'夜翼林'},
          {kind:'door',x:2000,to:3,tx:170,label:'洞穴入口'}]},
- {id:3,name:'眼球洞穴',zname:'眼球洞穴 · 眼球怪',w:2600,mon:[['eye',3],['blob',1],['und2',1]],count:9,theme:'cave',tele:320,traps:[['rock',700],['rock',1400],['rock',2100],['spike',1750,60]],
+ {id:3,name:'眼球洞穴',zname:'眼球洞穴 · 眼球怪',w:2600,mon:[['eye',3],['blob',1],['und2',1],['burrower',1]],count:9,theme:'cave',tele:320,traps:[['rock',700],['rock',1400],['rock',2100],['spike',1750,60]],
   exits:[{kind:'door',x:110,to:2,tx:2000,label:'出口(返露珠谷)'},{kind:'wall',x:2540,to:4,tx:700,label:'裂縫石壁(穿過去)'},{kind:'edge',side:'L',blocked:'岩壁'},{kind:'edge',side:'R',blocked:'岩壁'}]},
- {id:4,name:'夜翼林',zname:'夜翼林 · 蝙蝠',w:4000,mon:[['bat',3],['moth',2],['eye',1],['und3',1],['skelarcher',1]],count:10,theme:'forest',tele:170,traps:[['spike',1200,80],['spike',2600,80],['spike',3400,70]],
+ {id:4,name:'夜翼林',zname:'夜翼林 · 蝙蝠',w:4000,mon:[['bat',3],['moth',2],['eye',1],['und3',1],['skelarcher',1],['burrower',1]],count:10,theme:'forest',tele:170,traps:[['spike',1200,80],['spike',2600,80],['spike',3400,70]],
   exits:[{kind:'edge',side:'L',to:2,tx:3510,label:'露珠谷'},{kind:'edge',side:'R',to:5,tx:90,label:'鏽劍嶺'}]},
- {id:5,name:'鏽劍嶺',zname:'鏽劍嶺 · 劍兵',w:4200,mon:[['skel',3],['knight',2],['skelw',1],['bat',1],['und4',1],['und5',1],['skelarcher',2]],count:11,theme:'ridge',tele:170,traps:[['flame',1800],['flame',3500],['spike',2300,80]],
+ {id:5,name:'鏽劍嶺',zname:'鏽劍嶺 · 劍兵',w:4200,mon:[['skel',3],['knight',2],['skelw',1],['bat',1],['und4',1],['und5',1],['skelarcher',2],['bonepriest',1]],count:11,theme:'ridge',tele:170,traps:[['flame',1800],['flame',3500],['spike',2300,80]],
   exits:[{kind:'edge',side:'L',to:4,tx:3910,label:'夜翼林'},{kind:'ladder',x:3000,dir:'up',to:6,tx:300,label:'梯 ↑ 嶺頂關隘'},{kind:'edge',side:'R',blocked:'巨石封路'}]},
  {id:6,name:'嶺頂關隘',zname:'嶺頂關隘(安全區)',w:1400,safe:true,theme:'pass',tele:700,
   exits:[{kind:'ladder',x:300,dir:'down',to:5,tx:3000,label:'梯 ↓ 鏽劍嶺'},{kind:'edge',side:'L',blocked:'關牆'},{kind:'edge',side:'R',to:16,tx:90,label:'霜牙山道'}]},
@@ -247,7 +247,7 @@ const MAPS=[
   exits:[{kind:'edge',side:'L',to:17,tx:4710,label:'炎嶽火道'},{kind:'ladder',x:4300,dir:'up',to:22,tx:300,label:'梯 ↑ 雲梯哨站'},{kind:'edge',side:'R',blocked:'雷雲壁'}]},
  {id:22,name:'雲梯哨站',zname:'雲梯哨站(安全區)',w:1400,safe:true,theme:'storm',tele:700,
   exits:[{kind:'ladder',x:300,dir:'down',to:21,tx:4300,label:'梯 ↓ 雷鳴荒原'},{kind:'edge',side:'L',blocked:'關牆'},{kind:'edge',side:'R',to:23,tx:90,label:'雲海浮島'}]},
- {id:23,name:'雲海浮島',zname:'雲海浮島 · 疾風狼+雲海天兵',w:5200,mon:[['galewolf',3],['skyknight',3],['thunderhawk',2],['sparkblob',1],['windspirit',2],['stormmage',2]],count:13,theme:'storm',tele:170,traps:[['spike',1300,90],['flame',2200],['spike',3000,90],['flame',3800],['spike',4500,90]],
+ {id:23,name:'雲海浮島',zname:'雲海浮島 · 疾風狼+雲海天兵',w:5200,mon:[['galewolf',3],['skyknight',3],['thunderhawk',2],['sparkblob',1],['windspirit',2],['stormmage',2],['stormcaller',1]],count:13,theme:'storm',tele:170,traps:[['spike',1300,90],['flame',2200],['spike',3000,90],['flame',3800],['spike',4500,90]],
   exits:[{kind:'edge',side:'L',to:22,tx:1310,label:'雲梯哨站'},{kind:'edge',side:'R',blocked:'雲海盡頭(更多地區開發中)'}]},
 ];
 MAPS.sort((a,b)=>a.id-b.id);
@@ -444,13 +444,13 @@ function usePotion(kind){
 /* touch=碰撞傷害, atk=主動攻擊力(兩個獨立的數) */
 const ETYPES = [
   {key:'sprout',name:'草靈',      tier:0, hp:12, touch:1, atk:0,  spd:0.5, w:26,h:30, color:'#a3e635', fly:false, chase:false, regen:0, def:0,  zone:[950,4500],  gold:0},
-  {key:'blob',  name:'露珠史萊姆', tier:1, hp:22, touch:3, atk:6,  spd:1.1, w:30,h:24, color:'#67e8f9', fly:false, chase:true,  regen:0, def:0,  zone:[4500,7500], gold:1},
-  {key:'bat',   name:'夜翼蝠',    tier:2, hp:16, touch:4, atk:8,  spd:2.2, w:26,h:18, color:'#c084fc', fly:true,  chase:true,  regen:0, def:0,  zone:[7500,10000], gold:1},
+  {split:1,key:'blob',  name:'露珠史萊姆', tier:1, hp:22, touch:3, atk:6,  spd:1.1, w:30,h:24, color:'#67e8f9', fly:false, chase:true,  regen:0, def:0,  zone:[4500,7500], gold:1},
+  {ai:'swooper',spell:'arrow',key:'bat',   name:'夜翼蝠',    tier:2, hp:16, touch:4, atk:8,  spd:2.2, w:26,h:18, color:'#c084fc', fly:true,  chase:true,  regen:0, def:0,  zone:[7500,10000], gold:1},
   {key:'skel',  name:'鏽劍衛兵',  tier:3, hp:42, touch:5, atk:12, spd:1.4, w:26,h:42, color:'#e2e8f0', fly:false, chase:true,  regen:0, def:1,  zone:[10000,11500], gold:2, combo:2, cmb:{hits:2,R:40,L:20,W:0.5,pass:false}},
   {key:'gblob', name:'巨型史萊姆',tier:3, hp:100,touch:6, atk:14, spd:0.6, w:46,h:40, color:'#38bdf8', fly:false, chase:true,  regen:0, def:0,  zone:[0,0], gold:4},
   {key:'hopper',name:'跳跳菇',  tier:1, hp:16, touch:2, atk:0,  spd:0.9, w:26,h:26, color:'#fbbf24', fly:false, chase:true,  regen:0, def:0,  zone:[0,0], gold:1, draw:'blob', hop:1},
   {key:'wisp',  name:'水靈',    tier:1, hp:20, touch:4, atk:0,  spd:1.5, w:24,h:20, color:'#5eead4', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:1, draw:'bat'},
-  {key:'moth',  name:'夜蛾',    tier:2, hp:28, touch:5, atk:0,  spd:1.9, w:28,h:20, color:'#a5b4fc', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:2, draw:'bat'},
+  {ai:'swooper',spell:'arrow',key:'moth',  name:'夜蛾',    tier:2, hp:28, touch:5, atk:0,  spd:1.9, w:28,h:20, color:'#a5b4fc', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:2, draw:'bat'},
   {key:'knight',name:'鏽甲騎士',tier:3, hp:68, touch:7, atk:16, spd:1.3, w:28,h:44, color:'#cbd5e1', fly:false, chase:true,  regen:0, def:2,  zone:[0,0], gold:3, draw:'skel', melee:1, combo:3, cmb:{hits:3,R:50,L:30,W:0.5,pass:true}},
   {key:'und1',name:'亡靈劍士',tier:3, hp:30, touch:3, atk:7, spd:1.2, w:22,h:44,sh:84, color:'#b9c4a8', fly:false, chase:true, regen:0, def:0, zone:[0,0], gold:3, draw:'skel', combo:2, ctier:0},
   {key:'und2',name:'亡靈劍豪',tier:3, hp:40, touch:4, atk:8, spd:1.2, w:30,h:47,sh:90, color:'#8fd0c4', fly:false, chase:true, regen:0, def:1, zone:[0,0], gold:4, draw:'skel', combo:3, ctier:1},
@@ -460,24 +460,27 @@ const ETYPES = [
   {key:'wolf',  name:'霜牙狼',  tier:4, hp:34, touch:6, atk:12, spd:2.0, w:56,h:34, color:'#bfe3ff', fly:false, chase:true, regen:0, def:1, zone:[0,0], gold:6, draw:'blob', dash:12, drops:[['frost',.30,1]]},
   {key:'golem', name:'冰岩傀儡',tier:4, hp:90, touch:9, atk:18, spd:0.7, w:46,h:80, color:'#9fb7cf', fly:false, chase:true, regen:0, def:5, zone:[0,0], gold:9, draw:'skel', melee:1, drops:[['frost',.55,1]]},
   {key:'eye',   name:'眼球怪',    tier:1, hp:30, touch:3, atk:6,  spd:0.8, w:28,h:28, color:'#f87171', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:1},
- {key:'lavablob',name:'熔岩史萊姆',tier:5, hp:130,touch:11,atk:24, spd:0.6, w:46,h:44, color:'#ff7a3c', fly:false, chase:true, regen:0, def:6, zone:[0,0], gold:10, draw:'blob', drops:[['ember',.30,1]]},
+ {split:1,key:'lavablob',name:'熔岩史萊姆',tier:5, hp:130,touch:11,atk:24, spd:0.6, w:46,h:44, color:'#ff7a3c', fly:false, chase:true, regen:0, def:6, zone:[0,0], gold:10, draw:'blob', drops:[['ember',.30,1]]},
  {key:'firecrow',name:'火羽鴉',  tier:5, hp:55, touch:8, atk:20, spd:2.6, w:38,h:34, color:'#ff9a5a', fly:true,  chase:true, regen:0, def:2, zone:[0,0], gold:8, draw:'bat', dash:14, drops:[['ember',.25,1]]},
  {key:'flamewar',name:'炎魔武士',tier:6, hp:110,touch:10,atk:26, spd:1.4, w:36,h:70, color:'#e04a3a', fly:false, chase:true, regen:0, def:8, zone:[0,0], gold:12, draw:'skel', melee:1, drops:[['ember',.55,1]]},
  {key:'snowbunny',name:'雪兔',tier:4, hp:28, touch:6, atk:11, spd:1.6, w:30,h:30, color:'#e0f2fe', fly:false, chase:true, regen:0, def:1, zone:[0,0], gold:5, draw:'blob', hop:1},
  {key:'mushroom',name:'毒菇仔',tier:2, hp:26, touch:4, atk:8, spd:1.0, w:30,h:34, color:'#f97316', fly:false, chase:true, regen:0, def:0, zone:[0,0], gold:2, draw:'blob', hop:1},
  {key:'skelw',name:'骸骨兵',tier:3, hp:46, touch:5, atk:12, spd:1.3, w:28,h:44, color:'#e5e7eb', fly:false, chase:true, regen:0, def:1, zone:[0,0], gold:3, draw:'skel', melee:1},
- {key:'sparkblob',name:'雷電史萊姆',tier:7, hp:150,touch:12,atk:28, spd:0.7, w:48,h:46, color:'#ffe14a', fly:false, chase:true, regen:0, def:8, zone:[0,0], gold:14, draw:'blob', drops:[['storm',.30,1]]},
+ {split:1,key:'sparkblob',name:'雷電史萊姆',tier:7, hp:150,touch:12,atk:28, spd:0.7, w:48,h:46, color:'#ffe14a', fly:false, chase:true, regen:0, def:8, zone:[0,0], gold:14, draw:'blob', drops:[['storm',.30,1]]},
  {key:'thunderhawk',name:'雷羽鷹',tier:7, hp:70,touch:10,atk:26, spd:2.8, w:40,h:34, color:'#8fd3ff', fly:true, chase:true, regen:0, def:3, zone:[0,0], gold:12, draw:'bat', dash:15, drops:[['storm',.25,1]]},
  {key:'colossus',name:'雷岩巨像',tier:8, hp:170,touch:13,atk:34, spd:0.9, w:48,h:84, color:'#8d93b8', fly:false, chase:true, regen:0, def:11, zone:[0,0], gold:16, draw:'skel', melee:1, drops:[['storm',.50,1]]},
  {key:'galewolf',name:'疾風狼',tier:8, hp:95,touch:12,atk:32, spd:2.5, w:56,h:34, color:'#c8f0ff', fly:false, chase:true, regen:0, def:5, zone:[0,0], gold:15, draw:'blob', dash:13, drops:[['storm',.30,1]]},
  {key:'skyknight',name:'雲海天兵',tier:8, hp:190,touch:14,atk:38, spd:1.5, w:38,h:72, color:'#a9b8ff', fly:false, chase:true, regen:0, def:13, zone:[0,0], gold:18, draw:'skel', melee:1, drops:[['storm',.55,1]]},
- {key:'batimp',name:'蝠小鬼',tier:5, hp:50, touch:8, atk:19, spd:2.4, w:30,h:30, color:'#a78bfa', fly:true, chase:true, regen:0, def:2, zone:[0,0], gold:7, draw:'bat', dash:12},
+ {ai:'swooper',spell:'arrow',key:'batimp',name:'蝠小鬼',tier:5, hp:50, touch:8, atk:19, spd:2.4, w:30,h:30, color:'#a78bfa', fly:true, chase:true, regen:0, def:2, zone:[0,0], gold:7, draw:'bat', dash:12},
  {key:'thunderlizard',name:'雷鳴蜥',tier:7, hp:140,touch:12,atk:30, spd:1.8, w:52,h:32, color:'#d4e157', fly:false, chase:true, regen:0, def:9, zone:[0,0], gold:15, draw:'blob', dash:11, drops:[['storm',.40,1]]}, // 自訂數,未同 Po 確認
  // ---- 行為怪(自訂,未同 Po 確認):ai=shooter 遠程射手 / caster 同玩家一樣施法 / coward 見人就走嘅稀有怪 ----
  {key:'skelarcher',name:'骸骨弓手',tier:3, hp:36,touch:5,atk:14, spd:1.0, w:26,h:42, color:'#d6c9a0', fly:false, chase:false, regen:0, def:1, zone:[0,0], gold:3, draw:'skel', ai:'shooter', spell:'arrow', rng:300, cdT:2.4},
  {key:'frostmage',name:'霜咒靈',tier:6, hp:120,touch:9,atk:26, spd:1.0, w:30,h:46, color:'#9be7ff', fly:false, chase:false, regen:0, def:6, zone:[0,0], gold:12, draw:'skel', ai:'caster', spell:'frost', rng:340, cdT:2.8, drops:[['frost',.30,1]]},
  {key:'firemage',name:'炎咒靈',tier:6, hp:130,touch:10,atk:30, spd:1.0, w:30,h:46, color:'#ff9f43', fly:false, chase:false, regen:0, def:7, zone:[0,0], gold:13, draw:'skel', ai:'caster', spell:'fire', rng:340, cdT:2.6, drops:[['ember',.30,1]]},
  {key:'stormmage',name:'雷咒靈',tier:7, hp:150,touch:12,atk:34, spd:1.0, w:30,h:46, color:'#fff3b0', fly:false, chase:false, regen:0, def:9, zone:[0,0], gold:15, draw:'skel', ai:'caster', spell:'bolt', rng:360, cdT:3.0, drops:[['storm',.40,1]]},
+ {key:'burrower',name:'掘地蟲',tier:3, hp:60,touch:6,atk:16, spd:1.6, w:34,h:40, color:'#a98467', fly:false, chase:false, regen:0, def:2, zone:[0,0], gold:4, draw:'blob', ai:'ambusher'},
+ {key:'bonepriest',name:'骸骨祭司',tier:4, hp:70,touch:6,atk:14, spd:1.0, w:28,h:46, color:'#cbd5e1', fly:false, chase:false, regen:0, def:3, zone:[0,0], gold:6, draw:'skel', ai:'summoner', spell:'bolt', rng:380, minion:'skel'},
+ {key:'stormcaller',name:'雷召喚師',tier:8, hp:160,touch:12,atk:32, spd:1.0, w:30,h:50, color:'#c4b5fd', fly:false, chase:false, regen:0, def:10, zone:[0,0], gold:18, draw:'skel', ai:'summoner', spell:'bolt', rng:400, minion:'batimp', drops:[['storm',.40,1]]},
  {key:'goldslime',name:'金幣史萊姆',tier:2, hp:70,touch:0,atk:0, spd:3.0, w:30,h:24, color:'#ffd54a', fly:false, chase:false, regen:0, def:2, zone:[0,0], gold:60, draw:'blob', hop:1, ai:'coward', fleeR:320, rare:1, drops:[['starIron',1,1]]},
  {key:'frostsprite',name:'霜晶精靈',tier:6, hp:150,touch:0,atk:0, spd:3.1, w:28,h:30, color:'#d9f6ff', fly:false, chase:false, regen:0, def:6, zone:[0,0], gold:90, draw:'blob', hop:1, ai:'coward', fleeR:340, rare:1, drops:[['frost',1,4]]},
  {key:'embersprite',name:'炎晶精靈',tier:6, hp:160,touch:0,atk:0, spd:3.1, w:28,h:30, color:'#ff7b3a', fly:false, chase:false, regen:0, def:7, zone:[0,0], gold:90, draw:'blob', hop:1, ai:'coward', fleeR:340, rare:1, drops:[['ember',1,4]]},
@@ -542,6 +545,27 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if((e.onG)&&Math.random()<0.03) e.vy=-6;
     aiPhys(e); return; }
   const S=SPELLS[t.spell]||SPELLS.arrow;
+  if(t.ai==='swooper'){   // 蝙蝠類:喺玩家頭頂盤旋,瞄準(0.4秒圈)→俯衝→拉返上高
+    e.sm=e.sm||'hover'; e.st=(e.st===undefined?1+Math.random()*2:e.st)-dt;
+    if(town){ e.x+=Math.sin(e.phase*0.8)*0.6; e.y+=Math.sin(e.phase*3)*0.8; }
+    else if(e.sm==='hover'){ const tx=P.x+Math.sin(e.phase*0.9)*220, ty=P.y-150; e.x+=clamp(tx-e.x,-1,1)*t.spd*1.1; e.y+=clamp(ty-e.y,-1,1)*1.4+Math.sin(e.phase*3)*0.5; if(e.st<=0){ e.sm='aim'; e.cast=0.4; } }
+    else if(e.sm==='aim'){ e.cast-=dt; if(e.cast<=0){ e.cast=0; e.sm='dive'; e.dt=0.7; const ax=P.x-e.x, ay=(P.y+P.h/2)-e.y, L=Math.hypot(ax,ay)||1, sp=t.spd*2.6+3.5; e.dvx=ax/L*sp; e.dvy=ay/L*sp; } }
+    else if(e.sm==='dive'){ e.x+=e.dvx; e.y+=e.dvy; e.dt-=dt; if(e.dt<=0||e.y>GROUND_Y-e.h){ e.sm='retreat'; e.dt=0.8; } }
+    else { e.y-=2.6; e.x+=(P.x>e.x?-1:1)*1.2; e.dt-=dt; if(e.dt<=0){ e.sm='hover'; e.st=2+Math.random()*1.5; } }
+    e.x+=(e.vx||0); e.vx=(e.vx||0)*0.8; e.x=clamp(e.x,16,WORLD_W-16); e.y=clamp(e.y,20,GROUND_Y-e.h); e.face=sg; return; }
+  if(t.ai==='ambusher'){   // 掘地蟲:匿喺地下(打唔到),跟住玩家,洗近先彈出嚟突襲,企3秒再鑽返落去換位
+    e.sm=e.sm||'hide'; e.dt=(e.dt||0)-dt;
+    if(e.sm==='hide'){ e.y=GROUND_Y+300; e.hid=1; if(!town){ e.x+=sg*1.1; if(adx<110){ e.sm='warn'; e.cast=0.6; } } e.x=clamp(e.x,16,WORLD_W-16); }
+    else if(e.sm==='warn'){ e.cast-=dt; if(e.cast<=0){ e.cast=0; e.sm='up'; e.dt=3; e.hid=0; e.y=GROUND_Y-e.h; e.vy=-6; if(Math.abs(P.x-e.x)<80&&P.y+P.h>GROUND_Y-50) hurtPlayer(t.atk,false,sg); } }
+    else { e.face=sg; aiPhys(e); if(e.dt<=0){ e.sm='hide'; e.hid=1; e.y=GROUND_Y+300; e.x=clamp(e.x+(Math.random()<.5?-1:1)*(200+Math.random()*200),16,WORLD_W-16); } }
+    return; }
+  if(t.ai==='summoner'){   // 召喚師:後排保持距離,每7秒召喚2隻小兵(最多3隻同時,小兵冇金幣冇經驗)
+    if(!town){ if(adx<t.rng-110) e.vx-=sg*t.spd*0.1; else if(adx>t.rng+70) e.vx+=sg*t.spd*0.1; }
+    e.face=sg; e.sc=(e.sc===undefined?2:e.sc)-dt;
+    if(!(e.cast>0)&&e.sc<=0&&!town&&adx<520&&enemies.length<30&&enemies.filter(q=>q.owner===e).length<3){ e.cast=S.w; e.sc=7; }
+    if(e.cast>0){ e.vx*=0.7; e.cast-=dt; if(e.cast<=0){ e.cast=0; let mt=t._mt; if(!mt){ mt=Object.assign({},areaType(ETBY()[t.minion],MAP.id),{gold:0,drops:[],areaXp:0,kid:1}); delete mt._el; t._mt=mt; }
+      for(let k=0;k<2;k++) enemies.push({t:mt,owner:e,x:clamp(e.x+(k?40:-40),16,WORLD_W-16),y:mt.fly?GROUND_Y-140:GROUND_Y-mt.h,w:mt.w,h:mt.h,vx:0,vy:-4,hp:mt.hp,maxhp:mt.hp,face:-1,touchCd:.6,hurtT:0,phase:Math.random()*6.28,tele:0,xpPool:0}); spawnRing(e.x,e.y+e.h/2,'#c4b5fd'); } }
+    aiPhys(e); return; }
   if(!town){ if(adx<t.rng-110) e.vx-=sg*t.spd*0.1; else if(adx>t.rng+70) e.vx+=sg*t.spd*0.1; }
   e.face=sg;
   e.cd=(e.cd===undefined?1+Math.random()*1.5:e.cd)-dt;
@@ -782,7 +806,10 @@ function hurtEnemy(e, dmg, kx, phys, soft){
       if(g>0) drops.push({kind:'gold',amt:g,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45});
       if(e.t.tier>=1 && Math.random()<0.08) drops.push({kind:'hp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45});
       if(e.t.tier>=2 && Math.random()<0.06) drops.push({kind:'mp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45}); }
-    sfx('kill'); questProgress(e.t.key); if(e.t.rare){ questProgress('rare'); floatText(e.x,e.y-70,'稀有怪擊殺!','#ffd54a',16); } if(e.t.elite){ questProgress('elite'); if(!e.t.nobadge&&(P.badge||0)<BADGE_MAX&&Math.random()<0.25){ P.badge=(P.badge||0)+1; floatText(e.x,e.y-48,'獲得精英徽章!攻+'+BADGE_ATK+' 防+'+BADGE_DEF+'('+P.badge+'/'+BADGE_MAX+')','#ffe14a',16); spawnRing(e.x,e.y,'#ffe14a'); } } if(e.t.boss){ questProgress('boss:'+MAP.id); bossDefeated(e); } rollItemDrops(e);
+    sfx('kill'); if(!e.t.kid) questProgress(e.t.key);
+    if(e.t.split&&enemies.length<40){ let kt=e.t._kid; if(!kt){ kt=Object.assign({},e.t,{hp:Math.max(3,Math.round(e.t.hp*.3)),touch:Math.max(1,Math.round(e.t.touch*.6)),atk:Math.round(e.t.atk*.6),w:Math.round(e.t.w*.7),h:Math.round(e.t.h*.7),gold:Math.max(1,Math.round((e.t.gold||1)*.4)),split:0,kid:1,drops:[],areaXp:(e.t.areaXp||1)*.3,elite:false}); delete kt._kid; delete kt._el; e.t._kid=kt; }
+      for(let k=0;k<2;k++) enemies.push({t:kt,x:e.x+(k?20:-20),y:e.y,w:kt.w,h:kt.h,vx:(k?4:-4),vy:-6,hp:kt.hp,maxhp:kt.hp,face:-1,touchCd:.5,hurtT:0,phase:Math.random()*6.28,tele:0,xpPool:Math.round(BALANCE.MON_XP(kt)*(kt.areaXp||1))}); }
+    if(e.t.rare){ questProgress('rare'); floatText(e.x,e.y-70,'稀有怪擊殺!','#ffd54a',16); } if(e.t.elite){ questProgress('elite'); if(!e.t.nobadge&&(P.badge||0)<BADGE_MAX&&Math.random()<0.25){ P.badge=(P.badge||0)+1; floatText(e.x,e.y-48,'獲得精英徽章!攻+'+BADGE_ATK+' 防+'+BADGE_DEF+'('+P.badge+'/'+BADGE_MAX+')','#ffe14a',16); spawnRing(e.x,e.y,'#ffe14a'); } } if(e.t.boss){ questProgress('boss:'+MAP.id); bossDefeated(e); } rollItemDrops(e);
     if((e.t.tier>=2 && Math.random()<0.15)||e.t.elite) treasures.push({x:e.x,y:e.y-12,vy:-4}); // 紫色問號寶物(精英必掉)
     if(e.xpPool>0){ gainXP(e.xpPool); e.xpPool=0; } // 死亡時剩餘經驗即時全吸收,無論距離
     spawnRing(e.x, e.y, e.t.color); spawnSparks(e.x,e.y,e.t.color,22,8); shake=Math.min(shake+3,12);
@@ -990,6 +1017,9 @@ const QUESTS=[
  {n:'五十八任',desc:'討伐雷咒靈 ×25(會射雷)',key:'stormmage',need:25,gold:250000},
  {n:'五十九任',desc:'追殺稀有怪(見人就走嘅精靈)×5',key:'rare',need:5,gold:300000},
  {n:'六十任',desc:'追殺稀有怪 ×15',key:'rare',need:15,gold:900000},
+ {n:'六十一任',desc:'討伐掘地蟲 ×30(佢匿喺地下突襲)',key:'burrower',need:30,gold:40000},
+ {n:'六十二任',desc:'討伐骸骨祭司 ×20(佢會召喚小兵)',key:'bonepriest',need:20,gold:80000},
+ {n:'六十三任',desc:'討伐雷召喚師 ×20',key:'stormcaller',need:20,gold:300000},
 ];
 function acceptQuest(){
   if(P.quest){ floatText(P.x,P.y-60,'任務進行中:'+QUESTS[P.quest.i].n,'#ffb86b'); return; }
@@ -1959,7 +1989,8 @@ function draw(){
     else { ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(e.x-16,e.y-10,32,4);
     ctx.fillStyle='#ff6b6b'; ctx.fillRect(e.x-16,e.y-10,32*clamp(e.hp/e.maxhp,0,1),4); }
     if(e.t.elite){ ctx.fillStyle='#ffe14a'; ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.fillText('★'+e.t.name,e.x,e.y-16); ctx.textAlign='left'; }
-    if(e.cast>0){ const sp=SPELLS[e.t.spell]||SPELLS.arrow, k=1-e.cast/sp.w; ctx.strokeStyle=sp.c; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(e.x+e.face*e.w/2,e.y+e.h*0.35,4+k*14,0,7); ctx.stroke(); }
+    if(e.cast>0){ const sp=SPELLS[e.t.spell]||SPELLS.arrow, k=clamp(1-e.cast/sp.w,0,1); ctx.strokeStyle=sp.c; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(e.x+e.face*e.w/2,e.y+e.h*0.35,4+k*14,0,7); ctx.stroke(); }
+    if(e.t.ai==='ambusher'&&(e.hid||e.cast>0)){ ctx.fillStyle='#6b4f2a'; ctx.beginPath(); ctx.ellipse(e.x+(e.cast>0?Math.sin(time*40)*2:0),GROUND_Y,e.cast>0?20:12,e.cast>0?9:4,0,0,7); ctx.fill(); if(e.cast>0){ ctx.strokeStyle='rgba(255,80,80,.8)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(e.x,GROUND_Y,60*(1-e.cast/0.6)+8,0,7); ctx.stroke(); } }
     if(e.t.rare){ ctx.fillStyle='#ffd54a'; ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.fillText('✦'+e.t.name,e.x,e.y-16); ctx.textAlign='left'; }
     if(e.tele>0){ ctx.fillStyle='rgba(255,80,80,'+(0.4+0.4*Math.sin(time*20))+')'; ctx.fillRect(e.x+e.face*10,e.y, e.face*54, e.h); }
     if(window.showBoxes){ ctx.lineWidth=2; ctx.strokeStyle='#00ffff'; ctx.strokeRect(e.x-e.w/2,e.y,e.w,e.h); if(e.t.combo){ const tr=comboOf(e.t), fc=(e.ck&&e.ck.face)||e.face||1; ctx.strokeStyle='#ff4040'; ctx.strokeRect(fc>0?e.x:e.x-tr.R,e.y,tr.R,e.h); } }
