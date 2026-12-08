@@ -721,7 +721,7 @@ function hurtEnemy(e, dmg, kx, phys, soft){
       if(e.t.tier>=1 && Math.random()<0.08) drops.push({kind:'hp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45});
       if(e.t.tier>=2 && Math.random()<0.06) drops.push({kind:'mp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45}); }
     sfx('kill'); questProgress(e.t.key); if(e.t.elite) questProgress('elite'); if(e.t.boss){ questProgress('boss:'+MAP.id); bossDefeated(e); } rollItemDrops(e);
-    if(e.t.tier>=2 && Math.random()<0.15) treasures.push({x:e.x,y:e.y-12,vy:-4}); // 紫色問號寶物
+    if((e.t.tier>=2 && Math.random()<0.15)||e.t.elite) treasures.push({x:e.x,y:e.y-12,vy:-4}); // 紫色問號寶物(精英必掉)
     if(e.xpPool>0){ gainXP(e.xpPool); e.xpPool=0; } // 死亡時剩餘經驗即時全吸收,無論距離
     spawnRing(e.x, e.y, e.t.color); spawnSparks(e.x,e.y,e.t.color,22,8); shake=Math.min(shake+3,12);
     enemies.splice(enemies.indexOf(e),1);
