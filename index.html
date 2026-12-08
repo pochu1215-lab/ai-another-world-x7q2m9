@@ -720,7 +720,7 @@ function hurtEnemy(e, dmg, kx, phys, soft){
       if(g>0) drops.push({kind:'gold',amt:g,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45});
       if(e.t.tier>=1 && Math.random()<0.08) drops.push({kind:'hp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45});
       if(e.t.tier>=2 && Math.random()<0.06) drops.push({kind:'mp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45}); }
-    sfx('kill'); questProgress(e.t.key); if(e.t.boss){ questProgress('boss:'+MAP.id); bossDefeated(e); } rollItemDrops(e);
+    sfx('kill'); questProgress(e.t.key); if(e.t.elite) questProgress('elite'); if(e.t.boss){ questProgress('boss:'+MAP.id); bossDefeated(e); } rollItemDrops(e);
     if(e.t.tier>=2 && Math.random()<0.15) treasures.push({x:e.x,y:e.y-12,vy:-4}); // 紫色問號寶物
     if(e.xpPool>0){ gainXP(e.xpPool); e.xpPool=0; } // 死亡時剩餘經驗即時全吸收,無論距離
     spawnRing(e.x, e.y, e.t.color); spawnSparks(e.x,e.y,e.t.color,22,8); shake=Math.min(shake+3,12);
@@ -898,6 +898,8 @@ const QUESTS=[
  {n:'廿八任',desc:'討伐雷岩巨像 ×8',key:'colossus',need:8,gold:120000},
  {n:'廿九任',desc:'收集雷核 ×25',key:'storm',need:25,gold:150000},
  {n:'三十任',desc:'討伐首領:雷鳴巨像王 ×2',key:'boss:21',need:2,gold:300000},
+ {n:'卅一任',desc:'討伐精英怪 ×5(任何有★嘅怪)',key:'elite',need:5,gold:200000},
+ {n:'卅二任',desc:'討伐精英怪 ×15',key:'elite',need:15,gold:400000},
 ];
 function acceptQuest(){
   if(P.quest){ floatText(P.x,P.y-60,'任務進行中:'+QUESTS[P.quest.i].n,'#ffb86b'); return; }
