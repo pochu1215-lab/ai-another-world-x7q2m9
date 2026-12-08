@@ -543,7 +543,7 @@ function bossDefeated(e){
   for(let i=0;i<4;i++) spawnRing(e.x+ri(-40,40),e.y+ri(-30,30),i%2?'#ffd166':e.t.color);
   spawnSparks(e.x,e.y,'#ffd166',40,9);
 }
-function eliteOf(t,mat){ mat=mat||'storm'; t._el=t._el||{}; if(t._el[mat]) return t._el[mat]; const st=Object.assign({},t,{name:'精英'+t.name,elite:true,hp:t.hp*3,touch:Math.round(t.touch*1.3),atk:Math.round(t.atk*1.3),gold:t.gold*4,areaXp:(t.areaXp||1)*3,drops:[[mat,1,2]]}); delete st._el; t._el[mat]=st; return st; }
+function eliteOf(t,mat){ mat=mat||'storm'; t._el=t._el||{}; if(t._el[mat]) return t._el[mat]; const st=Object.assign({},t,{name:'精英'+t.name,elite:true,hp:t.hp*3,touch:Math.round(t.touch*1.3),atk:Math.round(t.atk*1.3),gold:t.gold*4,areaXp:(t.areaXp||1)*3,drops:mat==='none'?[]:[[mat,1,2]],nobadge:mat==='none'}); delete st._el; t._el[mat]=st; return st; }
 function areaType(t,mapId){
   const a=BALANCE.AREA[mapId]; if(!a||mapId<=1||t.boss) return t;
   t._sc=t._sc||{}; if(t._sc[mapId]) return t._sc[mapId];
@@ -566,6 +566,7 @@ function spawnEnemy(){
   for(const m of MAP.mon){ r-=m[1]; if(r<0){ t=by[m[0]]; break; } }
   t=areaType(t,MAP.id);
   if((MAP.id===16||MAP.id===17||MAP.id===21||MAP.id===23)&&Math.random()<0.05) t=eliteOf(t,MAP.id===16?'frost':MAP.id===17?'ember':'storm');
+  else if(MAP.id>=2&&MAP.id<=5&&!t.boss&&Math.random()<0.04) t=eliteOf(t,'none');   // 早期區精英(自訂,未同 Po 確認):冇晶體、冇徽章,只係金幣×4 經驗×3 同寶物
   let x=ri(260,MAP.w-260);
   for(let k=0;k<8;k++){ const ok=Math.abs(x-P.x)>380 && !MAP.exits.some(e=>e.x!==undefined&&Math.abs(e.x-x)<140); if(ok) break; x=ri(260,MAP.w-260); }
   enemies.push({t, x, y: t.fly? GROUND_Y-140-Math.random()*80 : GROUND_Y-t.h,
@@ -741,7 +742,7 @@ function hurtEnemy(e, dmg, kx, phys, soft){
       if(g>0) drops.push({kind:'gold',amt:g,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45});
       if(e.t.tier>=1 && Math.random()<0.08) drops.push({kind:'hp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45});
       if(e.t.tier>=2 && Math.random()<0.06) drops.push({kind:'mp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45}); }
-    sfx('kill'); questProgress(e.t.key); if(e.t.elite){ questProgress('elite'); if((P.badge||0)<BADGE_MAX&&Math.random()<0.25){ P.badge=(P.badge||0)+1; floatText(e.x,e.y-48,'獲得精英徽章!攻+'+BADGE_ATK+' 防+'+BADGE_DEF+'('+P.badge+'/'+BADGE_MAX+')','#ffe14a',16); spawnRing(e.x,e.y,'#ffe14a'); } } if(e.t.boss){ questProgress('boss:'+MAP.id); bossDefeated(e); } rollItemDrops(e);
+    sfx('kill'); questProgress(e.t.key); if(e.t.elite){ questProgress('elite'); if(!e.t.nobadge&&(P.badge||0)<BADGE_MAX&&Math.random()<0.25){ P.badge=(P.badge||0)+1; floatText(e.x,e.y-48,'獲得精英徽章!攻+'+BADGE_ATK+' 防+'+BADGE_DEF+'('+P.badge+'/'+BADGE_MAX+')','#ffe14a',16); spawnRing(e.x,e.y,'#ffe14a'); } } if(e.t.boss){ questProgress('boss:'+MAP.id); bossDefeated(e); } rollItemDrops(e);
     if((e.t.tier>=2 && Math.random()<0.15)||e.t.elite) treasures.push({x:e.x,y:e.y-12,vy:-4}); // 紫色問號寶物(精英必掉)
     if(e.xpPool>0){ gainXP(e.xpPool); e.xpPool=0; } // 死亡時剩餘經驗即時全吸收,無論距離
     spawnRing(e.x, e.y, e.t.color); spawnSparks(e.x,e.y,e.t.color,22,8); shake=Math.min(shake+3,12);
