@@ -1248,6 +1248,17 @@ const SP=[
  {id:'msword',n:'幽冥魔劍',cls:['summoner'],req:50,mp:7,cd:1.2,price:2000,sk:'summon'},
  {id:'sm4',n:'召喚巨妖',cls:['summoner'],req:80,mp:11,cd:2,price:3500,sk:'summon'},
 // 每隻怪都召喚得(自訂數,未同 Po 確認)
+ {id:'smx5',n:'召喚跳跳菇',cls:['summoner'],req:12,mp:3,cd:1,price:150,sk:'summon',m:5},
+ {id:'sm6',n:'召喚水靈',cls:['summoner'],req:15,mp:3,cd:1,price:200,sk:'summon',m:6},
+ {id:'sm16',n:'召喚眼球怪',cls:['summoner'],req:18,mp:3,cd:1,price:250,sk:'summon',m:16},
+ {id:'sm7',n:'召喚夜蛾',cls:['summoner'],req:20,mp:4,cd:1,price:300,sk:'summon',m:7},
+ {id:'sm21',n:'召喚毒菇仔',cls:['summoner'],req:22,mp:4,cd:1,price:350,sk:'summon',m:21},
+ {id:'smx4',n:'召喚巨型史萊姆',cls:['summoner'],req:30,mp:5,cd:1,price:700,sk:'summon',m:4},
+ {id:'sm8',n:'召喚鏽甲騎士',cls:['summoner'],req:35,mp:5,cd:1,price:900,sk:'summon',m:8},
+ {id:'sm22',n:'召喚骸骨兵',cls:['summoner'],req:38,mp:6,cd:1,price:1000,sk:'summon',m:22},
+ {id:'sm20',n:'召喚雪兔',cls:['summoner'],req:42,mp:6,cd:1,price:1200,sk:'summon',m:20},
+ {id:'sm15',n:'召喚冰岩傀儡',cls:['summoner'],req:52,mp:7,cd:1,price:1800,sk:'summon',m:15},
+ {id:'sm28',n:'召喚蝠小鬼',cls:['summoner'],req:62,mp:7,cd:1,price:2200,sk:'summon',m:28},
  {id:'sm14',n:'召喚霜牙狼',cls:['summoner'],req:45,mp:6,cd:1.2,price:1500,sk:'summon',m:14},
  {id:'sm17',n:'召喚熔岩史萊姆',cls:['summoner'],req:55,mp:6,cd:1.2,price:2000,sk:'summon',m:17},
  {id:'sm18',n:'召喚火羽鴉',cls:['summoner'],req:60,mp:7,cd:1.2,price:2200,sk:'summon',m:18},
@@ -1362,7 +1373,7 @@ function doSkill(slot){
   else if(id==='msword') summonAlly({x:P.x+f*20,y:P.y-30,hp:1,maxhp:1,t:10,kind:'msword',msword:1,atk:(8+P.skills.msword*0.5),color:'#e5c6ff',fly:true},50); // 魔劍攻擊力取決於魔劍技
   else if(id==='sm5') summonAlly({x:P.x+f*50,w:48,h:84,hp:(160+P.skills.summon*3),maxhp:(160+P.skills.summon*3),t:18,kind:'sm4',atk:(24+P.skills.summon*0.6),color:'#8d93b8'},100);
   else if(id==='sm4') summonAlly({x:P.x+f*50,w:40,h:36,hp:(60+P.skills.summon*2),maxhp:(60+P.skills.summon*2),t:15,kind:'sm4',atk:(12+P.skills.summon*0.4),color:'#8d6ee0'},80);
-  else if(sp.m!==undefined){ const t=ETYPES[sp.m]; const k=1+P.skills.summon/20; const hp=Math.max(10,t.hp)*k; summonAlly({x:P.x+f*40,w:t.w,h:t.h,hp:hp,maxhp:hp,t:12,kind:'sm'+sp.m,atk:Math.max(3,(t.atk||t.touch*2))*(1+P.skills.summon/40),color:t.color,fly:t.fly},sp.req); }
+  else if(sp.m!==undefined){ const t=ETYPES[sp.m]; const k=1+P.skills.summon/20; const hp=Math.max(10,t.hp)*k; summonAlly({x:P.x+f*40,w:t.w,h:t.h,hp:hp,maxhp:hp,t:12,kind:'sm_'+sp.id,atk:Math.max(3,(t.atk||t.touch*2))*(1+P.skills.summon/40),color:t.color,fly:t.fly},sp.req); }
 }
 function doKit(key,m){
   switch(key){
