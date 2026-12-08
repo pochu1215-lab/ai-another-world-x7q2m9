@@ -313,8 +313,9 @@ const P = {
 const clsMult = ()=>CLASSES[P.cls].mult;
 const maxHP = ()=>Math.round((P.base.hp + P.legacy.hp));
 const maxMP = ()=>Math.round((P.base.mp + P.legacy.mp));
-const ATK   = ()=>Math.round((P.base.atk + P.legacy.atk + (P.weapon&&WBY[P.weapon]? WBY[P.weapon].atk : 0)) * clsMult().atk);
-const DEF   = ()=>Math.round(P.base.def + P.legacy.def) + (P.armor&&ABY[P.armor]? ABY[P.armor].def : 0);
+const BADGE_MAX=10, BADGE_ATK=10, BADGE_DEF=10; // 精英徽章:每個固定攻+10、防+10,最多10個(自訂數,未同 Po 確認;固定數值,唔係百分比)
+const ATK   = ()=>Math.round((P.base.atk + P.legacy.atk + (P.badge||0)*BADGE_ATK + (P.weapon&&WBY[P.weapon]? WBY[P.weapon].atk : 0)) * clsMult().atk);
+const DEF   = ()=>Math.round(P.base.def + P.legacy.def + (P.badge||0)*BADGE_DEF) + (P.armor&&ABY[P.armor]? ABY[P.armor].def : 0);
 const xpNext = ()=>Math.round(P.level*BALANCE.XP_BASE*(1+P.level*0.25));
 const profNext = k =>Math.ceil(BALANCE.PROF_BASE * Math.pow(P.skills[k], BALANCE.PROF_EXP));
 
@@ -330,11 +331,11 @@ const ACCT_KEY='ai-isekai-acct-v1';
 let acct=null; try{acct=JSON.parse(localStorage.getItem(ACCT_KEY)||'null');}catch(e){}
 let cloudDirty=false,cloudBusy=false;
 let saveDirty=false;
-function buildSave(){return {cls:P.cls,gender:P.gender,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,weapons:P.weapons,weapon:P.weapon,armors:P.armors,armor:P.armor,quest:P.quest,medals:P.medals,visited:P.visited,dex:P.dex,starIron:P.starIron,ember:P.ember||0,storm:P.storm||0,frost:P.frost||0,guild:P.guild,map:P.map,px:Math.round(P.x),changes:P.changes,stone:P.stone,ch:P.ch||0,chests:P.chests||{},ts:Date.now()};}
+function buildSave(){return {cls:P.cls,gender:P.gender,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,weapons:P.weapons,weapon:P.weapon,armors:P.armors,armor:P.armor,quest:P.quest,medals:P.medals,visited:P.visited,dex:P.dex,starIron:P.starIron,ember:P.ember||0,storm:P.storm||0,frost:P.frost||0,guild:P.guild,map:P.map,px:Math.round(P.x),changes:P.changes,stone:P.stone,ch:P.ch||0,chests:P.chests||{},badge:P.badge||0,ts:Date.now()};}
 function applySave(s){P.cls=s.cls||'commoner'; P.gender=s.gender||'m'; P.level=s.level||1; P.xp=s.xp||0; P.gold=s.gold||0; P.kills=s.kills||0;
   Object.assign(P.base,s.base||{}); Object.assign(P.legacy,s.legacy||{});
   Object.assign(P.skills,s.skills||{}); Object.assign(P.prof,s.prof||{});
-  Object.assign(P.pots,s.pots||{}); P.scrolls=Object.assign({fire1:true},s.scrolls||{}); P.changes=s.changes||0; P.ch=s.ch||0; P.chests=s.chests||{}; P.stone=Object.assign({own:false,on:false},s.stone||{});
+  Object.assign(P.pots,s.pots||{}); P.scrolls=Object.assign({fire1:true},s.scrolls||{}); P.changes=s.changes||0; P.ch=s.ch||0; P.chests=s.chests||{}; P.stone=Object.assign({own:false,on:false},s.stone||{}); P.badge=Math.min(BADGE_MAX,s.badge||0);
   Object.assign(P.throws,s.throws||{}); P.tfruit=s.tfruit||0;
   P.weapons=s.weapons||{}; P.weapon=s.weapon||null; P.armors=s.armors||{}; P.armor=s.armor||null;
   P.quest=s.quest||null; P.medals=s.medals||0; P.visited=s.visited||{}; P.dex=s.dex||{}; P.starIron=s.starIron||0; P.ember=s.ember||0; P.storm=s.storm||0; P.frost=s.frost||0;
@@ -720,7 +721,7 @@ function hurtEnemy(e, dmg, kx, phys, soft){
       if(g>0) drops.push({kind:'gold',amt:g,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45});
       if(e.t.tier>=1 && Math.random()<0.08) drops.push({kind:'hp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45});
       if(e.t.tier>=2 && Math.random()<0.06) drops.push({kind:'mp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45}); }
-    sfx('kill'); questProgress(e.t.key); if(e.t.elite) questProgress('elite'); if(e.t.boss){ questProgress('boss:'+MAP.id); bossDefeated(e); } rollItemDrops(e);
+    sfx('kill'); questProgress(e.t.key); if(e.t.elite){ questProgress('elite'); if((P.badge||0)<BADGE_MAX&&Math.random()<0.25){ P.badge=(P.badge||0)+1; floatText(e.x,e.y-48,'獲得精英徽章!攻+'+BADGE_ATK+' 防+'+BADGE_DEF+'('+P.badge+'/'+BADGE_MAX+')','#ffe14a',16); spawnRing(e.x,e.y,'#ffe14a'); } } if(e.t.boss){ questProgress('boss:'+MAP.id); bossDefeated(e); } rollItemDrops(e);
     if((e.t.tier>=2 && Math.random()<0.15)||e.t.elite) treasures.push({x:e.x,y:e.y-12,vy:-4}); // 紫色問號寶物(精英必掉)
     if(e.xpPool>0){ gainXP(e.xpPool); e.xpPool=0; } // 死亡時剩餘經驗即時全吸收,無論距離
     spawnRing(e.x, e.y, e.t.color); spawnSparks(e.x,e.y,e.t.color,22,8); shake=Math.min(shake+3,12);
@@ -1332,7 +1333,7 @@ function drawThrows(){
     ctx.fillStyle='#ffd166'; ctx.fillText(it[2]+' 金幣',W/2+150,y+5); });
   ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText('買咗之後會出現喺技能欄(X/C/V),(點此返回)',W/2,H-40); ctx.textAlign='left';
 }
-const RAWATK=()=>P.base.atk+P.legacy.atk+(P.weapon&&WBY[P.weapon]? WBY[P.weapon].atk : 0);
+const RAWATK=()=>P.base.atk+P.legacy.atk+(P.badge||0)*BADGE_ATK+(P.weapon&&WBY[P.weapon]? WBY[P.weapon].atk : 0);
 const healAmt=k=>Math.max(1,Math.round(MAG()*k)); // 治療=魔法傷害×系數(固定值,唔係百分比)
 const MAG=()=>(RAWATK()*BALANCE.MAG_ATK_RATIO+P.skills.mana*BALANCE.MAG_PER_SKILL+BALANCE.MAG_BASE)*clsMult().mag;
 function summonAlly(o,demand){
@@ -2154,7 +2155,7 @@ function drawHUD(){
   { const st=STORY[P.ch]; ctx.textAlign='center'; ctx.font='bold 12px system-ui'; ctx.fillStyle='rgba(0,0,0,.55)'; const tt=st?'目標 '+(P.ch+1)+'/'+STORY.length+':'+st.t:'故事完結 · 可繼續練功'; const tw=ctx.measureText(tt).width+20; ctx.fillRect(W/2-tw/2,4,tw,20); ctx.fillStyle=st?'#ffe9a8':'#9be3b4'; ctx.fillText(tt,W/2,18); ctx.textAlign='left'; ctx.font='11px system-ui'; ctx.fillStyle='#cfd3e6'; }
   ctx.fillText('金幣 '+P.gold+'  擊殺 '+P.kills+'  勛章 '+P.medals+'  ·'+(MAP?MAP.name+(MAP.safe?'(安全區)':''):''), icoDraw('gold',212,45,15)?230:212, 57);
   ctx.fillStyle='#8a93b8';
-  { let ax=14; const au=s=>{ ctx.fillText(s,ax,76); ax+=ctx.measureText(s).width; }; au('技能 生命'+P.skills.life+' 魔力'+P.skills.mana+' 力量'+P.skills.power+' 防禦'+P.skills.guard+' · 防具'); if(P.armor&&ABY[P.armor]&&icoDraw('armor',ax+2,64,14)) ax+=18; au((P.armor&&ABY[P.armor]?ABY[P.armor].n+'(防'+DEF()+')':'冇(防'+DEF()+')')+(P.changes?('  轉職×'+P.changes):'')); }
+  { let ax=14; const au=s=>{ ctx.fillText(s,ax,76); ax+=ctx.measureText(s).width; }; au('技能 生命'+P.skills.life+' 魔力'+P.skills.mana+' 力量'+P.skills.power+' 防禦'+P.skills.guard+' · 防具'); if(P.armor&&ABY[P.armor]&&icoDraw('armor',ax+2,64,14)) ax+=18; au((P.armor&&ABY[P.armor]?ABY[P.armor].n+'(防'+DEF()+')':'冇(防'+DEF()+')')+(P.changes?('  轉職×'+P.changes):'')+((P.badge||0)?('  ★徽章'+P.badge+'/'+BADGE_MAX):'')); }
   { let hx=14; const hpu=s=>{ ctx.fillText(s,hx,92); hx+=ctx.measureText(s).width; }; hpu('藥水 '); if(icoDraw('hp_potion',hx,79,15)) hx+=17; hpu('HP×'+potCnt('hp')+'(Q)  '); if(icoDraw('mp_potion',hx,79,15)) hx+=17; hpu('MP×'+potCnt('mp')+'(R)  武器:'); if(P.weapon&&WBY[P.weapon]&&icoDraw(WBY[P.weapon].type==='staff'?'staff':'sword',hx+2,79,15)) hx+=18; hpu((P.weapon? WBY[P.weapon].n+' '+(P.weapons[P.weapon]<0?'∞':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur) : '空手')+'  ·自動存檔'); }
   { const on=P.stone&&P.stone.own&&P.stone.on; ctx.fillStyle=on?'#e5c6ff':'#8ee0b0'; ctx.font='bold 12px system-ui'; const aIc=on?drawSprite('item_stone',22,185,14,1,0):icoDraw('hp_potion',14,166,15); ctx.fillText('A鍵:'+(on?'【無敵解除石】按住A=受擊訓練':'【自動用藥】HP/MP低先用')+'   [S]切換'+(P.stone&&P.stone.own?'':'(買石後可切換)')+'   [D]持續:'+(aLatch?'開':'關'),aIc?32:14,178); ctx.font='11px system-ui'; }
   ctx.fillStyle='#6ea8ff';
