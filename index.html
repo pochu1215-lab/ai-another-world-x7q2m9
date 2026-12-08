@@ -200,15 +200,15 @@ const MAPS=[
          {kind:'door',x:2000,to:3,tx:170,label:'洞穴入口'}]},
  {id:3,name:'眼球洞穴',zname:'眼球洞穴 · 眼球怪',w:2600,mon:[['eye',3],['blob',1],['und2',1],['burrower',1],['cutpurse',1],['mimic',1],['bombslime',1],['toxcloud',1]],count:9,theme:'cave',tele:320,traps:[['rock',700],['rock',1400],['rock',2100],['spike',1750,60]],
   exits:[{kind:'door',x:110,to:2,tx:2000,label:'出口(返露珠谷)'},{kind:'wall',x:2540,to:4,tx:700,label:'裂縫石壁(穿過去)'},{kind:'edge',side:'L',blocked:'岩壁'},{kind:'edge',side:'R',blocked:'岩壁'}]},
- {id:4,name:'夜翼林',zname:'夜翼林 · 蝙蝠',w:4000,mon:[['bat',3],['moth',2],['eye',1],['und3',1],['skelarcher',1],['burrower',1],['toadspit',1],['cutpurse',1],['bombslime',1],['brooder',1],['toxcloud',1],['trapper',1]],count:10,theme:'forest',tele:170,traps:[['spike',1200,80],['spike',2600,80],['spike',3400,70]],
+ {id:4,name:'夜翼林',zname:'夜翼林 · 蝙蝠',w:4000,mon:[['bat',3],['moth',2],['eye',1],['und3',1],['skelarcher',1],['burrower',1],['toadspit',1],['cutpurse',1],['bombslime',1],['brooder',1],['toxcloud',1],['trapper',1],['leech',1]],count:10,theme:'forest',tele:170,traps:[['spike',1200,80],['spike',2600,80],['spike',3400,70]],
   exits:[{kind:'edge',side:'L',to:2,tx:3510,label:'露珠谷'},{kind:'edge',side:'R',to:5,tx:90,label:'鏽劍嶺'}]},
- {id:5,name:'鏽劍嶺',zname:'鏽劍嶺 · 劍兵',w:4200,mon:[['skel',3],['knight',2],['skelw',1],['bat',1],['und4',1],['und5',1],['skelarcher',2],['bonepriest',1],['shieldguard',2],['healer',1],['mimic',1],['mirrormage',1],['charger',1],['brooder',1],['toxcloud',1],['shade',1],['trapper',1],['turret',1],['gravmage',1],['sniper',1],['berserker',1]],count:11,theme:'ridge',tele:170,traps:[['flame',1800],['flame',3500],['spike',2300,80]],
+ {id:5,name:'鏽劍嶺',zname:'鏽劍嶺 · 劍兵',w:4200,mon:[['skel',3],['knight',2],['skelw',1],['bat',1],['und4',1],['und5',1],['skelarcher',2],['bonepriest',1],['shieldguard',2],['healer',1],['mimic',1],['mirrormage',1],['charger',1],['brooder',1],['toxcloud',1],['shade',1],['trapper',1],['turret',1],['gravmage',1],['sniper',1],['berserker',1],['leech',1]],count:11,theme:'ridge',tele:170,traps:[['flame',1800],['flame',3500],['spike',2300,80]],
   exits:[{kind:'edge',side:'L',to:4,tx:3910,label:'夜翼林'},{kind:'ladder',x:3000,dir:'up',to:6,tx:300,label:'梯 ↑ 嶺頂關隘'},{kind:'edge',side:'R',blocked:'巨石封路'}]},
  {id:6,name:'嶺頂關隘',zname:'嶺頂關隘(安全區)',w:1400,safe:true,theme:'pass',tele:700,
   exits:[{kind:'ladder',x:300,dir:'down',to:5,tx:3000,label:'梯 ↓ 鏽劍嶺'},{kind:'edge',side:'L',blocked:'關牆'},{kind:'edge',side:'R',to:16,tx:90,label:'霜牙山道'}]},
- {id:16,name:'霜牙山道',zname:'霜牙山道 · 霜牙狼+冰岩傀儡',w:4600,mon:[['wolf',3],['golem',2],['snowbunny',2],['bat',1],['und5',1],['frostmage',2],['bandit',1],['blinker',1],['magnet',1],['mimic',1],['mirrormage',1],['alphawolf',1],['bombslime',1],['charger',1],['brooder',1],['shade',1],['trapper',1],['illusionist',1],['turret',1],['gravmage',1],['sniper',1],['berserker',1]],count:12,theme:'snow',tele:170,traps:[['spike',1500,80],['spike',2800,90],['flame',3700]],
+ {id:16,name:'霜牙山道',zname:'霜牙山道 · 霜牙狼+冰岩傀儡',w:4600,mon:[['wolf',3],['golem',2],['snowbunny',2],['bat',1],['und5',1],['frostmage',2],['bandit',1],['blinker',1],['magnet',1],['mimic',1],['mirrormage',1],['alphawolf',1],['bombslime',1],['charger',1],['brooder',1],['shade',1],['trapper',1],['illusionist',1],['turret',1],['gravmage',1],['sniper',1],['berserker',1],['leech',1]],count:12,theme:'snow',tele:170,traps:[['spike',1500,80],['spike',2800,90],['flame',3700]],
   exits:[{kind:'edge',side:'L',to:6,tx:1300,label:'嶺頂關隘'},{kind:'edge',side:'R',to:17,tx:90,label:'炎嶽火道'}]},
- {id:17,name:'炎嶽火道',zname:'炎嶽火道 · 熔岩史萊姆+火羽鴉',w:4800,mon:[['lavablob',3],['firecrow',3],['flamewar',2],['batimp',1],['bat',1],['firemage',2],['lavaspit',2],['bandit',1],['healer',1],['blinker',1],['magnet',1],['charger',1],['brooder',1],['toxcloud',1],['shade',1],['trapper',1],['illusionist',1],['turret',1],['gravmage',1],['sniper',1],['berserker',1]],count:12,theme:'lava',tele:170,traps:[['flame',1200],['spike',1800,80],['flame',2600],['spike',3400,90],['flame',4200]],
+ {id:17,name:'炎嶽火道',zname:'炎嶽火道 · 熔岩史萊姆+火羽鴉',w:4800,mon:[['lavablob',3],['firecrow',3],['flamewar',2],['batimp',1],['bat',1],['firemage',2],['lavaspit',2],['bandit',1],['healer',1],['blinker',1],['magnet',1],['charger',1],['brooder',1],['toxcloud',1],['shade',1],['trapper',1],['illusionist',1],['turret',1],['gravmage',1],['sniper',1],['berserker',1],['leech',1]],count:12,theme:'lava',tele:170,traps:[['flame',1200],['spike',1800,80],['flame',2600],['spike',3400,90],['flame',4200]],
   exits:[{kind:'edge',side:'L',to:16,tx:4510,label:'霜牙山道'},{kind:'edge',side:'R',to:21,tx:90,label:'雷鳴荒原'}]},
  {id:7,name:'幫屋大廳',zname:'幫屋大廳(安全區)',w:1650,safe:true,theme:'hall',tele:640,
   exits:[{kind:'door',x:130,to:0,tx:1050,label:'出口(晨曦鎮)'},{kind:'door',x:250,to:8,tx:500,label:'靜心房',cond:'med'},{kind:'door',x:370,to:11,tx:500,label:'必殺技開發室',cond:'lab'},{kind:'door',x:490,to:10,tx:500,label:'儲物室',cond:'store'},{kind:'door',x:760,to:9,tx:500,label:'練功房1',cond:'train1'},{kind:'door',x:870,to:12,tx:500,label:'練功房2',cond:'train2'},{kind:'door',x:980,to:13,tx:500,label:'練功房3',cond:'train3'},{kind:'door',x:1090,to:14,tx:500,label:'練功房4',cond:'train4'},{kind:'door',x:1200,to:15,tx:500,label:'練功房5',cond:'train5'},{kind:'door',x:1310,to:18,tx:500,label:'練功房6(亡靈劍全系)',cond:'train5'},{kind:'door',x:1420,to:19,tx:500,label:'練功房7(亡靈劍聖)',cond:'train5'},{kind:'door',x:1530,to:20,tx:500,label:'練功房8(亡靈劍神)',cond:'train5'}]},
@@ -243,11 +243,11 @@ const MAPS=[
  {id:20,name:'練功房8',zname:'練功房8(亡靈劍神)',w:1600,theme:'train',tele:170,count:TRAIN_UND_COUNT,
   exits:[{kind:'door',x:110,to:7,tx:1530,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}],
   trainMon:[['und5',16]]},   // 全系五階一齊出;劍聖用區5倍率、劍神用區6(霜牙)倍率=我設,未同Po確認
- {id:21,name:'雷鳴荒原',zname:'雷鳴荒原 · 雷電史萊姆+雷羽鷹+雷岩巨像',w:5000,mon:[['sparkblob',3],['thunderhawk',3],['colossus',2],['firecrow',1],['thunderlizard',2],['stormmage',2],['stormguard',2],['healer',1],['blinker',1],['magnet',1],['mimic',1],['mirrormage',1],['charger',1],['toxcloud',1],['shade',1],['trapper',1],['illusionist',1],['turret',1],['gravmage',1],['sniper',1],['berserker',1]],count:13,theme:'storm',tele:170,traps:[['spike',1400,90],['flame',2300],['spike',3100,90],['flame',3900]],
+ {id:21,name:'雷鳴荒原',zname:'雷鳴荒原 · 雷電史萊姆+雷羽鷹+雷岩巨像',w:5000,mon:[['sparkblob',3],['thunderhawk',3],['colossus',2],['firecrow',1],['thunderlizard',2],['stormmage',2],['stormguard',2],['healer',1],['blinker',1],['magnet',1],['mimic',1],['mirrormage',1],['charger',1],['toxcloud',1],['shade',1],['trapper',1],['illusionist',1],['turret',1],['gravmage',1],['sniper',1],['berserker',1],['leech',1]],count:13,theme:'storm',tele:170,traps:[['spike',1400,90],['flame',2300],['spike',3100,90],['flame',3900]],
   exits:[{kind:'edge',side:'L',to:17,tx:4710,label:'炎嶽火道'},{kind:'ladder',x:4300,dir:'up',to:22,tx:300,label:'梯 ↑ 雲梯哨站'},{kind:'edge',side:'R',blocked:'雷雲壁'}]},
  {id:22,name:'雲梯哨站',zname:'雲梯哨站(安全區)',w:1400,safe:true,theme:'storm',tele:700,
   exits:[{kind:'ladder',x:300,dir:'down',to:21,tx:4300,label:'梯 ↓ 雷鳴荒原'},{kind:'edge',side:'L',blocked:'關牆'},{kind:'edge',side:'R',to:23,tx:90,label:'雲海浮島'}]},
- {id:23,name:'雲海浮島',zname:'雲海浮島 · 疾風狼+雲海天兵',w:5200,mon:[['galewolf',3],['skyknight',3],['thunderhawk',2],['sparkblob',1],['windspirit',2],['stormmage',2],['stormcaller',1],['stormguard',1],['blinker',1],['magnet',1],['mirrormage',1],['alphawolf',1],['shade',1],['illusionist',1],['turret',1],['gravmage',1],['sniper',1],['berserker',1]],count:13,theme:'storm',tele:170,traps:[['spike',1300,90],['flame',2200],['spike',3000,90],['flame',3800],['spike',4500,90]],
+ {id:23,name:'雲海浮島',zname:'雲海浮島 · 疾風狼+雲海天兵',w:5200,mon:[['galewolf',3],['skyknight',3],['thunderhawk',2],['sparkblob',1],['windspirit',2],['stormmage',2],['stormcaller',1],['stormguard',1],['blinker',1],['magnet',1],['mirrormage',1],['alphawolf',1],['shade',1],['illusionist',1],['turret',1],['gravmage',1],['sniper',1],['berserker',1],['leech',1]],count:13,theme:'storm',tele:170,traps:[['spike',1300,90],['flame',2200],['spike',3000,90],['flame',3800],['spike',4500,90]],
   exits:[{kind:'edge',side:'L',to:22,tx:1310,label:'雲梯哨站'},{kind:'edge',side:'R',blocked:'雲海盡頭(更多地區開發中)'}]},
 ];
 MAPS.sort((a,b)=>a.id-b.id);
@@ -503,6 +503,7 @@ const ETYPES = [
  {key:'gravmage',name:'重力靈',tier:7, hp:170,touch:10,atk:32, spd:1.0, w:30,h:46, color:'#a78bfa', fly:false, chase:false, regen:0, def:8, zone:[0,0], gold:20, draw:'skel', ai:'gravmage', rng:380, cdT:6, drops:[['storm',.25,1],['frost',.15,1]]},
  {key:'sniper',name:'狙擊靈',tier:7, hp:140,touch:10,atk:46, spd:1.1, w:30,h:46, color:'#f87171', fly:false, chase:false, regen:0, def:8, zone:[0,0], gold:22, draw:'skel', ai:'sniper', rng:560, cdT:4.2, drops:[['ember',.25,1],['starIron',.1,1]]},
  {key:'berserker',name:'狂戰魔',tier:7, hp:420,touch:22,atk:50, spd:1.1, w:46,h:60, color:'#dc2626', fly:false, chase:false, regen:0, def:12, zone:[0,0], gold:26, draw:'skel', ai:'berserker', drops:[['ember',.3,1],['starIron',.15,1]]},
+ {key:'leech',name:'吸血蛭',tier:6, hp:90,touch:0,atk:20, spd:1.8, w:24,h:20, color:'#7f1d1d', fly:false, chase:false, regen:0, def:4, zone:[0,0], gold:14, draw:'blob', hop:1, ai:'leech', drops:[['ember',.2,1]]},
  {key:'illusionist',name:'幻影師',tier:7, hp:130,touch:10,atk:34, spd:1.0, w:30,h:46, color:'#e879f9', fly:false, chase:false, regen:0, def:8, zone:[0,0], gold:18, draw:'skel', ai:'illusionist', spell:'bolt', rng:340, cdT:3.0, drops:[['storm',.25,1]]},
  {key:'decoy',name:'幻影師',tier:7, hp:1,touch:0,atk:0, spd:0, w:30,h:46, color:'#e879f9', fly:false, chase:false, regen:0, def:0, zone:[0,0], gold:0, draw:'skel', ai:'decoy'},
  {key:'trapper',name:'陷阱蛛',tier:5, hp:100,touch:8,atk:30, spd:1.4, w:44,h:30, color:'#7c3aed', fly:false, chase:false, regen:0, def:5, zone:[0,0], gold:13, draw:'blob', hop:1, ai:'trapper', rng:320, drops:[['ember',.15,1]]},
@@ -691,6 +692,12 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
   if(t.ai==='illusionist'&&!town){   // 幻影師:放冷箭之餘,每9秒變出2個一模一樣嘅幻影(1血,冇傷害),分清邊個先係本尊
     e.ic=(e.ic===undefined?3:e.ic)-dt;
     if(e.ic<=0&&enemies.filter(q=>q.owner===e).length<2&&enemies.length<30){ e.ic=9; let mt=t._dc; if(!mt){ mt=Object.assign({},areaType(ETBY().decoy,MAP.id),{gold:0,drops:[],areaXp:0,kid:1,name:t.name}); delete mt._el; mt.hp=1; mt.color=t.color; t._dc=mt; } for(let k=0;k<2;k++) enemies.push({t:mt,owner:e,off:k?-70:70,x:e.x+(k?-70:70),y:e.y,w:mt.w,h:mt.h,vx:0,vy:0,hp:1,maxhp:1,face:e.face,touchCd:9,hurtT:0,phase:0,tele:0,xpPool:0}); spawnRing(e.x,e.y+e.h/2,'#e879f9'); floatText(e.x,e.y-34,'分身!','#e879f9',14); } }
+  if(t.ai==='leech'&&!town){   // 吸血蛭:跳埋身就吸住你(4秒,每秒固定傷害,冇擊退),吸住嗰陣佢跟住你走,打爛佢(用近戰/魔力技)就甩得到;冇打爛佢4秒後自己鬆開
+    e.face=sg; e.touchCd=9;
+    if(e.att>0){ e.att-=dt; if(P.dead||e.att<=0){ e.att=0; e.rcd=3; } else { e.x=P.x+P.w/2-e.w/2+sg*4; e.y=P.y+P.h*0.4; e.vx=e.vy=0; e.tk=(e.tk===undefined?1:e.tk)-dt; if(e.tk<=0){ e.tk=1; hurtPlayer(t.atk,false,0); spawnSparks(P.x,P.y+P.h*0.4,'#dc2626',4,3); } return; } }
+    e.rcd=Math.max(0,(e.rcd||0)-dt); e.vx+=sg*t.spd*0.1; if(e.onG&&adx<260&&Math.random()<0.03){ e.vy=-6; e.vx=sg*5; }
+    if(e.rcd<=0&&!P.dead&&Math.abs(P.x+P.w/2-(e.x+e.w/2))<P.w/2+e.w/2+6&&Math.abs(P.y+P.h/2-(e.y+e.h/2))<P.h/2+e.h/2){ e.att=4; e.tk=0.5; floatText(P.x,P.y-24,'被吸住!打爛佢','#dc2626',15); }
+    aiPhys(e); return; }
   if(t.ai==='berserker'&&!town){   // 狂戰魔:越打越狂——血低過75%/50%/25%各加速一級(每級加固定速度,紅光越濃),25%以下仲會跳撲;所以要早啲拉開距離或者硬食
     const hpf=e.hp/e.maxhp, st=hpf<0.25?3:hpf<0.5?2:hpf<0.75?1:0;
     if(st>(e.rg||0)){ e.rg=st; floatText(e.x,e.y-28,'狂暴 '+st+'!','#f87171',16); spawnRing(e.x,e.y+e.h/2,'#dc2626'); }
@@ -1250,6 +1257,7 @@ const QUESTS=[
  {n:'八十七任',desc:'討伐重力靈 ×15(令你重力加倍3.5秒,跳得低)',key:'gravmage',need:15,gold:220000},
  {n:'八十八任',desc:'討伐狙擊靈 ×15(遠距離瞄準,紅線鎖定後射快彈,即刻行開)',key:'sniper',need:15,gold:240000},
  {n:'八十九任',desc:'討伐狂戰魔 ×15(血越低越快,25%血以下會跳撲)',key:'berserker',need:15,gold:260000},
+ {n:'九十任',desc:'討伐吸血蛭 ×30(跳埋身吸住你,打爛佢先甩得走)',key:'leech',need:30,gold:280000},
 ];
 function acceptQuest(){
   if(P.quest){ floatText(P.x,P.y-60,'任務進行中:'+QUESTS[P.quest.i].n,'#ffb86b'); return; }
