@@ -323,7 +323,7 @@ const profNext = k =>Math.ceil(BALANCE.PROF_BASE * Math.pow(P.skills[k], BALANCE
 
 function gainProf(k, n){
   P.prof[k]+=n*profMult(k);
-  while(P.prof[k] >= profNext(k)){ P.prof[k]-=profNext(k); P.skills[k]++; floatText(P.x,P.y-30, skillName(k)+'技 Lv'+P.skills[k], '#9fd0ff'); }
+  while(P.prof[k] >= profNext(k)){ P.prof[k]-=profNext(k); P.skills[k]++; { const hs=Math.floor(profNext(k)*gskHeadStart(k)); if(P.prof[k]<hs) P.prof[k]=hs; } floatText(P.x,P.y-30, skillName(k)+'技 Lv'+P.skills[k], '#9fd0ff'); }
 }
 /* ---------------- 存檔(localStorage,每部裝置各自一份) ---------------- */
 const SAVE_KEY='ai-isekai-save-v1';
@@ -477,10 +477,13 @@ const drops=[];
 let magicMode=false;
 const TEST_GOLD=true; // 試玩功能:之後可以刪走
 const GUILD_PRICE={hall:50000, med:30000, train:40000, store:20000, gsk:25000, train1:15000, train2:15000, train3:50000, train4:100000, train5:200000, lab:60000}; // 指南冇講價錢,呢啲係自訂數
-const GSK_PRICE=(lv)=>lv<1?5000:lv<5?15000:50000; const GSK_MAX=10;
+// 幫技(Po 方向):每級令技能升級後唔係由 0% 起步,而係由 h% 熟練起步;每多1%成本按指數急升,永遠唔會平(曲線我自訂,未同 Po 確認)
+// 起步% h(L)=95×(1−0.9^L)(L20≈83%,永遠去唔到100%);升級費 5000×1.6^L(L0 5千 · L10 55萬 · L19 約3800萬)
+const GSK_MAX=20, GSK_PRICE=(lv)=>Math.round(5000*Math.pow(1.6,lv)), gskHead=lv=>95*(1-Math.pow(0.9,lv));
 function gskLv(k){ return P.guild.gskills[k]||0; }
 function gskActiveLv(k){ return P.guild.dormant?0:gskLv(k); }   // 幫技停薪:等級保留,只係暫停效果
-function profMult(k){ return 1 + gskActiveLv(k)*0.2; }
+function profMult(k){ return 1; }   // 幫技唔再加速,改為升級後起步%(見 gskHead)
+function gskHeadStart(k){ return gskHead(gskActiveLv(k))/100; }
 // 幫派經濟(Po 設計方向:幫技每小時收維持費、成員撿錢自動抽稅入幫財、技能進度保留唔歸零)。稅率選項、維持費數目係我自訂,未同 Po 確認
 const GUILD_TAXES=[0,10,20,30], GSK_UPKEEP_PER_LV=100, FEE_PERIOD=3600;
 function gskTotalLv(){ let n=0; for(const k in P.guild.gskills) n+=P.guild.gskills[k]||0; return n; }
@@ -692,12 +695,12 @@ function drawGuild(){
       gRow(i,y,it[1]+':身上 '+stashGet(k)+'  倉庫 '+stashQty(k), true,()=>stashTake(i)); stashIcon(k,W/2-328,y-12); y+=34;
     });
   } else {
-    ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('幫技:每級令相應技能嘅熟練獲得 +20%,最多10級(升級費 5,000/15,000/50,000)',W/2-288,y); y+=18;
+    ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('幫技:技能升級後唔使由 0% 起步,而係由 h% 熟練起步 · 每多1%成本指數上升,最高 Lv'+GSK_MAX,W/2-288,y); y+=18;
     { const up=gskUpkeep(), left=Math.max(0,Math.ceil(FEE_PERIOD-(P.guild.feeT||0))); ctx.fillStyle=P.guild.dormant?'#ffb86b':'#c89af0'; ctx.fillText('每小時維持費 '+up+' 幫財(每級 '+GSK_UPKEEP_PER_LV+') · '+(P.guild.dormant?'幫技暫停中(等級保留,補夠幫財自動恢復)':(up>0?'下次扣費 '+Math.floor(left/60)+'分'+(left%60)+'秒':'未有幫技'))+' · 幫稅率 '+P.guild.tax+'%',W/2-288,y); y+=22; }
     const gp=Math.ceil(GSK_KEYS.length/9); if(guildPage>=gp) guildPage=0;
     GSK_KEYS.slice(guildPage*9,guildPage*9+9).forEach((k,i)=>{
       const lv=gskLv(k), cost=GSK_PRICE(lv), maxed=lv>=GSK_MAX;
-      gRow(i,y,'幫技·'+skillName(k)+' Lv'+lv+'/10 '+(maxed?'(滿級)':'→ 升級 '+cost+' 金'),!maxed,()=>{ if(!P.guild.gsk){ floatText(P.x,P.y-60,'先解鎖技能開發室','#ffb86b'); return; } if(lv<GSK_MAX&&payFund(cost)){ P.guild.gskills[k]=lv+1; saveGame(); } }); skillIcon(k,W/2-326,y-12,22); y+=30;
+      gRow(i,y,'幫技·'+skillName(k)+' Lv'+lv+'/'+GSK_MAX+' 起步'+gskHead(lv).toFixed(1)+'% '+(maxed?'(滿級)':'→ '+gskHead(lv+1).toFixed(1)+'% 費 '+cost+' 金'),!maxed,()=>{ if(!P.guild.gsk){ floatText(P.x,P.y-60,'先解鎖技能開發室','#ffb86b'); return; } if(lv<GSK_MAX&&payFund(cost)){ P.guild.gskills[k]=lv+1; saveGame(); } }); skillIcon(k,W/2-326,y-12,22); y+=30;
     });
     if(gp>1){ ctx.fillStyle='#ffd166'; ctx.font='bold 14px system-ui'; ctx.fillText('0 下一頁 ('+(guildPage+1)+'/'+gp+')  (可點擊)',W/2-288,y+8); guildPageY=y+8; } else guildPageY=-1;
   }
