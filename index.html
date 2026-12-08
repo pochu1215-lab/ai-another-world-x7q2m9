@@ -313,8 +313,10 @@ const P = {
 const clsMult = ()=>CLASSES[P.cls].mult;
 const maxHP = ()=>Math.round((P.base.hp + P.legacy.hp));
 const maxMP = ()=>Math.round((P.base.mp + P.legacy.mp));
+const WUP_MAX=10, WUP_ATK=5, wupCost=n=>10000*(n+1)*(n+1); // 鐵匠強化:每級固定攻+5,最多10級,第n級費用=10000×n²(自訂數,未同 Po 確認)
+const wupAtk=id=>((P.wup&&P.wup[id])||0)*WUP_ATK;
 const BADGE_MAX=10, BADGE_ATK=10, BADGE_DEF=10; // 精英徽章:每個固定攻+10、防+10,最多10個(自訂數,未同 Po 確認;固定數值,唔係百分比)
-const ATK   = ()=>Math.round((P.base.atk + P.legacy.atk + (P.badge||0)*BADGE_ATK + (P.weapon&&WBY[P.weapon]? WBY[P.weapon].atk : 0)) * clsMult().atk);
+const ATK   = ()=>Math.round((P.base.atk + P.legacy.atk + (P.badge||0)*BADGE_ATK + (P.weapon&&WBY[P.weapon]? WBY[P.weapon].atk+wupAtk(P.weapon) : 0)) * clsMult().atk);
 const DEF   = ()=>Math.round(P.base.def + P.legacy.def + (P.badge||0)*BADGE_DEF) + (P.armor&&ABY[P.armor]? ABY[P.armor].def : 0);
 const xpNext = ()=>Math.round(P.level*BALANCE.XP_BASE*(1+P.level*0.25));
 const profNext = k =>Math.ceil(BALANCE.PROF_BASE * Math.pow(P.skills[k], BALANCE.PROF_EXP));
@@ -331,11 +333,11 @@ const ACCT_KEY='ai-isekai-acct-v1';
 let acct=null; try{acct=JSON.parse(localStorage.getItem(ACCT_KEY)||'null');}catch(e){}
 let cloudDirty=false,cloudBusy=false;
 let saveDirty=false;
-function buildSave(){return {cls:P.cls,gender:P.gender,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,weapons:P.weapons,weapon:P.weapon,armors:P.armors,armor:P.armor,quest:P.quest,medals:P.medals,visited:P.visited,dex:P.dex,starIron:P.starIron,ember:P.ember||0,storm:P.storm||0,frost:P.frost||0,guild:P.guild,map:P.map,px:Math.round(P.x),changes:P.changes,stone:P.stone,ch:P.ch||0,chests:P.chests||{},badge:P.badge||0,ts:Date.now()};}
+function buildSave(){return {cls:P.cls,gender:P.gender,level:P.level,xp:P.xp,gold:P.gold,kills:P.kills,base:P.base,legacy:P.legacy,skills:P.skills,prof:P.prof,pots:P.pots,scrolls:P.scrolls,throws:P.throws,tfruit:P.tfruit,weapons:P.weapons,weapon:P.weapon,armors:P.armors,armor:P.armor,quest:P.quest,medals:P.medals,visited:P.visited,dex:P.dex,starIron:P.starIron,ember:P.ember||0,storm:P.storm||0,frost:P.frost||0,guild:P.guild,map:P.map,px:Math.round(P.x),changes:P.changes,stone:P.stone,ch:P.ch||0,chests:P.chests||{},badge:P.badge||0,wup:P.wup||{},ts:Date.now()};}
 function applySave(s){P.cls=s.cls||'commoner'; P.gender=s.gender||'m'; P.level=s.level||1; P.xp=s.xp||0; P.gold=s.gold||0; P.kills=s.kills||0;
   Object.assign(P.base,s.base||{}); Object.assign(P.legacy,s.legacy||{});
   Object.assign(P.skills,s.skills||{}); Object.assign(P.prof,s.prof||{});
-  Object.assign(P.pots,s.pots||{}); P.scrolls=Object.assign({fire1:true},s.scrolls||{}); P.changes=s.changes||0; P.ch=s.ch||0; P.chests=s.chests||{}; P.stone=Object.assign({own:false,on:false},s.stone||{}); P.badge=Math.min(BADGE_MAX,s.badge||0);
+  Object.assign(P.pots,s.pots||{}); P.scrolls=Object.assign({fire1:true},s.scrolls||{}); P.changes=s.changes||0; P.ch=s.ch||0; P.chests=s.chests||{}; P.stone=Object.assign({own:false,on:false},s.stone||{}); P.badge=Math.min(BADGE_MAX,s.badge||0); P.wup=s.wup||{};
   Object.assign(P.throws,s.throws||{}); P.tfruit=s.tfruit||0;
   P.weapons=s.weapons||{}; P.weapon=s.weapon||null; P.armors=s.armors||{}; P.armor=s.armor||null;
   P.quest=s.quest||null; P.medals=s.medals||0; P.visited=s.visited||{}; P.dex=s.dex||{}; P.starIron=s.starIron||0; P.ember=s.ember||0; P.storm=s.storm||0; P.frost=s.frost||0;
@@ -787,7 +789,7 @@ addEventListener('keydown', e=>{
   if(showShop){
     if(showScrolls){ const LA=shopScrolls(), L=LA.slice(scrollPage*9,scrollPage*9+9); if(e.code==='Digit0'&&LA.length>9){ scrollPage=(scrollPage+1)%Math.ceil(LA.length/9); return; } const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code); if(i>=0&&L[i]) buyScroll(L[i]); if(e.code==='Escape'||(e.code==='Digit0'&&LA.length<=9)||e.code==='KeyE'){ scrollPage=0; showScrolls=false; if(magicMode){ showShop=false; magicMode=false; } } return; }
     if(showThrows){ const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code); if(i>=0) buyThrow(i); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showThrows=false; return; }
-    if(showWeapons){ const TOT=WEAPONS.length+ARMORS.length+2, pages=Math.max(1,Math.ceil(TOT/WA_PAGE)); if((e.code==='Digit0'&&pages>1)||e.code==='ArrowRight'||e.code==='ArrowLeft'){ waPage=(waPage+1)%pages; return; } const i=WA_CODES.indexOf(e.code); if(i>=0){ const gi=waPage*WA_PAGE+i; if(gi<TOT) buyWA(gi); } if(e.code==='Escape'||e.code==='KeyE'||e.code==='Digit0'){ waPage=0; showWeapons=false; } return; }
+    if(showWeapons){ const TOT=WEAPONS.length+ARMORS.length+3, pages=Math.max(1,Math.ceil(TOT/WA_PAGE)); if((e.code==='Digit0'&&pages>1)||e.code==='ArrowRight'||e.code==='ArrowLeft'){ waPage=(waPage+1)%pages; return; } const i=WA_CODES.indexOf(e.code); if(i>=0){ const gi=waPage*WA_PAGE+i; if(gi<TOT) buyWA(gi); } if(e.code==='Escape'||e.code==='KeyE'||e.code==='Digit0'){ waPage=0; showWeapons=false; } return; }
     if(e.code==='Digit1') buyPotion('hp');
     if(e.code==='Digit2') buyPotion('mp');
     if(e.code==='Digit7') buyPotion('hp',1);
@@ -1173,6 +1175,13 @@ function buyWA(i){
   const cost=miss*2;
   if(P.gold<cost){ floatText(P.x,P.y-60,'修理要 '+cost+' 金','#ff6b6b'); return; }
   P.gold-=cost; P.weapons[P.weapon]=w.dur; floatText(P.x,P.y-60,'修好咗 '+w.n+'(-'+cost+'金)','#7be3a8'); saveGame(); return; }
+  if(i===WEAPONS.length+ARMORS.length+2){ // 鐵匠強化:裝備中嘅武器,每級固定攻+5(唔係百分比)
+    if(!P.weapon||!WBY[P.weapon]){ floatText(P.x,P.y-60,'先裝備一把武器','#ffb86b'); return; }
+    P.wup=P.wup||{}; const n=P.wup[P.weapon]||0, nm=WBY[P.weapon].n;
+    if(n>=WUP_MAX){ floatText(P.x,P.y-60,nm+' 已強化到頂(+'+(WUP_MAX*WUP_ATK)+')','#8ecaff'); return; }
+    const cost=wupCost(n);
+    if(P.gold<cost){ floatText(P.x,P.y-60,'強化要 '+cost+' 金','#ff6b6b'); return; }
+    P.gold-=cost; P.wup[P.weapon]=n+1; floatText(P.x,P.y-60,nm+' 強化+'+(n+1)+'(攻+'+WUP_ATK+',-'+cost+'金)','#ffe066',18); spawnRing(P.x,P.y,'#ffe066'); saveGame(); return; }
   // 打造名劍:特殊物品+一把好劍+造劍師工錢(攻略)
   if(P.weapons.dawnsword!==undefined){ floatText(P.x,P.y-60,'已經打造咗晨曦神劍','#8ecaff'); return; }
   if(P.weapons.gsword===undefined){ floatText(P.x,P.y-60,'需要一把青鋒劍做底劍','#ffb86b'); return; }
@@ -1189,7 +1198,7 @@ function drawWeapons(){
   const eq=P.weapon? WBY[P.weapon].n+' '+(P.weapons[P.weapon]<0?'∞':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur) : '空手';
   gfill('金幣:'+P.gold+'  裝備中:'+eq+(P.armor?' · '+ABY[P.armor].n:'')+'  ·  劍'+P.skills.sword+' 刀'+P.skills.blade+' 杖'+P.skills.staff+' 防'+P.skills.guard+' · 總防禦'+DEF()+'  · 0/Esc 返回',W/2,114);
   ctx.textAlign='left';
-  const WA_TOT=WEAPONS.length+ARMORS.length+2, WA_PAGES=Math.max(1,Math.ceil(WA_TOT/WA_PAGE)); waPage=clamp(waPage,0,WA_PAGES-1);
+  const WA_TOT=WEAPONS.length+ARMORS.length+3, WA_PAGES=Math.max(1,Math.ceil(WA_TOT/WA_PAGE)); waPage=clamp(waPage,0,WA_PAGES-1);
   WEAPONS.forEach((w,i)=>{ if(i<waPage*WA_PAGE||i>=waPage*WA_PAGE+WA_PAGE) return; const y=128+(i-waPage*WA_PAGE)*22;
     const owned=P.weapons[w.id]!==undefined, eqd=P.weapon===w.id, ok=P.skills[w.type]>=w.req;
     ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-10,500,20); icoDraw(w.type==='staff'?'staff':'sword',W/2-276,y-10,20);
@@ -1223,6 +1232,14 @@ function drawWeapons(){
   ctx.fillStyle='#e5c6ff'; ctx.font='bold 13px system-ui';
   ctx.fillText(WA_LBL[ri2+1-waPage*WA_PAGE]+'. 打造名劍:青鋒劍+星隕鐵×2+2000金 → 晨曦神劍',W/2-235,fy+4);
   ctx.fillText(P.weapons.dawnsword!==undefined?'已打造':'星隕鐵 '+P.starIron+'/2',W/2+130,fy+4); }
+  const uy=128+(ri2+2-waPage*WA_PAGE)*22;
+  if(ri2+2>=waPage*WA_PAGE&&ri2+2<waPage*WA_PAGE+WA_PAGE){
+  const un=P.weapon?((P.wup&&P.wup[P.weapon])||0):0;
+  ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,uy-10,500,20);
+  ctx.strokeStyle='#ffd166'; ctx.strokeRect(W/2-250.5,uy-10.5,500,20);
+  ctx.fillStyle='#ffd166'; ctx.font='bold 13px system-ui';
+  ctx.fillText(WA_LBL[ri2+2-waPage*WA_PAGE]+'. 鐵匠強化('+(P.weapon?WBY[P.weapon].n+' +'+un+'/'+WUP_MAX:'未裝武器')+')  每級攻+'+WUP_ATK,W/2-235,uy+4);
+  ctx.font='11px system-ui'; ctx.fillText(P.weapon?(un>=WUP_MAX?'已滿':wupCost(un)+' 金'):'',W/2+160,uy+4); }
   ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText(WA_PAGES>1?('0/←→ 翻頁 · 第 '+(waPage+1)+'/'+WA_PAGES+' 頁 · Esc 返回'):'(點此返回)',W/2,H-16); ctx.textAlign='left';
 }
 const SP=[
@@ -1337,7 +1354,7 @@ function drawThrows(){
     ctx.fillStyle='#ffd166'; ctx.fillText(it[2]+' 金幣',W/2+150,y+5); });
   ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText('買咗之後會出現喺技能欄(X/C/V),(點此返回)',W/2,H-40); ctx.textAlign='left';
 }
-const RAWATK=()=>P.base.atk+P.legacy.atk+(P.badge||0)*BADGE_ATK+(P.weapon&&WBY[P.weapon]? WBY[P.weapon].atk : 0);
+const RAWATK=()=>P.base.atk+P.legacy.atk+(P.badge||0)*BADGE_ATK+(P.weapon&&WBY[P.weapon]? WBY[P.weapon].atk+wupAtk(P.weapon) : 0);
 const healAmt=k=>Math.max(1,Math.round(MAG()*k)); // 治療=魔法傷害×系數(固定值,唔係百分比)
 const MAG=()=>(RAWATK()*BALANCE.MAG_ATK_RATIO+P.skills.mana*BALANCE.MAG_PER_SKILL+BALANCE.MAG_BASE)*clsMult().mag;
 function summonAlly(o,demand){
