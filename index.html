@@ -497,6 +497,7 @@ const ETYPES = [
  {key:'mimic',name:'寶箱怪',tier:5, hp:160,touch:16,atk:34, spd:2.2, w:36,h:30, color:'#c08a3e', fly:false, chase:false, regen:0, def:6, zone:[0,0], gold:150, draw:'blob', ai:'mimic', drops:[['starIron',.5,1]]},
  {key:'magnet',name:'磁力靈',tier:6, hp:130,touch:8,atk:22, spd:1.0, w:30,h:44, color:'#ff6b9a', fly:false, chase:false, regen:0, def:6, zone:[0,0], gold:14, draw:'skel', ai:'magnet', rng:260, drops:[['ember',.2,1]]},
  {key:'mirrormage',name:'鏡面靈',tier:6, hp:150,touch:9,atk:28, spd:1.0, w:30,h:46, color:'#e0f7ff', fly:false, chase:false, regen:0, def:6, zone:[0,0], gold:15, draw:'skel', ai:'caster', spell:'bolt', rng:320, cdT:3.2, reflect:1, drops:[['frost',.25,1]]},
+ {key:'wanderer',name:'遊蕩魔將',tier:8, hp:700,touch:16,atk:44, spd:1.5, w:54,h:70, color:'#f472b6', fly:false, chase:false, regen:0, def:14, zone:[0,0], gold:300, draw:'skel', ai:'roamer', miniboss:1, nobadge:1, drops:[['storm',1,3],['starIron',1,2],['frost',1,2],['ember',1,2]]},
  {howl:1,leader:1,spell:'frost',key:'alphawolf',name:'狼群首領',tier:5, hp:170,touch:8,atk:16, spd:2.2, w:76,h:46, color:'#e6f4ff', fly:false, chase:true, regen:0, def:3, zone:[0,0], gold:45, draw:'blob', dash:12, drops:[['frost',.7,2]]},
  {key:'windspirit',name:'雲海風靈',tier:9, hp:230,touch:15,atk:42, spd:2.0, w:34,h:34, color:'#bfe3ff', fly:true, chase:true, regen:0, def:15, zone:[0,0], gold:20, draw:'bat', dash:14, drops:[['storm',.60,1]]}, // 自訂數,未同 Po 確認
 ];
@@ -604,7 +605,16 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if(!town) e.vx+=sg*t.spd*0.1; e.face=sg; if(e.onG&&Math.random()<0.02) e.vy=-5;
     e.cd=(e.cd===undefined?2+Math.random()*2:e.cd)-dt;
     if(!(e.cast>0)&&e.cd<=0&&!town&&adx<350){ e.cast=0.5; e.cd=4.5; }
-    if(e.cast>0){ e.vx*=0.6; e.cast-=dt; if(e.cast<=0){ e.cast=0; if(puddles.length<12) puddles.push({x:e.x,w:76,t:5,cd:0.3,dmg:Math.max(1,Math.round(t.atk*0.6)),color:'#b8e04a'}); spawnSparks(e.x,GROUND_Y-6,'#b8e04a',10,4); } }
+    if(e.cast>0){ e.vx*=0.6; e.cast-=dt; if(e.cast<=0){ e.cast=0; if(puddles.length<12) puddles.push({x:e.x,w:76,t:5,cd:0.3,dmg:Math.max(1,Math.round(t.atk*0.35)),color:'#b8e04a'}); spawnSparks(e.x,GROUND_Y-6,'#b8e04a',10,4); } }
+    aiPhys(e); return; }
+  if(t.ai==='roamer'){   // 遊蕩魔將(稀有迷你首領):平時四處巡邏,行近320px或被打先發怒;發怒後追你,每3.5秒蓄力0.7秒(紅圈)然後衝刺0.5秒,衝完喘氣1秒(可打)
+    e.sm=e.sm||'patrol';
+    if(e.sm==='patrol'){ e.pd=(e.pd===undefined?1:e.pd)-dt; if(e.pd<=0){ e.pdir=Math.random()<.5?-1:1; e.pd=2+Math.random()*3; } e.vx+=(e.pdir||1)*t.spd*0.05; e.face=e.pdir||1; if(!town&&(adx<320||e.hp<e.maxhp)){ e.sm='chase'; e.cd=2; floatText(e.x,e.y-50,'魔將發怒!','#f472b6',16); spawnRing(e.x,e.y+e.h/2,'#f472b6'); } }
+    else if(e.sm==='chase'){ e.face=sg; e.vx+=sg*t.spd*0.1; e.cd-=dt; if(e.cd<=0&&adx<500){ e.sm='tele'; e.cast=0.7; e.dir=sg; } }
+    else if(e.sm==='tele'){ e.vx*=0.5; e.face=e.dir; e.cast-=dt; if(Math.random()<0.5) spawnSparks(e.x,e.y+e.h/2,'#ff4d6d',1,3); if(e.cast<=0){ e.cast=0; e.sm='dash'; e.dt=0.5; } }
+    else if(e.sm==='dash'){ e.vx=e.dir*12; e.dt-=dt; e.dashT=0.3; if(e.dt<=0){ e.sm='rest'; e.dt=1; } }
+    else { e.vx*=0.8; e.dt-=dt; if(e.dt<=0){ e.sm='chase'; e.cd=3.5; } }
+    if(e.sm!=='dash') e.dashT=0;
     aiPhys(e); return; }
   if(t.ai==='spitter'){   // 噴吐:拋物線落到你企嘅位置,落地留低 5 秒毒液/火焰區(企喺入面每0.6秒受一次傷)
     if(!town){ if(adx<t.rng-100) e.vx-=sg*t.spd*0.1; else if(adx>t.rng+60) e.vx+=sg*t.spd*0.1; }
@@ -706,6 +716,7 @@ function spawnEnemy(){
   else if(MAP.id>=2&&MAP.id<=5&&!t.boss&&Math.random()<0.04) t=eliteOf(t,'none');   // 早期區精英(自訂,未同 Po 確認):冇晶體、冇徽章,只係金幣×4 經驗×3 同寶物
   { const R=RARE_BY_MAP[MAP.id]; if(R&&Math.random()<R[1]&&!enemies.some(q=>q.t.rare)&&ETBY()[R[0]]){ t=areaType(ETBY()[R[0]],MAP.id); floats.push({x:clamp(P.x,80,WORLD_W-80),y:GROUND_Y-200,txt:'✦ 稀有怪出現:'+t.name+'(見人就走!)',color:'#ffd54a',size:16,t:3}); } }
   if(!t.rare&&!t.elite&&!t.boss&&t.ai!=='coward'&&[5,16,17,21,23].includes(MAP.id)&&Math.random()<0.007&&!enemies.some(q=>q.t.rare)){ t=eliteOf(t,'bounty'); floats.push({x:clamp(P.x,80,WORLD_W-80),y:GROUND_Y-200,txt:'✦ 懸賞怪出現:'+t.name+'(6倍血,大獎!)',color:'#ffd54a',size:16,t:3}); }
+  if(!t.rare&&!t.elite&&!t.boss&&[16,17,21,23].includes(MAP.id)&&Math.random()<0.004&&!enemies.some(q=>q.t.rare||q.t.miniboss)){ t=areaType(ETBY().wanderer,MAP.id); floats.push({x:clamp(P.x,80,WORLD_W-80),y:GROUND_Y-200,txt:'✦ 遊蕩魔將出現!(巡邏中,小心衝刺)',color:'#f472b6',size:16,t:3}); }
   let x=ri(260,MAP.w-260);
   for(let k=0;k<8;k++){ const ok=Math.abs(x-P.x)>380 && !MAP.exits.some(e=>e.x!==undefined&&Math.abs(e.x-x)<140); if(ok) break; x=ri(260,MAP.w-260); }
   enemies.push({t, x, y: t.fly? GROUND_Y-140-Math.random()*80 : GROUND_Y-t.h,
@@ -1112,6 +1123,7 @@ const QUESTS=[
  {n:'七十五任',desc:'討伐磁力靈 ×20(會將你吸過去)',key:'magnet',need:20,gold:220000},
  {n:'七十六任',desc:'討伐鏡面靈 ×15(魔法會被反射,用近戰)',key:'mirrormage',need:15,gold:200000},
  {n:'七十七任',desc:'討伐狼群首領 ×8(會帶三隻狼一齊嚟)',key:'alphawolf',need:8,gold:150000},
+ {n:'七十八任',desc:'擊殺遊蕩魔將 ×3(稀有迷你首領,巡邏+衝刺)',key:'wanderer',need:3,gold:1000000},
 ];
 function acceptQuest(){
   if(P.quest){ floatText(P.x,P.y-60,'任務進行中:'+QUESTS[P.quest.i].n,'#ffb86b'); return; }
