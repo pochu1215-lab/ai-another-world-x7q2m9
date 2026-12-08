@@ -1230,6 +1230,12 @@ const SP=[
  {id:'ice1',n:'冰凍一',cls:['mage'],req:40,mp:6,cd:1.2,price:800,sk:'mana'},
  {id:'ice2',n:'冰凍二',cls:['mage'],req:80,mp:14,cd:2.2,price:3000,sk:'mana'},
  {id:'bolt',n:'雷擊',cls:['mage'],req:60,mp:10,cd:1.6,price:8000,sk:'mana'},   // 魔法師專用:前方最近3隻各中一次(自訂,未同 Po 確認)
+ {id:'quake',n:'震地斬',cls:['warrior'],req:40,mp:9,cd:1.6,price:2500,sk:'mana'},   // 戰士:周身大範圍(自訂,未同 Po 確認)
+ {id:'rend',n:'裂空斬',cls:['warrior'],req:65,mp:13,cd:2,price:5000,sk:'mana'},   // 戰士:穿透劍氣
+ {id:'pack',n:'群狼奔襲',cls:['tamer'],req:40,mp:10,cd:2,price:2500,sk:'mana'},   // 馴獸師:四隻狼
+ {id:'alpha',n:'狼王襲',cls:['tamer'],req:65,mp:14,cd:2.4,price:5000,sk:'mana'},   // 馴獸師:穿透大狼
+ {id:'holy2',n:'聖光',cls:['monk'],req:45,mp:9,cd:1.4,price:2500,sk:'mana'},   // 僧侶:穿透光彈
+ {id:'holy3',n:'光雨',cls:['monk'],req:70,mp:15,cd:2.4,price:5000,sk:'mana'},   // 僧侶:周身光雨
  {id:'heal1',n:'治療一',cls:['commoner','monk'],req:5,mp:3,cd:1,price:100,sk:'mana',hb:10,hk:1},
  {id:'heal2',n:'治療二',cls:['commoner','monk'],req:20,mp:4,cd:1,price:500,sk:'mana',hb:50,hk:2},
  {id:'heal3',n:'治療三',cls:['monk'],req:35,mp:7,cd:1,price:1000,sk:'mana',hb:100,hk:3},
@@ -1336,6 +1342,12 @@ function doSkill(slot){
   else if(id==='bolt'){ const ts=enemies.filter(e=>(e.x-P.x)*f>0&&Math.abs(e.x-P.x)<520).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x)).slice(0,3); if(ts.length){ for(const e of ts){ hurtEnemy(e,M*3.2+(e.t.def||0),f*2); spawnRing(e.x,e.y,'#ffe14a'); } flashT=Math.max(flashT,0.08); flashC='#ffe14a'; sfx('swing'); } else floatText(P.x,P.y-30,'前方無目標','#ffe14a'); }
   else if(id==='ice1'){ const e=frontTarget(420); if(e){ hurtEnemy(e,M*2.6+(e.t.def||0),f*3); spawnRing(e.x,e.y,'#8ee8ff'); } else floatText(P.x,P.y-30,'前方無目標','#8ee8ff'); }
   else if(id==='ice2'){ const e=frontTarget(520); if(e){ const n=3+Math.floor(Math.random()*3); for(let i=0;i<n;i++) setTimeout(()=>{ if(enemies.includes(e)){ hurtEnemy(e,Math.min(M*3.4,e.maxhp*0.18)+(e.t.def||0),f*2); spawnRing(e.x,e.y,'#8ee8ff'); } },i*130); floatText(e.x,e.y-40,'冰凍×'+n,'#8ee8ff',16); } else floatText(P.x,P.y-30,'前方無目標','#8ee8ff'); }
+  else if(id==='quake'){ const h=aoe(P.x,200,M*2.6,10,true); spawnRing(P.x,P.y+P.h*.4,'#c9a36b'); shake=Math.min(shake+8,12); if(h>1) gainProf('mana',h-1); }
+  else if(id==='rend'){ proj({dmg:M*3.2,vx:f*12,r:18,color:'#ff7a59',kind:'wind',pierce:true,t:1.6}); sfx('swing'); }
+  else if(id==='pack'){ for(const vy of [-1.6,-0.5,0.5,1.6]) proj({dmg:M*1.5,vx:f*11,vy,r:11,color:'#ffd166',kind:'wolf',prof:'tame',t:1.2}); }
+  else if(id==='alpha'){ proj({dmg:M*5,vx:f*10,r:22,color:'#ffd166',kind:'wolf',prof:'tame',pierce:true,t:1.4}); }
+  else if(id==='holy2'){ proj({dmg:M*2.8,vx:f*10,r:14,color:'#fff3b0',kind:'holy',pierce:true,t:1.4}); }
+  else if(id==='holy3'){ const h=aoe(P.x,240,M*2.2,4,true); spawnRing(P.x,P.y,'#fff3b0'); flashT=Math.max(flashT,0.06); flashC='#fff3b0'; if(h>1) gainProf('mana',h-1); }
   else if(id.startsWith('heal')){ const h=sp.hb+P.skills.mana*sp.hk; P.hp=clamp(P.hp+h,0,maxHP()); floatText(P.x,P.y-34,'+'+h,'#7be3a8',18); for(const a of allies){ a.hp=Math.min(a.maxhp,a.hp+h); } spawnRing(P.x,P.y,'#7be3a8'); if(id==='heal5') P.iframes=Math.max(P.iframes,1.5); }
   else if(id==='msword') summonAlly({x:P.x+f*20,y:P.y-30,hp:1,maxhp:1,t:10,kind:'msword',msword:1,atk:(8+P.skills.msword*0.5),color:'#e5c6ff',fly:true},50); // 魔劍攻擊力取決於魔劍技
   else if(id==='sm5') summonAlly({x:P.x+f*50,w:48,h:84,hp:(160+P.skills.summon*3),maxhp:(160+P.skills.summon*3),t:18,kind:'sm4',atk:(24+P.skills.summon*0.6),color:'#8d93b8'},100);
