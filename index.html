@@ -825,7 +825,7 @@ addEventListener('keydown', e=>{
   if(e.code==='Comma'&&!e.repeat){ latch.sk2=!latch.sk2; updateLatchUI(); }
   if(e.code==='Period'&&!e.repeat){ latch.sk3=!latch.sk3; updateLatchUI(); }
   if(e.code==='KeyF'){ if(!e.repeat) doUlt(); }
-  if(e.code==='KeyB'){ spellOff+=3; if(spellOff>=mySpells().length) spellOff=0; }
+  if(e.code==='KeyB'){ const n=mySpells().length; if(e.shiftKey){ spellOff-=3; if(spellOff<0) spellOff=Math.max(0,Math.floor((n-1)/3)*3); } else { spellOff+=3; if(spellOff>=n) spellOff=0; } }
   if(e.code==='KeyA'&&!showShop&&!showStatus&&!showClassMenu) autoPotion();
   if(e.code==='KeyD'&&!e.repeat&&!showShop&&!showGuild&&!showStatus&&!showClassMenu&&!showTele&&!showQuest){ aLatch=!aLatch; aLatchT=0; floatText(P.x,P.y-60,aLatch?'D 開:A 功能持續生效(再按D關)':'D 關','#e5c6ff',16); }
   if(e.code==='KeyU'||(e.code==='KeyS'&&!showShop&&!showGuild&&!showStatus&&!showClassMenu)) toggleStone();
@@ -2150,7 +2150,7 @@ function drawHUD(){
   { let hx=14; const hpu=s=>{ ctx.fillText(s,hx,92); hx+=ctx.measureText(s).width; }; hpu('藥水 '); if(icoDraw('hp_potion',hx,79,15)) hx+=17; hpu('HP×'+potCnt('hp')+'(Q)  '); if(icoDraw('mp_potion',hx,79,15)) hx+=17; hpu('MP×'+potCnt('mp')+'(R)  武器:'); if(P.weapon&&WBY[P.weapon]&&icoDraw(WBY[P.weapon].type==='staff'?'staff':'sword',hx+2,79,15)) hx+=18; hpu((P.weapon? WBY[P.weapon].n+' '+(P.weapons[P.weapon]<0?'∞':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur) : '空手')+'  ·自動存檔'); }
   { const on=P.stone&&P.stone.own&&P.stone.on; ctx.fillStyle=on?'#e5c6ff':'#8ee0b0'; ctx.font='bold 12px system-ui'; const aIc=on?drawSprite('item_stone',22,185,14,1,0):icoDraw('hp_potion',14,166,15); ctx.fillText('A鍵:'+(on?'【無敵解除石】按住A=受擊訓練':'【自動用藥】HP/MP低先用')+'   [S]切換'+(P.stone&&P.stone.own?'':'(買石後可切換)')+'   [D]持續:'+(aLatch?'開':'關'),aIc?32:14,178); ctx.font='11px system-ui'; }
   ctx.fillStyle='#6ea8ff';
-  { const L=mySpells(); let bx=14; const put=s=>{ ctx.fillText(s,bx,108); bx+=ctx.measureText(s).width; }; put('技 '); for(let i=0;i<3;i++){ const s=L[spellOff+i]; if(!s) continue; put(['X','C','V'][i]+'·'); if(s.id==='tameIt'&&icoDraw('tfruit',bx,95,15)) bx+=17; else { const tk={th_dart:'item_dart',th_knife:'item_knife',th_boom:'item_boomerang'}[s.id]; const tw={th_dart:30,th_knife:36,th_boom:20}[s.id]||17; if(tk&&drawSprite(tk,bx+tw/2,105,8,1,0)) bx+=tw; } put(s.n+'  '); } put('[B換頁 '+(Math.floor(spellOff/3)+1)+'/'+Math.max(1,Math.ceil(L.length/3))+']'); }
+  { const L=mySpells(); let bx=14; const put=s=>{ ctx.fillText(s,bx,108); bx+=ctx.measureText(s).width; }; put('技 '); for(let i=0;i<3;i++){ const s=L[spellOff+i]; if(!s) continue; put(['X','C','V'][i]+'·'); if(s.id==='tameIt'&&icoDraw('tfruit',bx,95,15)) bx+=17; else { const tk={th_dart:'item_dart',th_knife:'item_knife',th_boom:'item_boomerang'}[s.id]; const tw={th_dart:30,th_knife:36,th_boom:20}[s.id]||17; if(tk&&drawSprite(tk,bx+tw/2,105,8,1,0)) bx+=tw; } put(s.n+'  '); } put('[B換頁 Shift+B返回 '+(Math.floor(spellOff/3)+1)+'/'+Math.max(1,Math.ceil(L.length/3))+']'); }
   if(P.guild.ultSel&&P.guild.ult&&P.guild.ult[P.guild.ultSel]){ ctx.fillStyle=P.ultCd>0?'#8a93b8':'#c89af0'; ctx.fillText('F必殺 '+ULTS[P.guild.ultSel].n+(P.ultCd>0?' 冷卻'+Math.ceil(P.ultCd)+'s':' 可使用'),14,156); }
   if(P.quest){ const q=QUESTS[P.quest.i]; ctx.fillStyle='#ffd166'; ctx.fillText('任務 '+q.n+': '+q.desc+' ('+Math.min(P.quest.prog,q.need)+'/'+q.need+')',14,140); }
   else if(P.medals<QUESTS.length){ ctx.fillStyle='#8a93b8'; ctx.fillText('皇宮有國王任務(按E見國王) · G傳送(任何地方)',14,140); }
