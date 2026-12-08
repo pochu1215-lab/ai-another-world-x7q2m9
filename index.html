@@ -2236,12 +2236,12 @@ MAPS[0].bg='town2'; MAPS[3].bg='cave2';
 const TOWN_NPCS=[{id:'elder',x:930,spr:'npc_elder',name:'村長',c:'#9be3b4'},{id:'fortune',x:1170,spr:'npc_fortuneteller',name:'占卜師',c:'#e5a8ff'}];
 function townNpcNear(){ if(!MAP||MAP.id!==0) return null; return TOWN_NPCS.find(t=>Math.abs(P.x-t.x)<70)||null; }
 function townNpcData(t){
-  if(t.id==='elder'){ const c=P.ch, st=STORY[c]; return {name:'村長',spr:t.spr,col:t.c,lines: c===0?['年輕人,國王正喺搵你。','去皇宮同佢傾下,先接主線。'] : st?['濃霧嚟自七個首領嘅地盤。','你而家嘅目標:'+st.t+'。','記住補足藥水先出發。']:['濃霧散咗,村民都安心咗。','多謝你,勇者。']}; }
+  if(t.id==='elder'){ const c=P.ch, st=STORY[c]; return {name:'村長',spr:t.spr,col:t.c,lines: c===0?['年輕人,國王正喺搵你。','去皇宮同佢傾下,先接主線。'] : st?(c>=8?['炎嶽之後,天空成日打雷。','荒原上嘅雷核會吸住電,小心精英怪。','雲梯哨站有舖頭可以補給,上到雲海就唔易回頭。','你而家嘅目標:'+st.t+'。']:['濃霧嚟自九個首領嘅地盤。','你而家嘅目標:'+st.t+'。','記住補足藥水先出發。']):['濃霧散咗,村民都安心咗。','多謝你,勇者。']}; }
   const tips=['練功房入面嘅亡靈劍,越高級越難打。','平民轉職要 Lv10。職業倍率喺狀態頁睇得到。','藥水係固定回復,大瓶最抵用嚟打首領。','陷阱:地刺扣10%最大HP,留意腳下。'];
   return {name:'占卜師',spr:t.spr,col:t.c,lines:['我睇到你嘅前路…',tips[(time*7|0)%tips.length]]};
 }
 function kingData(){
-  const c=P.ch, L=c===0?['勇者,你終於嚟到。','近排七個區嘅首領被濃霧侵蝕,變得兇暴,連路都被封住。','由微風草原開始,逐個擊敗佢哋,封住嘅路就會打開。','去吧。有任務記得返嚟搵我。']
+  const c=P.ch, L=c===0?['勇者,你終於嚟到。','近排九個區嘅首領被濃霧侵蝕,變得兇暴,連路都被封住。','由微風草原開始,逐個擊敗佢哋,封住嘅路就會打開。','去吧。有任務記得返嚟搵我。']
    : c>=STORY.length?['所有首領都被你擊敗,濃霧散咗。','多謝你,勇者。你可以繼續練功,挑戰練功房嘅亡靈劍。']
    : ['你已經擊敗咗 '+(c-1)+' 個首領。','下一個目標:'+STORY[c].t+'。','首領一區比一區強,小心準備。'];
   return {name:'國王',spr:'npc_king',col:'#ffe066',lines:L};
