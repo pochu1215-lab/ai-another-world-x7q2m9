@@ -605,7 +605,7 @@ function updatePuddles(dt){ for(let i=puddles.length-1;i>=0;i--){ const q=puddle
 function updateEprojs(){ for(let i=eprojs.length-1;i>=0;i--){ const p=eprojs[i]; p.t-=1/60; p.x+=p.vx; p.y+=p.vy;
     if(p.lob){ p.vy+=0.35; if(p.y>=GROUND_Y-6){ if(puddles.length<12) puddles.push({x:p.x,w:76,t:5,cd:0.3,dmg:Math.max(1,Math.round(p.dmg*0.6)),color:p.pd}); spawnSparks(p.x,GROUND_Y-6,p.color,8,4); eprojs.splice(i,1); continue; } }
     if(p.t<=0||p.x<0||p.x>WORLD_W||p.y>GROUND_Y+10||inTown()){ eprojs.splice(i,1); continue; }
-    if(!P.dead&&P.iframes<=0&&Math.abs(P.x-p.x)<P.w/2+p.r&&Math.abs(P.y+P.h/2-p.y)<P.h/2+p.r){ hurtPlayer(p.dmg,false,Math.sign(p.vx)||1); spawnSparks(p.x,p.y,p.color,6,4); eprojs.splice(i,1); } } }
+    if(!p.lob&&!P.dead&&P.iframes<=0&&Math.abs(P.x-p.x)<P.w/2+p.r&&Math.abs(P.y+P.h/2-p.y)<P.h/2+p.r){ hurtPlayer(p.dmg,false,Math.sign(p.vx)||1); spawnSparks(p.x,p.y,p.color,6,4); eprojs.splice(i,1); } } }
 function spawnBoss(){
   const b=BOSSES[MAP&&MAP.id]; if(!b||MAP.safe) return; if((bossCd[MAP.id]||0)>Date.now()) return;
   const base=ETBY()[b.base]; if(!base) return;
