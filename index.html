@@ -561,7 +561,8 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     aiPhys(e); return; }
   if(t.ai==='shielded'){   // 盾衛:盾牌向前,正面(近戰/飛行物)被擋,0.9秒先轉身→行去佢背後,或者用魔法/雷
     if(!town) e.vx+=sg*t.spd*0.1;
-    e.turn=(e.turn||0)-dt; if(e.face===undefined||e.face===0) e.face=sg;
+    if(e.face===undefined||e.face===0) e.face=sg;
+    if(e.face!==sg){ if(e.tt===undefined) e.tt=0.9; e.tt-=dt; if(e.tt<=0){ e.face=sg; e.tt=undefined; } } else e.tt=undefined;
     if(e.face!==sg){ if(e.turn<=0&&e.turn!==99){ e.turn=99; e.tt=0.9; } if(e.turn===99){ e.tt-=dt; if(e.tt<=0){ e.face=sg; e.turn=0; } } } else if(e.turn===99) e.turn=0;
     aiPhys(e); return; }
   if(t.ai==='spitter'){   // 噴吐:拋物線落到你企嘅位置,落地留低 5 秒毒液/火焰區(企喺入面每0.6秒受一次傷)
