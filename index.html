@@ -195,20 +195,20 @@ const MAPS=[
   exits:[{kind:'edge',side:'R',to:1,tx:90,label:'微風草原'},{kind:'edge',side:'L',blocked:'城牆'},{kind:'door',x:1050,to:7,tx:640,label:'幫屋'}]},
  {id:1,name:'微風草原',zname:'微風草原 · 草靈',w:3200,mon:[['sprout',5],['hopper',2]],count:8,theme:'grass',tele:170,
   exits:[{kind:'edge',side:'L',to:0,tx:1210,label:'晨曦鎮'},{kind:'edge',side:'R',to:2,tx:90,label:'露珠谷'}]},
- {id:2,name:'露珠谷',zname:'露珠谷 · 史萊姆',w:3600,mon:[['blob',4],['wisp',2],['mushroom',1],['und1',1],['burrower',1]],count:9,theme:'valley',tele:170,traps:[['spike',1400,70],['spike',2900,90]],
+ {id:2,name:'露珠谷',zname:'露珠谷 · 史萊姆',w:3600,mon:[['blob',4],['wisp',2],['mushroom',1],['und1',1],['burrower',1],['toadspit',1],['cutpurse',1]],count:9,theme:'valley',tele:170,traps:[['spike',1400,70],['spike',2900,90]],
   exits:[{kind:'edge',side:'L',to:1,tx:3110,label:'微風草原'},{kind:'edge',side:'R',to:4,tx:90,label:'夜翼林'},
          {kind:'door',x:2000,to:3,tx:170,label:'洞穴入口'}]},
- {id:3,name:'眼球洞穴',zname:'眼球洞穴 · 眼球怪',w:2600,mon:[['eye',3],['blob',1],['und2',1],['burrower',1]],count:9,theme:'cave',tele:320,traps:[['rock',700],['rock',1400],['rock',2100],['spike',1750,60]],
+ {id:3,name:'眼球洞穴',zname:'眼球洞穴 · 眼球怪',w:2600,mon:[['eye',3],['blob',1],['und2',1],['burrower',1],['cutpurse',1]],count:9,theme:'cave',tele:320,traps:[['rock',700],['rock',1400],['rock',2100],['spike',1750,60]],
   exits:[{kind:'door',x:110,to:2,tx:2000,label:'出口(返露珠谷)'},{kind:'wall',x:2540,to:4,tx:700,label:'裂縫石壁(穿過去)'},{kind:'edge',side:'L',blocked:'岩壁'},{kind:'edge',side:'R',blocked:'岩壁'}]},
- {id:4,name:'夜翼林',zname:'夜翼林 · 蝙蝠',w:4000,mon:[['bat',3],['moth',2],['eye',1],['und3',1],['skelarcher',1],['burrower',1]],count:10,theme:'forest',tele:170,traps:[['spike',1200,80],['spike',2600,80],['spike',3400,70]],
+ {id:4,name:'夜翼林',zname:'夜翼林 · 蝙蝠',w:4000,mon:[['bat',3],['moth',2],['eye',1],['und3',1],['skelarcher',1],['burrower',1],['toadspit',1],['cutpurse',1]],count:10,theme:'forest',tele:170,traps:[['spike',1200,80],['spike',2600,80],['spike',3400,70]],
   exits:[{kind:'edge',side:'L',to:2,tx:3510,label:'露珠谷'},{kind:'edge',side:'R',to:5,tx:90,label:'鏽劍嶺'}]},
- {id:5,name:'鏽劍嶺',zname:'鏽劍嶺 · 劍兵',w:4200,mon:[['skel',3],['knight',2],['skelw',1],['bat',1],['und4',1],['und5',1],['skelarcher',2],['bonepriest',1]],count:11,theme:'ridge',tele:170,traps:[['flame',1800],['flame',3500],['spike',2300,80]],
+ {id:5,name:'鏽劍嶺',zname:'鏽劍嶺 · 劍兵',w:4200,mon:[['skel',3],['knight',2],['skelw',1],['bat',1],['und4',1],['und5',1],['skelarcher',2],['bonepriest',1],['shieldguard',2]],count:11,theme:'ridge',tele:170,traps:[['flame',1800],['flame',3500],['spike',2300,80]],
   exits:[{kind:'edge',side:'L',to:4,tx:3910,label:'夜翼林'},{kind:'ladder',x:3000,dir:'up',to:6,tx:300,label:'梯 ↑ 嶺頂關隘'},{kind:'edge',side:'R',blocked:'巨石封路'}]},
  {id:6,name:'嶺頂關隘',zname:'嶺頂關隘(安全區)',w:1400,safe:true,theme:'pass',tele:700,
   exits:[{kind:'ladder',x:300,dir:'down',to:5,tx:3000,label:'梯 ↓ 鏽劍嶺'},{kind:'edge',side:'L',blocked:'關牆'},{kind:'edge',side:'R',to:16,tx:90,label:'霜牙山道'}]},
- {id:16,name:'霜牙山道',zname:'霜牙山道 · 霜牙狼+冰岩傀儡',w:4600,mon:[['wolf',3],['golem',2],['snowbunny',2],['bat',1],['und5',1],['frostmage',2]],count:12,theme:'snow',tele:170,traps:[['spike',1500,80],['spike',2800,90],['flame',3700]],
+ {id:16,name:'霜牙山道',zname:'霜牙山道 · 霜牙狼+冰岩傀儡',w:4600,mon:[['wolf',3],['golem',2],['snowbunny',2],['bat',1],['und5',1],['frostmage',2],['bandit',1]],count:12,theme:'snow',tele:170,traps:[['spike',1500,80],['spike',2800,90],['flame',3700]],
   exits:[{kind:'edge',side:'L',to:6,tx:1300,label:'嶺頂關隘'},{kind:'edge',side:'R',to:17,tx:90,label:'炎嶽火道'}]},
- {id:17,name:'炎嶽火道',zname:'炎嶽火道 · 熔岩史萊姆+火羽鴉',w:4800,mon:[['lavablob',3],['firecrow',3],['flamewar',2],['batimp',1],['bat',1],['firemage',2]],count:12,theme:'lava',tele:170,traps:[['flame',1200],['spike',1800,80],['flame',2600],['spike',3400,90],['flame',4200]],
+ {id:17,name:'炎嶽火道',zname:'炎嶽火道 · 熔岩史萊姆+火羽鴉',w:4800,mon:[['lavablob',3],['firecrow',3],['flamewar',2],['batimp',1],['bat',1],['firemage',2],['lavaspit',2],['bandit',1]],count:12,theme:'lava',tele:170,traps:[['flame',1200],['spike',1800,80],['flame',2600],['spike',3400,90],['flame',4200]],
   exits:[{kind:'edge',side:'L',to:16,tx:4510,label:'霜牙山道'},{kind:'edge',side:'R',to:21,tx:90,label:'雷鳴荒原'}]},
  {id:7,name:'幫屋大廳',zname:'幫屋大廳(安全區)',w:1650,safe:true,theme:'hall',tele:640,
   exits:[{kind:'door',x:130,to:0,tx:1050,label:'出口(晨曦鎮)'},{kind:'door',x:250,to:8,tx:500,label:'靜心房',cond:'med'},{kind:'door',x:370,to:11,tx:500,label:'必殺技開發室',cond:'lab'},{kind:'door',x:490,to:10,tx:500,label:'儲物室',cond:'store'},{kind:'door',x:760,to:9,tx:500,label:'練功房1',cond:'train1'},{kind:'door',x:870,to:12,tx:500,label:'練功房2',cond:'train2'},{kind:'door',x:980,to:13,tx:500,label:'練功房3',cond:'train3'},{kind:'door',x:1090,to:14,tx:500,label:'練功房4',cond:'train4'},{kind:'door',x:1200,to:15,tx:500,label:'練功房5',cond:'train5'},{kind:'door',x:1310,to:18,tx:500,label:'練功房6(亡靈劍全系)',cond:'train5'},{kind:'door',x:1420,to:19,tx:500,label:'練功房7(亡靈劍聖)',cond:'train5'},{kind:'door',x:1530,to:20,tx:500,label:'練功房8(亡靈劍神)',cond:'train5'}]},
@@ -243,11 +243,11 @@ const MAPS=[
  {id:20,name:'練功房8',zname:'練功房8(亡靈劍神)',w:1600,theme:'train',tele:170,count:TRAIN_UND_COUNT,
   exits:[{kind:'door',x:110,to:7,tx:1530,label:'出口(大廳)'},{kind:'edge',side:'R',blocked:'牆'}],
   trainMon:[['und5',16]]},   // 全系五階一齊出;劍聖用區5倍率、劍神用區6(霜牙)倍率=我設,未同Po確認
- {id:21,name:'雷鳴荒原',zname:'雷鳴荒原 · 雷電史萊姆+雷羽鷹+雷岩巨像',w:5000,mon:[['sparkblob',3],['thunderhawk',3],['colossus',2],['firecrow',1],['thunderlizard',2],['stormmage',2]],count:13,theme:'storm',tele:170,traps:[['spike',1400,90],['flame',2300],['spike',3100,90],['flame',3900]],
+ {id:21,name:'雷鳴荒原',zname:'雷鳴荒原 · 雷電史萊姆+雷羽鷹+雷岩巨像',w:5000,mon:[['sparkblob',3],['thunderhawk',3],['colossus',2],['firecrow',1],['thunderlizard',2],['stormmage',2],['stormguard',2]],count:13,theme:'storm',tele:170,traps:[['spike',1400,90],['flame',2300],['spike',3100,90],['flame',3900]],
   exits:[{kind:'edge',side:'L',to:17,tx:4710,label:'炎嶽火道'},{kind:'ladder',x:4300,dir:'up',to:22,tx:300,label:'梯 ↑ 雲梯哨站'},{kind:'edge',side:'R',blocked:'雷雲壁'}]},
  {id:22,name:'雲梯哨站',zname:'雲梯哨站(安全區)',w:1400,safe:true,theme:'storm',tele:700,
   exits:[{kind:'ladder',x:300,dir:'down',to:21,tx:4300,label:'梯 ↓ 雷鳴荒原'},{kind:'edge',side:'L',blocked:'關牆'},{kind:'edge',side:'R',to:23,tx:90,label:'雲海浮島'}]},
- {id:23,name:'雲海浮島',zname:'雲海浮島 · 疾風狼+雲海天兵',w:5200,mon:[['galewolf',3],['skyknight',3],['thunderhawk',2],['sparkblob',1],['windspirit',2],['stormmage',2],['stormcaller',1]],count:13,theme:'storm',tele:170,traps:[['spike',1300,90],['flame',2200],['spike',3000,90],['flame',3800],['spike',4500,90]],
+ {id:23,name:'雲海浮島',zname:'雲海浮島 · 疾風狼+雲海天兵',w:5200,mon:[['galewolf',3],['skyknight',3],['thunderhawk',2],['sparkblob',1],['windspirit',2],['stormmage',2],['stormcaller',1],['stormguard',1]],count:13,theme:'storm',tele:170,traps:[['spike',1300,90],['flame',2200],['spike',3000,90],['flame',3800],['spike',4500,90]],
   exits:[{kind:'edge',side:'L',to:22,tx:1310,label:'雲梯哨站'},{kind:'edge',side:'R',blocked:'雲海盡頭(更多地區開發中)'}]},
 ];
 MAPS.sort((a,b)=>a.id-b.id);
@@ -481,6 +481,13 @@ const ETYPES = [
  {key:'burrower',name:'掘地蟲',tier:3, hp:60,touch:6,atk:16, spd:1.6, w:34,h:40, color:'#a98467', fly:false, chase:false, regen:0, def:2, zone:[0,0], gold:4, draw:'blob', ai:'ambusher'},
  {key:'bonepriest',name:'骸骨祭司',tier:4, hp:70,touch:6,atk:14, spd:1.0, w:28,h:46, color:'#cbd5e1', fly:false, chase:false, regen:0, def:3, zone:[0,0], gold:6, draw:'skel', ai:'summoner', spell:'bolt', rng:380, minion:'skel'},
  {key:'stormcaller',name:'雷召喚師',tier:8, hp:160,touch:12,atk:32, spd:1.0, w:30,h:50, color:'#c4b5fd', fly:false, chase:false, regen:0, def:10, zone:[0,0], gold:18, draw:'skel', ai:'summoner', spell:'bolt', rng:400, minion:'batimp', drops:[['storm',.40,1]]},
+ // ---- AI 批次4(自訂數,未同 Po 確認):thief 偷金幣後逃走(殺死會爆返出嚟)/ shielded 盾衛(正面擋住,要繞背或者用魔法)/ spitter 噴吐落地留低毒液/火焰區 ----
+ {key:'cutpurse',name:'盜賊鼠',tier:2, hp:50,touch:0,atk:0, spd:2.4, w:28,h:24, color:'#8d6e63', fly:false, chase:false, regen:0, def:1, zone:[0,0], gold:6, draw:'blob', hop:1, ai:'thief', steal:300},
+ {key:'bandit',name:'山賊',tier:5, hp:110,touch:0,atk:0, spd:2.6, w:30,h:44, color:'#b45309', fly:false, chase:false, regen:0, def:5, zone:[0,0], gold:14, draw:'skel', ai:'thief', steal:6000},
+ {key:'shieldguard',name:'鐵盾衛',tier:4, hp:110,touch:8,atk:20, spd:1.2, w:32,h:46, color:'#94a3b8', fly:false, chase:false, regen:0, def:5, zone:[0,0], gold:9, draw:'skel', ai:'shielded', shield:1, melee:1},
+ {key:'stormguard',name:'雷盾衛',tier:8, hp:230,touch:14,atk:38, spd:1.3, w:34,h:50, color:'#a5b4fc', fly:false, chase:false, regen:0, def:12, zone:[0,0], gold:20, draw:'skel', ai:'shielded', shield:1, melee:1, drops:[['storm',.45,1]]},
+ {key:'toadspit',name:'毒液蛙',tier:3, hp:55,touch:6,atk:15, spd:1.0, w:34,h:28, color:'#7ed957', fly:false, chase:false, regen:0, def:1, zone:[0,0], gold:4, draw:'blob', hop:1, ai:'spitter', spell:'fire', rng:300, cdT:3.0, puddle:'#7ed957'},
+ {key:'lavaspit',name:'熔岩噴吐獸',tier:6, hp:140,touch:10,atk:30, spd:1.0, w:40,h:34, color:'#ff7b3a', fly:false, chase:false, regen:0, def:7, zone:[0,0], gold:13, draw:'blob', ai:'spitter', spell:'fire', rng:320, cdT:2.8, puddle:'#ff7b3a', drops:[['ember',.30,1]]},
  {key:'goldslime',name:'金幣史萊姆',tier:2, hp:70,touch:0,atk:0, spd:3.0, w:30,h:24, color:'#ffd54a', fly:false, chase:false, regen:0, def:2, zone:[0,0], gold:60, draw:'blob', hop:1, ai:'coward', fleeR:320, rare:1, drops:[['starIron',1,1]]},
  {key:'frostsprite',name:'霜晶精靈',tier:6, hp:150,touch:0,atk:0, spd:3.1, w:28,h:30, color:'#d9f6ff', fly:false, chase:false, regen:0, def:6, zone:[0,0], gold:90, draw:'blob', hop:1, ai:'coward', fleeR:340, rare:1, drops:[['frost',1,4]]},
  {key:'embersprite',name:'炎晶精靈',tier:6, hp:160,touch:0,atk:0, spd:3.1, w:28,h:30, color:'#ff7b3a', fly:false, chase:false, regen:0, def:7, zone:[0,0], gold:90, draw:'blob', hop:1, ai:'coward', fleeR:340, rare:1, drops:[['ember',1,4]]},
@@ -545,6 +552,24 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if((e.onG)&&Math.random()<0.03) e.vy=-6;
     aiPhys(e); return; }
   const S=SPELLS[t.spell]||SPELLS.arrow;
+  if(t.ai==='thief'){   // 盜賊:追你,碰到偷固定金額(唔係百分比)就逃,殺死佢爆返出嚟,逃足14秒就帶住錢走人
+    e.touchCd=9;
+    if(!e.loot){ if(!town) e.vx+=sg*t.spd*0.1; e.face=sg;
+      if(!town&&adx<(e.w+P.w)/2&&Math.abs((e.y+e.h/2)-(P.y+P.h/2))<(e.h+P.h)/2&&P.gold>0){ const st=Math.min(P.gold,t.steal*((BALANCE.AREA[MAP.id]||{}).xp||1)); P.gold-=st; e.loot=st; e.esc=0; floatText(P.x,P.y-40,'被偷咗 '+st+' 金幣!','#ff6b6b',16); spawnRing(e.x,e.y,'#ff6b6b'); } }
+    else { e.vx-=sg*t.spd*0.13; e.face=-sg; e.esc+=dt; if(e.onG&&Math.random()<0.03) e.vy=-6;
+      if(e.esc>14||(adx>900)){ floatText(e.x,e.y-30,'盜賊帶住錢走咗...','#ff6b6b',14); enemies.splice(enemies.indexOf(e),1); return; } }
+    aiPhys(e); return; }
+  if(t.ai==='shielded'){   // 盾衛:盾牌向前,正面(近戰/飛行物)被擋,0.9秒先轉身→行去佢背後,或者用魔法/雷
+    if(!town) e.vx+=sg*t.spd*0.1;
+    e.turn=(e.turn||0)-dt; if(e.face===undefined||e.face===0) e.face=sg;
+    if(e.face!==sg){ if(e.turn<=0&&e.turn!==99){ e.turn=99; e.tt=0.9; } if(e.turn===99){ e.tt-=dt; if(e.tt<=0){ e.face=sg; e.turn=0; } } } else if(e.turn===99) e.turn=0;
+    aiPhys(e); return; }
+  if(t.ai==='spitter'){   // 噴吐:拋物線落到你企嘅位置,落地留低 5 秒毒液/火焰區(企喺入面每0.6秒受一次傷)
+    if(!town){ if(adx<t.rng-100) e.vx-=sg*t.spd*0.1; else if(adx>t.rng+60) e.vx+=sg*t.spd*0.1; }
+    e.face=sg; e.cd=(e.cd===undefined?1+Math.random()*1.5:e.cd)-dt;
+    if(!(e.cast>0)&&e.cd<=0&&!town&&adx<t.rng+200){ e.cast=0.6; e.cd=t.cdT+Math.random()*1.2; }
+    if(e.cast>0){ e.vx*=0.7; e.cast-=dt; if(e.cast<=0){ e.cast=0; const ox=e.x+sg*e.w/2, oy=e.y+e.h*0.3; eprojs.push({x:ox,y:oy,vx:clamp((P.x-ox)/40,-8,8),vy:-7,r:8,t:3,dmg:t.atk,color:t.puddle,lob:1,pd:t.puddle}); } }
+    aiPhys(e); return; }
   if(t.ai==='swooper'){   // 蝙蝠類:喺玩家頭頂盤旋,瞄準(0.4秒圈)→俯衝→拉返上高
     e.sm=e.sm||'hover'; e.st=(e.st===undefined?1+Math.random()*2:e.st)-dt;
     if(town){ e.x+=Math.sin(e.phase*0.8)*0.6; e.y+=Math.sin(e.phase*3)*0.8; }
@@ -574,7 +599,11 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
   if(e.cast>0){ e.vx*=0.7; e.cast-=dt; if(e.cast<=0){ e.cast=0; const ox=e.x+sg*e.w/2, oy=e.y+e.h*0.35; const T=Math.max(10,adx/S.v); const vy0=clamp((P.y+P.h/2-oy)/T,-3.5,3.5);
     for(let i=0;i<S.n;i++) eprojs.push({x:ox,y:oy,vx:sg*S.v,vy:vy0+(S.n>1?(i?S.sp:-S.sp):0),r:S.r,t:3,dmg:t.atk,color:S.c}); } }
   aiPhys(e); }
+const puddles=[];
+function updatePuddles(dt){ for(let i=puddles.length-1;i>=0;i--){ const q=puddles[i]; q.t-=dt; q.cd-=dt; if(q.t<=0||inTown()){ puddles.splice(i,1); continue; }
+    if(!P.dead&&q.cd<=0&&Math.abs(P.x-q.x)<q.w/2+P.w/2&&P.y+P.h>=GROUND_Y-14){ q.cd=0.6; hurtPlayer(q.dmg,false,0); } } }
 function updateEprojs(){ for(let i=eprojs.length-1;i>=0;i--){ const p=eprojs[i]; p.t-=1/60; p.x+=p.vx; p.y+=p.vy;
+    if(p.lob){ p.vy+=0.35; if(p.y>=GROUND_Y-6){ if(puddles.length<12) puddles.push({x:p.x,w:76,t:5,cd:0.3,dmg:Math.max(1,Math.round(p.dmg*0.6)),color:p.pd}); spawnSparks(p.x,GROUND_Y-6,p.color,8,4); eprojs.splice(i,1); continue; } }
     if(p.t<=0||p.x<0||p.x>WORLD_W||p.y>GROUND_Y+10||inTown()){ eprojs.splice(i,1); continue; }
     if(!P.dead&&P.iframes<=0&&Math.abs(P.x-p.x)<P.w/2+p.r&&Math.abs(P.y+P.h/2-p.y)<P.h/2+p.r){ hurtPlayer(p.dmg,false,Math.sign(p.vx)||1); spawnSparks(p.x,p.y,p.color,6,4); eprojs.splice(i,1); } } }
 function spawnBoss(){
@@ -649,7 +678,7 @@ setTimeout(()=>{ lazyArt(9); setTimeout(()=>lazyArt(10),2500); },3000);
 function loadMap(id,tx){
   if(id===16) lazyArt(9); if(id===17) lazyArt(10);
   const m=MAPS[id]||MAPS[0]; if(tx==null&&m.start!==undefined) tx=m.start; MAP=m; P.map=m.id; WORLD_W=m.w; platforms=buildPlatforms(m);
-  enemies.length=0; drops.length=0; orbs.length=0; projectiles.length=0; eprojs.length=0; firewaves.length=0; EMB.t.fill(0); treasures.length=0;
+  enemies.length=0; drops.length=0; orbs.length=0; projectiles.length=0; eprojs.length=0; puddles.length=0; firewaves.length=0; EMB.t.fill(0); treasures.length=0;
   traps.length=0; (m.traps||[]).forEach((a,i)=>{ traps.push(a[0]==='spike'? {k:'spike',x:a[1],w:a[2],y:GROUND_Y,dmg:8+m.id*3} : a[0]==='rock'? {k:'rock',x:a[1],dmg:14+m.id*3,cyc:4+i*0.6,tt:i*1.1,hit:false} : {k:'flame',x:a[1],dmg:10+m.id*3,cyc:4.4,tt:i*2.1}); });
   if(!m.safe) for(const pl of platforms){ if(pl.y<GROUND_Y-120 && pl.w>=380) treasures.push({x:pl.x+pl.w/2, y:pl.y-10, vy:0, pin:true}); } // 高台寶物
   if(traps.length && !trapWarned[m.id]){ trapWarned[m.id]=1; const kn={spike:'地刺',rock:'落石',flame:'火焰'}; const list=[...new Set(traps.map(t=>kn[t.k]))].join('、'); floats.push({x:clamp(tx,80,W-80), y:GROUND_Y-150, txt:'小心機關:'+list+'!', color:'#ffd166', size:17, t:3.5}); }
@@ -784,6 +813,7 @@ function goExit(ex){
 function nearExit(){ return MAP.exits.find(e=>(e.kind==='door'||e.kind==='ladder')&&Math.abs(P.x-e.x)<70); }
 let burnPop=0, burnSfxT=0;   // 持續燒傷(soft)用:每幀跳字上限、音效節流
 function hurtEnemy(e, dmg, kx, phys, soft){
+  if(e.t.shield&&!soft&&kx&&((kx>0&&e.face<0)||(kx<0&&e.face>0))){ e.hurtT=.1; if(!(e._bk>time)){ e._bk=time+.3; floatText(e.x,e.y-20,'擋!(繞背/用魔法)','#9be7ff',14); spawnSparks(e.x+e.face*e.w/2,e.y+e.h/2,'#cfe8ff',6,4); sfx('hit'); } return; }
   dmg = Math.max(1, Math.round(dmg - (e.t.def||0)));
   e.hp -= dmg; e.hurtT = .18;
   const kbM = clamp(BALANCE.KB_MON_MIN + dmg*BALANCE.KB_MON_PER_DMG, BALANCE.KB_MON_MIN, BALANCE.KB_MON_MAX) * (e.t.boss? BALANCE.KB_BOSS_MULT : 1);
@@ -809,7 +839,8 @@ function hurtEnemy(e, dmg, kx, phys, soft){
       if(g>0) drops.push({kind:'gold',amt:g,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45});
       if(e.t.tier>=1 && Math.random()<0.08) drops.push({kind:'hp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45});
       if(e.t.tier>=2 && Math.random()<0.06) drops.push({kind:'mp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45}); }
-    sfx('kill'); if(!e.t.kid) questProgress(e.t.key);
+    sfx('kill'); if(e.loot) { drops.push({kind:'gold',amt:e.loot,x:e.x,y:e.y-8,vy:-6,vx:0,life:90}); floatText(e.x,e.y-60,'搶返 '+e.loot+' 金幣!','#ffd54a',16); }
+    if(!e.t.kid) questProgress(e.t.key);
     if(e.t.split&&enemies.length<40){ let kt=e.t._kid; if(!kt){ kt=Object.assign({},e.t,{hp:Math.max(3,Math.round(e.t.hp*.3)),touch:Math.max(1,Math.round(e.t.touch*.6)),atk:Math.round(e.t.atk*.6),w:Math.round(e.t.w*.7),h:Math.round(e.t.h*.7),gold:Math.max(1,Math.round((e.t.gold||1)*.4)),split:0,kid:1,drops:[],areaXp:(e.t.areaXp||1)*.3,elite:false}); delete kt._kid; delete kt._el; e.t._kid=kt; }
       for(let k=0;k<2;k++) enemies.push({t:kt,x:e.x+(k?20:-20),y:e.y,w:kt.w,h:kt.h,vx:(k?4:-4),vy:-6,hp:kt.hp,maxhp:kt.hp,face:-1,touchCd:.5,hurtT:0,phase:Math.random()*6.28,tele:0,xpPool:Math.round(BALANCE.MON_XP(kt)*(kt.areaXp||1))}); }
     if(e.t.bounty) questProgress('bounty'); if(e.t.rare){ questProgress('rare'); floatText(e.x,e.y-70,'稀有怪擊殺!','#ffd54a',16); } if(e.t.elite){ questProgress('elite'); if(!e.t.nobadge&&(P.badge||0)<BADGE_MAX&&Math.random()<0.25){ P.badge=(P.badge||0)+1; floatText(e.x,e.y-48,'獲得精英徽章!攻+'+BADGE_ATK+' 防+'+BADGE_DEF+'('+P.badge+'/'+BADGE_MAX+')','#ffe14a',16); spawnRing(e.x,e.y,'#ffe14a'); } } if(e.t.boss){ questProgress('boss:'+MAP.id); bossDefeated(e); } rollItemDrops(e);
@@ -1025,6 +1056,12 @@ const QUESTS=[
  {n:'六十三任',desc:'討伐雷召喚師 ×20',key:'stormcaller',need:20,gold:300000},
  {n:'六十四任',desc:'擊殺懸賞怪 ×3(稀有,6倍血,仲有3點技能)',key:'bounty',need:3,gold:500000},
  {n:'六十五任',desc:'擊殺懸賞怪 ×10',key:'bounty',need:10,gold:1500000},
+ {n:'六十六任',desc:'討伐盜賊鼠 ×15(佢偷你金幣,殺死先搶返)',key:'cutpurse',need:15,gold:40000},
+ {n:'六十七任',desc:'討伐山賊 ×15',key:'bandit',need:15,gold:200000},
+ {n:'六十八任',desc:'討伐鐵盾衛 ×20(正面擋住,繞背打)',key:'shieldguard',need:20,gold:90000},
+ {n:'六十九任',desc:'討伐雷盾衛 ×20',key:'stormguard',need:20,gold:300000},
+ {n:'七十任',desc:'討伐毒液蛙 ×25(會噴毒液區)',key:'toadspit',need:25,gold:40000},
+ {n:'七十一任',desc:'討伐熔岩噴吐獸 ×25',key:'lavaspit',need:25,gold:160000},
 ];
 function acceptQuest(){
   if(P.quest){ floatText(P.x,P.y-60,'任務進行中:'+QUESTS[P.quest.i].n,'#ffb86b'); return; }
@@ -1620,7 +1657,7 @@ function update(dt){
         if(e.cast>0){ e.cast-=dt; if(e.cast<=0){ e.cast=0; for(const q of enemies) if(q.t.howl&&Math.abs(q.x-e.x)<500) q.rage=4; spawnRing(e.x,e.y+e.h/2,'#9be7ff'); } } }
       const pat=e.t.patrol&&!MAP.trainMon&&!(Math.abs(dx)<300||e.hp<e.maxhp);
       if(pat){ e.home=e.home===undefined?e.x:e.home; e.pd=e.pd||1; if(Math.abs(e.x-e.home)>240) e.pd=e.x>e.home?-1:1; e.vx+=e.pd*e.t.spd*0.04; e.face=e.pd; }   // 巡邏守衛:喺出生點左右巡邏,玩家行入300px 或者打佢先追
-      else if(e.t.chase && !playerInTown){ e.vx += clamp(dx,-1,1)*(e.t.spd+(e.rage>0?1.2:0))*0.1; e.face = dx>0?1:-1; }
+      else if(e.t.chase && !playerInTown){ e.vx += clamp(dx,-1,1)*(e.t.spd+((e.rage>0||(e.t.elite&&e.hp<e.maxhp/2))?1.2:0))*0.1; e.face = dx>0?1:-1; }
       else { e.vx += Math.sin(e.phase*0.7)*0.02; } // 草靈/休息時慢行
       if(e.dashT>0) e.dashT-=dt;
       if(e.t.dash&&!playerInTown){ e.dashCd=(e.dashCd===undefined?1:e.dashCd)-dt; if(e.dashCd<=0&&Math.abs(dx)<320&&Math.abs(dx)>50){ e.vx=Math.sign(dx)*e.t.dash; e.dashCd=1.6+Math.random()*1.2; e.vy=-3; e.dashT=0.5; } }
@@ -1662,7 +1699,7 @@ function update(dt){
         else { gainProf('tame',1); a.cd=.7; } } } // 自己的魔獸撞野生怪:馴獸熟練
     if(!a.fly) a.y = GROUND_Y - a.h; else a.y=P.y-30+Math.sin(time*4+a.x)*6;
   }
-  updateEprojs();
+  updateEprojs(); updatePuddles(dt);
   for(const pr of [...projectiles]){
     pr.t-=dt; pr.x+=pr.vx; pr.y+=pr.vy;
     if(pr.kind==='fire'&&!fxLow&&Math.random()<.12) emberSpawn(pr.x-Math.sign(pr.vx)*pr.r*.8,pr.y+(Math.random()-.5)*pr.r,-pr.vx*.08,-.5-Math.random(),.35+Math.random()*.25,Math.random()<.5?1:0,2+Math.random()*2);
@@ -2001,6 +2038,8 @@ function draw(){
     if(e.t.elite){ ctx.fillStyle='#ffe14a'; ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.fillText('★'+e.t.name,e.x,e.y-16); ctx.textAlign='left'; }
     if(e.cast>0){ const sp=SPELLS[e.t.spell]||SPELLS.arrow, k=clamp(1-e.cast/sp.w,0,1); ctx.strokeStyle=sp.c; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(e.x+e.face*e.w/2,e.y+e.h*0.35,4+k*14,0,7); ctx.stroke(); }
     if(e.t.ai==='ambusher'&&(e.hid||e.cast>0)){ ctx.fillStyle='#6b4f2a'; ctx.beginPath(); ctx.ellipse(e.x+(e.cast>0?Math.sin(time*40)*2:0),GROUND_Y,e.cast>0?20:12,e.cast>0?9:4,0,0,7); ctx.fill(); if(e.cast>0){ ctx.strokeStyle='rgba(255,80,80,.8)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(e.x,GROUND_Y,60*(1-e.cast/0.6)+8,0,7); ctx.stroke(); } }
+    if(e.t.shield){ ctx.strokeStyle='#9be7ff'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(e.x+e.face*e.w*0.55,e.y+e.h*0.5,e.h*0.38,e.face>0?-1.2:Math.PI-1.2,e.face>0?1.2:Math.PI+1.2); ctx.stroke(); }
+    if(e.loot){ ctx.fillStyle='#ffd54a'; ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.fillText('💰'+e.loot,e.x,e.y-26); ctx.textAlign='left'; }
     if(e.t.rare){ ctx.fillStyle='#ffd54a'; ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.fillText('✦'+e.t.name,e.x,e.y-16); ctx.textAlign='left'; }
     if(e.tele>0){ ctx.fillStyle='rgba(255,80,80,'+(0.4+0.4*Math.sin(time*20))+')'; ctx.fillRect(e.x+e.face*10,e.y, e.face*54, e.h); }
     if(window.showBoxes){ ctx.lineWidth=2; ctx.strokeStyle='#00ffff'; ctx.strokeRect(e.x-e.w/2,e.y,e.w,e.h); if(e.t.combo){ const tr=comboOf(e.t), fc=(e.ck&&e.ck.face)||e.face||1; ctx.strokeStyle='#ff4040'; ctx.strokeRect(fc>0?e.x:e.x-tr.R,e.y,tr.R,e.h); } }
@@ -2015,6 +2054,7 @@ function draw(){
       else { ctx.strokeStyle='#c8c8dd'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(e.x,e.y+e.h*0.5); ctx.lineTo(e.x+(e.face||1)*tr.R*0.5,e.y+e.h*0.5+8); ctx.stroke(); } }
   }
   drawPlayer();
+  for(const q of puddles){ ctx.globalAlpha=Math.min(.55,q.t*.3); ctx.fillStyle=q.color; ctx.beginPath(); ctx.ellipse(q.x,GROUND_Y-2,q.w/2,7,0,0,7); ctx.fill(); ctx.globalAlpha=1; }
   for(const p of eprojs){ ctx.globalAlpha=.4; ctx.fillStyle=p.color; ctx.beginPath(); ctx.arc(p.x,p.y,p.r*2,0,7); ctx.fill(); ctx.globalAlpha=1; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill(); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(p.x,p.y,p.r*.4,0,7); ctx.fill(); }
   for(const pr of projectiles){
     if(pr.spr&&spriteDef(pr.spr)){ const hh=pr.spr==='item_boomerang'?24:(pr.spr==='item_knife'?10:11); ctx.save(); ctx.translate(pr.x,pr.y); if(pr.boomer) ctx.rotate(time*18); ctx.restore(); ctx.save(); ctx.translate(pr.x,pr.y); if(pr.boomer) ctx.rotate(time*18); drawSprite(pr.spr,0,hh/2,hh,pr.boomer?1:(pr.vx<0?-1:1),0); ctx.restore(); continue; }
