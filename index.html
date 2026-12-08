@@ -247,7 +247,7 @@ const MAPS=[
   exits:[{kind:'edge',side:'L',to:17,tx:4710,label:'炎嶽火道'},{kind:'ladder',x:4300,dir:'up',to:22,tx:300,label:'梯 ↑ 雲梯哨站'},{kind:'edge',side:'R',blocked:'雷雲壁'}]},
  {id:22,name:'雲梯哨站',zname:'雲梯哨站(安全區)',w:1400,safe:true,theme:'storm',tele:700,
   exits:[{kind:'ladder',x:300,dir:'down',to:21,tx:4300,label:'梯 ↓ 雷鳴荒原'},{kind:'edge',side:'L',blocked:'關牆'},{kind:'edge',side:'R',to:23,tx:90,label:'雲海浮島'}]},
- {id:23,name:'雲海浮島',zname:'雲海浮島 · 疾風狼+雲海天兵',w:5200,mon:[['galewolf',3],['skyknight',3],['thunderhawk',2],['sparkblob',1]],count:13,theme:'storm',tele:170,traps:[['spike',1300,90],['flame',2200],['spike',3000,90],['flame',3800],['spike',4500,90]],
+ {id:23,name:'雲海浮島',zname:'雲海浮島 · 疾風狼+雲海天兵',w:5200,mon:[['galewolf',3],['skyknight',3],['thunderhawk',2],['sparkblob',1],['windspirit',2]],count:13,theme:'storm',tele:170,traps:[['spike',1300,90],['flame',2200],['spike',3000,90],['flame',3800],['spike',4500,90]],
   exits:[{kind:'edge',side:'L',to:22,tx:1310,label:'雲梯哨站'},{kind:'edge',side:'R',blocked:'雲海盡頭(更多地區開發中)'}]},
 ];
 MAPS.sort((a,b)=>a.id-b.id);
@@ -472,6 +472,7 @@ const ETYPES = [
  {key:'galewolf',name:'疾風狼',tier:8, hp:95,touch:12,atk:32, spd:2.5, w:56,h:34, color:'#c8f0ff', fly:false, chase:true, regen:0, def:5, zone:[0,0], gold:15, draw:'blob', dash:13, drops:[['storm',.30,1]]},
  {key:'skyknight',name:'雲海天兵',tier:8, hp:190,touch:14,atk:38, spd:1.5, w:38,h:72, color:'#a9b8ff', fly:false, chase:true, regen:0, def:13, zone:[0,0], gold:18, draw:'skel', melee:1, drops:[['storm',.55,1]]},
  {key:'batimp',name:'蝠小鬼',tier:5, hp:50, touch:8, atk:19, spd:2.4, w:30,h:30, color:'#a78bfa', fly:true, chase:true, regen:0, def:2, zone:[0,0], gold:7, draw:'bat', dash:12},
+ {key:'windspirit',name:'雲海風靈',tier:9, hp:230,touch:15,atk:42, spd:2.0, w:34,h:34, color:'#bfe3ff', fly:true, chase:true, regen:0, def:15, zone:[0,0], gold:20, draw:'bat', dash:14, drops:[['storm',.60,1]]}, // 自訂數,未同 Po 確認
 ];
 const drops=[];
 let magicMode=false;
@@ -942,6 +943,7 @@ const QUESTS=[
  {n:'五十任',desc:'討伐夜蛾 ×40',key:'moth',need:40,gold:30000},
  {n:'五十一任',desc:'討伐鏽甲騎士 ×30',key:'knight',need:30,gold:60000},
  {n:'五十二任',desc:'討伐巨型史萊姆 ×25',key:'gblob',need:25,gold:80000},
+ {n:'五十三任',desc:'討伐雲海風靈 ×25',key:'windspirit',need:25,gold:350000},
 ];
 function acceptQuest(){
   if(P.quest){ floatText(P.x,P.y-60,'任務進行中:'+QUESTS[P.quest.i].n,'#ffb86b'); return; }
