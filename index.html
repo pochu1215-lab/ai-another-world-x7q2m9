@@ -302,7 +302,7 @@ const P = {
   throws:{dart:0,knife:0,boom:0}, tfruit:0,
   weapons:{}, weapon:null, armors:{}, armor:null,
   quest:null, medals:0, visited:{}, starIron:0, ember:0, storm:0, dex:{},
-  guild:{owned:false, med:false, train:false, store:false, gsk:false, train1:false, train2:false, train3:false, train4:false, train5:false, lab:false, gskills:{}, fund:0, stash:{}, ult:{}, ultSel:null},
+  guild:{owned:false, med:false, train:false, store:false, gsk:false, train1:false, train2:false, train3:false, train4:false, train5:false, lab:false, gskills:{}, fund:0, tax:10, feeT:0, dormant:false, taxTotal:0, stash:{}, ult:{}, ultSel:null},
   inMed:false,
   scrolls:{fire1:true},
   hp:30, mp:5,
@@ -479,7 +479,20 @@ const TEST_GOLD=true; // 試玩功能:之後可以刪走
 const GUILD_PRICE={hall:50000, med:30000, train:40000, store:20000, gsk:25000, train1:15000, train2:15000, train3:50000, train4:100000, train5:200000, lab:60000}; // 指南冇講價錢,呢啲係自訂數
 const GSK_PRICE=(lv)=>lv<1?5000:lv<5?15000:50000; const GSK_MAX=10;
 function gskLv(k){ return P.guild.gskills[k]||0; }
-function profMult(k){ return 1 + gskLv(k)*0.2; }
+function gskActiveLv(k){ return P.guild.dormant?0:gskLv(k); }   // 幫技停薪:等級保留,只係暫停效果
+function profMult(k){ return 1 + gskActiveLv(k)*0.2; }
+// 幫派經濟(Po 設計方向:幫技每小時收維持費、成員撿錢自動抽稅入幫財、技能進度保留唔歸零)。稅率選項、維持費數目係我自訂,未同 Po 確認
+const GUILD_TAXES=[0,10,20,30], GSK_UPKEEP_PER_LV=100, FEE_PERIOD=3600;
+function gskTotalLv(){ let n=0; for(const k in P.guild.gskills) n+=P.guild.gskills[k]||0; return n; }
+function gskUpkeep(){ return gskTotalLv()*GSK_UPKEEP_PER_LV; }
+function guildTax(amt){ if(!P.guild.owned||!(P.guild.tax>0)) return {net:amt,tax:0}; const t=Math.floor(amt*P.guild.tax/100); P.guild.fund+=t; P.guild.taxTotal=(P.guild.taxTotal||0)+t; return {net:amt-t,tax:t}; }
+function guildFeeTick(dt){
+  const G=P.guild; if(!G.owned) return; const cost=gskUpkeep();
+  if(cost<=0){ G.dormant=false; G.feeT=0; return; }
+  G.feeT=(G.feeT||0)+dt;
+  if(G.dormant){ if(G.fund>=cost){ G.fund-=cost; G.dormant=false; G.feeT=0; floatText(P.x,P.y-70,'幫技恢復運作(維持費 -'+cost+' 幫財)','#7be3a8',16); saveGame(); } return; }
+  if(G.feeT>=FEE_PERIOD){ G.feeT-=FEE_PERIOD; if(G.fund>=cost){ G.fund-=cost; floatText(P.x,P.y-70,'幫技每小時維持費 -'+cost+' 幫財','#c89af0',14); } else { G.dormant=true; floatText(P.x,P.y-70,'幫財唔夠維持費('+cost+'),幫技暫停,等級保留,補夠幫財就自動恢復','#ffb86b',16); } saveGame(); }
+}
 function giveTestGold(){ P.gold+=100000; floatText(P.x,P.y-60,'試玩 +100,000金','#ffd166',18); spawnRing(P.x,P.y,'#ffd166'); saveGame(); }
 const TG_BTN={x:W-176,y:44,w:164,h:30};
 function tgHit(p){ return TEST_GOLD&&MAP&&MAP.safe&&!showShop&&!showClassMenu&&!showTele&&!showQuest&&!showDex&&p.x>TG_BTN.x&&p.x<TG_BTN.x+TG_BTN.w&&p.y>TG_BTN.y&&p.y<TG_BTN.y+TG_BTN.h; }
@@ -667,6 +680,7 @@ function drawGuild(){
     const ents=[]; TREASURY.forEach((r,i)=>ents.push([r[0],r[1](P),r[2]]));
     ROOMS.forEach((r,i)=>{ const owned=P.guild[r[0]], cost=GUILD_PRICE[r[0]];
       ents.push([(owned?'✔ ':'')+r[1]+(owned?'  (已解鎖)':'  '+cost+' 金'),!owned,()=>{ if(!P.guild[r[0]]&&payFund(cost)){ P.guild[r[0]]=true; floatText(P.x,P.y-60,'解鎖 '+r[1],'#7be3a8',16); saveGame(); } }]); });
+    ents.push(['幫稅率:'+P.guild.tax+'% (撿錢自動入幫財 · 按此切換 0/10/20/30) · 累計入帳 '+(P.guild.taxTotal||0),true,()=>{ const i=GUILD_TAXES.indexOf(P.guild.tax); P.guild.tax=GUILD_TAXES[(i+1)%GUILD_TAXES.length]; floatText(P.x,P.y-60,'幫稅率 '+P.guild.tax+'%','#c89af0',16); saveGame(); }]);
     const pages=Math.ceil(ents.length/9); if(guildPage>=pages) guildPage=0;
     const sl=ents.slice(guildPage*9,guildPage*9+9);
     sl.forEach((r,i)=>{ if(guildPage===0&&i===4){ y+=8; ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('(第5項起:房間解鎖,一次付清,優先用幫財)',W/2-288,y); y+=22; } gRow(i,y,r[0],r[1],r[2]); y+=34; });
@@ -678,7 +692,8 @@ function drawGuild(){
       gRow(i,y,it[1]+':身上 '+stashGet(k)+'  倉庫 '+stashQty(k), true,()=>stashTake(i)); stashIcon(k,W/2-328,y-12); y+=34;
     });
   } else {
-    ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('幫技:每級令相應技能嘅熟練獲得 +20%,最多10級(升級費 5,000/15,000/50,000)',W/2-288,y); y+=28;
+    ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui'; ctx.fillText('幫技:每級令相應技能嘅熟練獲得 +20%,最多10級(升級費 5,000/15,000/50,000)',W/2-288,y); y+=18;
+    { const up=gskUpkeep(), left=Math.max(0,Math.ceil(FEE_PERIOD-(P.guild.feeT||0))); ctx.fillStyle=P.guild.dormant?'#ffb86b':'#c89af0'; ctx.fillText('每小時維持費 '+up+' 幫財(每級 '+GSK_UPKEEP_PER_LV+') · '+(P.guild.dormant?'幫技暫停中(等級保留,補夠幫財自動恢復)':(up>0?'下次扣費 '+Math.floor(left/60)+'分'+(left%60)+'秒':'未有幫技'))+' · 幫稅率 '+P.guild.tax+'%',W/2-288,y); y+=22; }
     const gp=Math.ceil(GSK_KEYS.length/9); if(guildPage>=gp) guildPage=0;
     GSK_KEYS.slice(guildPage*9,guildPage*9+9).forEach((k,i)=>{
       const lv=gskLv(k), cost=GSK_PRICE(lv), maxed=lv>=GSK_MAX;
@@ -947,7 +962,7 @@ function teleportTo(i){
 function identifyTreasure(){
   questProgress('treasure');
   const r=Math.random();
-  if(r<0.6){ const g=ri(50,250); P.gold+=g; floatText(P.x,P.y-50,'神秘寶物 → '+g+' 金','#e5c6ff',16); }
+  if(r<0.6){ const g0=ri(50,250), gt=guildTax(g0), g=gt.net; P.gold+=g; floatText(P.x,P.y-50,'神秘寶物 → '+g+' 金'+(gt.tax?'(幫財+'+gt.tax+')':''),'#e5c6ff',16); }
   else if(r<0.85){ P.starIron++; floatText(P.x,P.y-50,'神秘寶物 → 星隕鐵×1(打造材料)','#e5c6ff',16); }
   else { P.pots.hp+=2; P.pots.mp+=2; floatText(P.x,P.y-50,'神秘寶物 → HP/MP藥各×2','#e5c6ff',16); }
   saveGame();
@@ -1432,7 +1447,7 @@ function doKit(key,m){
 /* ---------------- Update ---------------- */
 let swing=0, swingCombo=1, camX=0, time=0, skillMsgT=0;
 function update(dt){
-  aLatchTick(dt);
+  aLatchTick(dt); guildFeeTick(dt);
   time+=dt;
   if(!P.dead){ P.regenT=(P.regenT||0)+dt*(MAP&&MAP.safe?3:1); if(P.regenT>=BALANCE.REGEN_TICK_SEC){ P.regenT-=BALANCE.REGEN_TICK_SEC;
     P.hp=Math.min(maxHP(),P.hp+P.skills.life*BALANCE.REGEN_HP_TICK_PER_LIFE);
@@ -1595,7 +1610,7 @@ function update(dt){
     const cy=P.y+P.h/2, dxp=Math.abs(P.x-d.x), dyp=Math.abs(cy-d.y);
     if(dxp<320 && dyp<160 && d.life<d.max-0.6){ d.x+=(P.x-d.x)*0.18; if(dxp<16) d.x=P.x; }
     if(!P.dead && dxp<30 && dyp<P.h/2+18){
-      if(d.kind==='gold'){ P.gold+=d.amt; floatText(P.x,P.y-50,'+'+d.amt+' 金','#ffd166',15); }
+      if(d.kind==='gold'){ const gt=guildTax(d.amt); P.gold+=gt.net; floatText(P.x,P.y-50,'+'+gt.net+' 金'+(gt.tax?'(幫財+'+gt.tax+')':''),'#ffd166',15); }
       else if(d.kind==='hp'){ P.pots.hp++; floatText(P.x,P.y-50,'+1 HP藥','#ff8a8a',15); }
       else { P.pots.mp++; floatText(P.x,P.y-50,'+1 MP藥','#8ab4ff',15); }
       drops.splice(drops.indexOf(d),1); continue;
@@ -2407,7 +2422,7 @@ function drawDecor(){ const dc=MAP.decor; if(!dc||!dc.length) return; for(const 
 function chestKey(c){ return MAP.id+'_'+c.x; }
 function chestNear(){ if(!MAP||!MAP.chests) return null; return MAP.chests.find(c=>!P.chests[chestKey(c)]&&Math.abs(P.x-c.x)<55&&Math.abs(P.y+P.h-platTopAt(c.x))<70)||null; }
 function drawChests(){ const cs=MAP.chests; if(!cs||!cs.length) return; for(const c of cs){ if(c.x<camX-80||c.x>camX+W+80) continue; const open=!!P.chests[chestKey(c)]; const pk=open?'prop_chest_open':'prop_chest'; const im=artOk(pk); if(!im) continue; const a=ART2[pk], hh=open?52:46, ww=hh*a.w/a.h; ctx.drawImage(im,c.x-ww/2,platTopAt(c.x)+2-hh,ww,hh); if(!open&&chestNear()===c&&!dlg){ ctx.fillStyle='#ffd166'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.fillText('E 開寶箱',c.x,platTopAt(c.x)-58); } } }
-function openChest(c){ P.chests[chestKey(c)]=1; const g=c.gold||(80+MAP.id*70); P.gold+=g; floatText(c.x,platTopAt(c.x)-50,'+'+g+' 金','#ffd166',20); spawnRing(c.x,platTopAt(c.x)-20,'#ffd166'); saveGame(); }
+function openChest(c){ P.chests[chestKey(c)]=1; const g0=c.gold||(80+MAP.id*70), gt=guildTax(g0), g=gt.net; P.gold+=g; floatText(c.x,platTopAt(c.x)-50,'+'+g+' 金'+(gt.tax?'(幫財+'+gt.tax+')':''),'#ffd166',20); spawnRing(c.x,platTopAt(c.x)-20,'#ffd166'); saveGame(); }
 MAPS.forEach(m=>{ if(m.mon&&!m.safe&&!m.chests&&m.w>1500) m.chests=[{x:Math.round(m.w*0.55)}]; });
 const RAMP_SKIN={grass:'grass',dirt:'grass',stone:'stone',snow:'snow',lava:'lava',wood:'stone'};
 function rampY(r,x){ const t=clamp((x-r.x)/r.w,0,1); return r.dir>0? r.y+r.h-t*r.h : r.y+t*r.h; }
