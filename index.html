@@ -200,15 +200,15 @@ const MAPS=[
          {kind:'door',x:2000,to:3,tx:170,label:'洞穴入口'}]},
  {id:3,name:'眼球洞穴',zname:'眼球洞穴 · 眼球怪',w:2600,mon:[['eye',3],['blob',1],['und2',1],['burrower',1],['cutpurse',1],['mimic',1],['bombslime',1]],count:9,theme:'cave',tele:320,traps:[['rock',700],['rock',1400],['rock',2100],['spike',1750,60]],
   exits:[{kind:'door',x:110,to:2,tx:2000,label:'出口(返露珠谷)'},{kind:'wall',x:2540,to:4,tx:700,label:'裂縫石壁(穿過去)'},{kind:'edge',side:'L',blocked:'岩壁'},{kind:'edge',side:'R',blocked:'岩壁'}]},
- {id:4,name:'夜翼林',zname:'夜翼林 · 蝙蝠',w:4000,mon:[['bat',3],['moth',2],['eye',1],['und3',1],['skelarcher',1],['burrower',1],['toadspit',1],['cutpurse',1],['bombslime',1]],count:10,theme:'forest',tele:170,traps:[['spike',1200,80],['spike',2600,80],['spike',3400,70]],
+ {id:4,name:'夜翼林',zname:'夜翼林 · 蝙蝠',w:4000,mon:[['bat',3],['moth',2],['eye',1],['und3',1],['skelarcher',1],['burrower',1],['toadspit',1],['cutpurse',1],['bombslime',1],['brooder',1]],count:10,theme:'forest',tele:170,traps:[['spike',1200,80],['spike',2600,80],['spike',3400,70]],
   exits:[{kind:'edge',side:'L',to:2,tx:3510,label:'露珠谷'},{kind:'edge',side:'R',to:5,tx:90,label:'鏽劍嶺'}]},
- {id:5,name:'鏽劍嶺',zname:'鏽劍嶺 · 劍兵',w:4200,mon:[['skel',3],['knight',2],['skelw',1],['bat',1],['und4',1],['und5',1],['skelarcher',2],['bonepriest',1],['shieldguard',2],['healer',1],['mimic',1],['mirrormage',1],['charger',1]],count:11,theme:'ridge',tele:170,traps:[['flame',1800],['flame',3500],['spike',2300,80]],
+ {id:5,name:'鏽劍嶺',zname:'鏽劍嶺 · 劍兵',w:4200,mon:[['skel',3],['knight',2],['skelw',1],['bat',1],['und4',1],['und5',1],['skelarcher',2],['bonepriest',1],['shieldguard',2],['healer',1],['mimic',1],['mirrormage',1],['charger',1],['brooder',1]],count:11,theme:'ridge',tele:170,traps:[['flame',1800],['flame',3500],['spike',2300,80]],
   exits:[{kind:'edge',side:'L',to:4,tx:3910,label:'夜翼林'},{kind:'ladder',x:3000,dir:'up',to:6,tx:300,label:'梯 ↑ 嶺頂關隘'},{kind:'edge',side:'R',blocked:'巨石封路'}]},
  {id:6,name:'嶺頂關隘',zname:'嶺頂關隘(安全區)',w:1400,safe:true,theme:'pass',tele:700,
   exits:[{kind:'ladder',x:300,dir:'down',to:5,tx:3000,label:'梯 ↓ 鏽劍嶺'},{kind:'edge',side:'L',blocked:'關牆'},{kind:'edge',side:'R',to:16,tx:90,label:'霜牙山道'}]},
- {id:16,name:'霜牙山道',zname:'霜牙山道 · 霜牙狼+冰岩傀儡',w:4600,mon:[['wolf',3],['golem',2],['snowbunny',2],['bat',1],['und5',1],['frostmage',2],['bandit',1],['blinker',1],['magnet',1],['mimic',1],['mirrormage',1],['alphawolf',1],['bombslime',1],['charger',1]],count:12,theme:'snow',tele:170,traps:[['spike',1500,80],['spike',2800,90],['flame',3700]],
+ {id:16,name:'霜牙山道',zname:'霜牙山道 · 霜牙狼+冰岩傀儡',w:4600,mon:[['wolf',3],['golem',2],['snowbunny',2],['bat',1],['und5',1],['frostmage',2],['bandit',1],['blinker',1],['magnet',1],['mimic',1],['mirrormage',1],['alphawolf',1],['bombslime',1],['charger',1],['brooder',1]],count:12,theme:'snow',tele:170,traps:[['spike',1500,80],['spike',2800,90],['flame',3700]],
   exits:[{kind:'edge',side:'L',to:6,tx:1300,label:'嶺頂關隘'},{kind:'edge',side:'R',to:17,tx:90,label:'炎嶽火道'}]},
- {id:17,name:'炎嶽火道',zname:'炎嶽火道 · 熔岩史萊姆+火羽鴉',w:4800,mon:[['lavablob',3],['firecrow',3],['flamewar',2],['batimp',1],['bat',1],['firemage',2],['lavaspit',2],['bandit',1],['healer',1],['blinker',1],['magnet',1],['charger',1]],count:12,theme:'lava',tele:170,traps:[['flame',1200],['spike',1800,80],['flame',2600],['spike',3400,90],['flame',4200]],
+ {id:17,name:'炎嶽火道',zname:'炎嶽火道 · 熔岩史萊姆+火羽鴉',w:4800,mon:[['lavablob',3],['firecrow',3],['flamewar',2],['batimp',1],['bat',1],['firemage',2],['lavaspit',2],['bandit',1],['healer',1],['blinker',1],['magnet',1],['charger',1],['brooder',1]],count:12,theme:'lava',tele:170,traps:[['flame',1200],['spike',1800,80],['flame',2600],['spike',3400,90],['flame',4200]],
   exits:[{kind:'edge',side:'L',to:16,tx:4510,label:'霜牙山道'},{kind:'edge',side:'R',to:21,tx:90,label:'雷鳴荒原'}]},
  {id:7,name:'幫屋大廳',zname:'幫屋大廳(安全區)',w:1650,safe:true,theme:'hall',tele:640,
   exits:[{kind:'door',x:130,to:0,tx:1050,label:'出口(晨曦鎮)'},{kind:'door',x:250,to:8,tx:500,label:'靜心房',cond:'med'},{kind:'door',x:370,to:11,tx:500,label:'必殺技開發室',cond:'lab'},{kind:'door',x:490,to:10,tx:500,label:'儲物室',cond:'store'},{kind:'door',x:760,to:9,tx:500,label:'練功房1',cond:'train1'},{kind:'door',x:870,to:12,tx:500,label:'練功房2',cond:'train2'},{kind:'door',x:980,to:13,tx:500,label:'練功房3',cond:'train3'},{kind:'door',x:1090,to:14,tx:500,label:'練功房4',cond:'train4'},{kind:'door',x:1200,to:15,tx:500,label:'練功房5',cond:'train5'},{kind:'door',x:1310,to:18,tx:500,label:'練功房6(亡靈劍全系)',cond:'train5'},{kind:'door',x:1420,to:19,tx:500,label:'練功房7(亡靈劍聖)',cond:'train5'},{kind:'door',x:1530,to:20,tx:500,label:'練功房8(亡靈劍神)',cond:'train5'}]},
@@ -443,12 +443,12 @@ function usePotion(kind){
 /* ---------------- Enemies ---------------- */
 /* touch=碰撞傷害, atk=主動攻擊力(兩個獨立的數) */
 const ETYPES = [
-  {key:'sprout',name:'草靈',      tier:0, hp:12, touch:1, atk:0,  spd:0.5, w:26,h:30, color:'#a3e635', fly:false, chase:false, regen:0, def:0,  zone:[950,4500],  gold:0},
+  {ai:'hider',key:'sprout',name:'草靈',      tier:0, hp:12, touch:1, atk:0,  spd:0.5, w:26,h:30, color:'#a3e635', fly:false, chase:false, regen:0, def:0,  zone:[950,4500],  gold:0},
   {split:1,key:'blob',  name:'露珠史萊姆', tier:1, hp:22, touch:3, atk:6,  spd:1.1, w:30,h:24, color:'#67e8f9', fly:false, chase:true,  regen:0, def:0,  zone:[4500,7500], gold:1},
   {ai:'swooper',spell:'arrow',key:'bat',   name:'夜翼蝠',    tier:2, hp:16, touch:4, atk:8,  spd:2.2, w:26,h:18, color:'#c084fc', fly:true,  chase:true,  regen:0, def:0,  zone:[7500,10000], gold:1},
   {patrol:1,key:'skel',  name:'鏽劍衛兵',  tier:3, hp:42, touch:5, atk:12, spd:1.4, w:26,h:42, color:'#e2e8f0', fly:false, chase:true,  regen:0, def:1,  zone:[10000,11500], gold:2, combo:2, cmb:{hits:2,R:40,L:20,W:0.5,pass:false}},
   {key:'gblob', name:'巨型史萊姆',tier:3, hp:100,touch:6, atk:14, spd:0.6, w:46,h:40, color:'#38bdf8', fly:false, chase:true,  regen:0, def:0,  zone:[0,0], gold:4},
-  {key:'hopper',name:'跳跳菇',  tier:1, hp:16, touch:2, atk:0,  spd:0.9, w:26,h:26, color:'#fbbf24', fly:false, chase:true,  regen:0, def:0,  zone:[0,0], gold:1, draw:'blob', hop:1},
+  {ai:'leaper',key:'hopper',name:'跳跳菇',  tier:1, hp:16, touch:2, atk:0,  spd:0.9, w:26,h:26, color:'#fbbf24', fly:false, chase:true,  regen:0, def:0,  zone:[0,0], gold:1, draw:'blob', hop:1},
   {key:'wisp',  name:'水靈',    tier:1, hp:20, touch:4, atk:0,  spd:1.5, w:24,h:20, color:'#5eead4', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:1, draw:'bat'},
   {ai:'swooper',spell:'arrow',key:'moth',  name:'夜蛾',    tier:2, hp:28, touch:5, atk:0,  spd:1.9, w:28,h:20, color:'#a5b4fc', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:2, draw:'bat'},
   {patrol:1,key:'knight',name:'鏽甲騎士',tier:3, hp:68, touch:7, atk:16, spd:1.3, w:28,h:44, color:'#cbd5e1', fly:false, chase:true,  regen:0, def:2,  zone:[0,0], gold:3, draw:'skel', melee:1, combo:3, cmb:{hits:3,R:50,L:30,W:0.5,pass:true}},
@@ -499,6 +499,8 @@ const ETYPES = [
  {key:'mirrormage',name:'鏡面靈',tier:6, hp:150,touch:9,atk:28, spd:1.0, w:30,h:46, color:'#e0f7ff', fly:false, chase:false, regen:0, def:6, zone:[0,0], gold:15, draw:'skel', ai:'caster', spell:'bolt', rng:320, cdT:3.2, reflect:1, drops:[['frost',.25,1]]},
  {key:'wanderer',name:'遊蕩魔將',tier:8, hp:700,touch:16,atk:44, spd:1.5, w:54,h:70, color:'#f472b6', fly:false, chase:false, regen:0, def:14, zone:[0,0], gold:300, draw:'skel', ai:'roamer', miniboss:1, nobadge:1, drops:[['storm',1,3],['starIron',1,2],['frost',1,2],['ember',1,2]]},
  {key:'bombslime',name:'自爆史萊姆',tier:3, hp:40,touch:0,atk:22, spd:2.2, w:30,h:26, color:'#ff5252', fly:false, chase:false, regen:0, def:1, zone:[0,0], gold:6, draw:'blob', hop:1, ai:'bomber', drops:[['ember',.15,1]]},
+ {key:'brooder',name:'孵卵母',tier:4, hp:120,touch:8,atk:20, spd:1.0, w:44,h:34, color:'#a3e635', fly:false, chase:false, regen:0, def:3, zone:[0,0], gold:12, draw:'blob', ai:'brooder', rng:300, minion:'wolf'},
+ {key:'egg',name:'怪蛋',tier:1, hp:20,touch:0,atk:0, spd:0, w:20,h:24, color:'#fef3c7', fly:false, chase:false, regen:0, def:0, zone:[0,0], gold:0, draw:'blob', ai:'egg'},
  {key:'charger',name:'衝撞獸',tier:5, hp:200,touch:14,atk:36, spd:1.2, w:60,h:44, color:'#d97706', fly:false, chase:false, regen:0, def:8, zone:[0,0], gold:16, draw:'blob', ai:'charger', drops:[['starIron',.15,1]]},
  {howl:1,leader:1,spell:'frost',key:'alphawolf',name:'狼群首領',tier:5, hp:170,touch:8,atk:16, spd:2.2, w:76,h:46, color:'#e6f4ff', fly:false, chase:true, regen:0, def:3, zone:[0,0], gold:45, draw:'blob', dash:12, drops:[['frost',.7,2]]},
  {key:'windspirit',name:'雲海風靈',tier:9, hp:230,touch:15,atk:42, spd:2.0, w:34,h:34, color:'#bfe3ff', fly:true, chase:true, regen:0, def:15, zone:[0,0], gold:20, draw:'bat', dash:14, drops:[['storm',.60,1]]}, // 自訂數,未同 Po 確認
@@ -632,6 +634,28 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     else { e.vx*=0.8; e.dt-=dt; if(e.dt<=0){ e.sm='walk'; e.cd=3; } }
     if(e.sm!=='run') e.dashT=0;
     aiPhys(e); return; }
+  if(t.ai==='hider'){   // 草靈:你行近100px就鑽入地下1.2秒(打唔到),然後原地冒返出嚟(3秒內唔會再鑽)——等佢冒出嚟先打
+    e.hc=(e.hc||0)-dt;
+    if(!e.hid){ if(!town&&adx<100&&e.hc<=0){ e.hid=1; e.ht=1.2; e.y=GROUND_Y+300; spawnSparks(e.x,GROUND_Y-4,'#a3e635',6,3); } else aiPhys(e); }
+    else { e.ht-=dt; if(e.ht<=0){ e.hid=0; e.hc=3; e.y=GROUND_Y-e.h; e.vy=-5; spawnSparks(e.x,GROUND_Y-4,'#a3e635',6,3); } }
+    return; }
+  if(t.ai==='leaper'){   // 跳跳菇:追你,每3.2秒蓄力0.4秒然後遠跳撲向你
+    e.face=sg; if(!town) e.vx+=sg*t.spd*0.08;
+    e.cd=(e.cd===undefined?1.5+Math.random()*2:e.cd)-dt;
+    if(!(e.cast>0)&&e.cd<=0&&!town&&e.onG&&adx<320){ e.cast=0.4; e.cd=3.2; }
+    if(e.cast>0){ e.vx*=0.5; e.cast-=dt; if(e.cast<=0){ e.cast=0; e.vy=-11; e.vx=sg*clamp(adx/28,3,7); } }
+    else if(e.onG&&!(e.cast>0)&&Math.random()<0.02) e.vy=-5;
+    aiPhys(e); return; }
+  if(t.ai==='egg'){   // 怪蛋:4秒內冇打爛就孵出一隻小狼(冇金幣冇經驗)
+    e.touchCd=9; e.ht=(e.ht===undefined?4:e.ht)-dt;
+    if(e.ht<=0){ let mt=t._hk; if(!mt){ mt=Object.assign({},areaType(ETBY().wolf,MAP.id),{gold:0,drops:[],areaXp:0,kid:1}); delete mt._el; t._hk=mt; } floatText(e.x,e.y-20,'孵化!','#fef3c7',14); spawnSparks(e.x,e.y+e.h/2,'#fef3c7',8,4); enemies.push({t:mt,x:e.x,y:GROUND_Y-mt.h,w:mt.w,h:mt.h,vx:0,vy:-4,hp:mt.hp,maxhp:mt.hp,face:-1,touchCd:.6,hurtT:0,phase:0,tele:0,xpPool:0}); enemies.splice(enemies.indexOf(e),1); return; }
+    aiPhys(e); return; }
+  if(t.ai==='brooder'){   // 孵卵母:後排保持距離,每6秒生一隻怪蛋(最多3隻);蛋4秒內冇打爛會孵出小狼
+    if(!town){ if(adx<t.rng-110) e.vx-=sg*t.spd*0.1; else if(adx>t.rng+70) e.vx+=sg*t.spd*0.1; }
+    e.face=sg; e.sc=(e.sc===undefined?2:e.sc)-dt;
+    if(!(e.cast>0)&&e.sc<=0&&!town&&adx<520&&enemies.length<30&&enemies.filter(q=>q.owner===e).length<3){ e.cast=0.6; e.sc=6; }
+    if(e.cast>0){ e.vx*=0.7; e.cast-=dt; if(e.cast<=0){ e.cast=0; let mt=t._eg; if(!mt){ mt=Object.assign({},areaType(ETBY().egg,MAP.id),{gold:0,drops:[],areaXp:0,kid:1}); delete mt._el; t._eg=mt; } enemies.push({t:mt,owner:e,x:clamp(e.x+(Math.random()<.5?-1:1)*50,16,WORLD_W-16),y:GROUND_Y-mt.h,w:mt.w,h:mt.h,vx:0,vy:-3,hp:mt.hp,maxhp:mt.hp,face:-1,touchCd:9,hurtT:0,phase:0,tele:0,xpPool:0}); spawnRing(e.x,e.y+e.h/2,'#fef3c7'); } }
+    aiPhys(e); return; }
   if(t.ai==='spitter'){   // 噴吐:拋物線落到你企嘅位置,落地留低 5 秒毒液/火焰區(企喺入面每0.6秒受一次傷)
     if(!town){ if(adx<t.rng-100) e.vx-=sg*t.spd*0.1; else if(adx>t.rng+60) e.vx+=sg*t.spd*0.1; }
     e.face=sg; e.cd=(e.cd===undefined?1+Math.random()*1.5:e.cd)-dt;
@@ -679,7 +703,7 @@ function spawnBoss(){
   const base=ETBY()[b.base]; if(!base) return;
   const A=BALANCE.AREA[MAP.id]||{hp:1,atk:1,def:0};
   const t=Object.assign({},base,{name:b.name,hp:Math.round(b.hp*A.hp),touch:Math.round(b.touch*A.atk),atk:Math.round(b.atk*A.atk),spd:b.spd,w:b.w||Math.round(base.w*b.k),h:b.h||Math.round(base.h*b.k),gold:b.gold,tier:4,boss:true,chase:true,def:(base.def||0)+1+(A.def||0)});
-  if(b.base==='eye') delete t.ai;
+  if(b.base==='eye'||b.base==='sprout') delete t.ai;
   const x=MAP.bossX!==undefined?MAP.bossX:MAP.w-ri(380,520);
   enemies.push({t, x, y:t.fly?GROUND_Y-170:GROUND_Y-t.h, w:t.w,h:t.h, vx:0,vy:0, hp:t.hp, maxhp:t.hp, face:-1, touchCd:0, hurtT:0, phase:Math.random()*6.28, tele:0, xpPool:BALANCE.MON_XP(t)*3});
   floats.push({x:clamp(x,80,WORLD_W-80), y:GROUND_Y-210, txt:'區域首領:'+b.name, color:'#ff9f43', size:18, t:3});
@@ -1142,6 +1166,7 @@ const QUESTS=[
  {n:'七十八任',desc:'擊殺遊蕩魔將 ×3(稀有迷你首領,巡邏+衝刺)',key:'wanderer',need:3,gold:1000000},
  {n:'七十九任',desc:'討伐自爆史萊姆 ×30(近身會爆,爆前打死佢)',key:'bombslime',need:30,gold:60000},
  {n:'八十任',desc:'討伐衝撞獸 ×20(撞牆會暈)',key:'charger',need:20,gold:180000},
+ {n:'八十一任',desc:'討伐孵卵母 ×15(會生怪蛋,蛋4秒內打爛佢)',key:'brooder',need:15,gold:150000},
 ];
 function acceptQuest(){
   if(P.quest){ floatText(P.x,P.y-60,'任務進行中:'+QUESTS[P.quest.i].n,'#ffb86b'); return; }
