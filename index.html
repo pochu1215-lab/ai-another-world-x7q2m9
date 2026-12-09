@@ -492,6 +492,7 @@ const ETYPES = [
  {key:'frostsprite',name:'霜晶精靈',tier:6, hp:150,touch:0,atk:0, spd:3.1, w:28,h:30, color:'#d9f6ff', fly:false, chase:false, regen:0, def:6, zone:[0,0], gold:90, draw:'blob', hop:1, ai:'coward', fleeR:340, rare:1, drops:[['frost',1,4]]},
  {key:'embersprite',name:'炎晶精靈',tier:6, hp:160,touch:0,atk:0, spd:3.1, w:28,h:30, color:'#ff7b3a', fly:false, chase:false, regen:0, def:7, zone:[0,0], gold:90, draw:'blob', hop:1, ai:'coward', fleeR:340, rare:1, drops:[['ember',1,4]]},
  {key:'stormsprite',name:'雷核精靈',tier:7, hp:190,touch:0,atk:0, spd:3.2, w:28,h:30, color:'#fff7a8', fly:false, chase:false, regen:0, def:9, zone:[0,0], gold:140, draw:'blob', hop:1, ai:'coward', fleeR:360, rare:1, drops:[['storm',1,5]]},
+ {key:'luckysprite',name:'幸運精靈',tier:7, hp:300,touch:0,atk:0, spd:3.6, w:28,h:30, color:'#fde047', fly:false, chase:false, regen:0, def:9, zone:[0,0], gold:600, draw:'blob', hop:1, ai:'coward', fleeR:400, rare:1, nobadge:1, drops:[['starIron',1,3],['storm',1,2],['frost',1,2],['ember',1,2]]},
  {key:'healer',name:'治療靈',tier:5, hp:90,touch:4,atk:24, spd:1.3, w:28,h:46, color:'#7ef0b0', fly:false, chase:false, regen:0, def:4, zone:[0,0], gold:12, draw:'skel', ai:'healer', rng:300, cdT:3.5, drops:[['frost',.2,1]]},
  {key:'blinker',name:'幻影刺客',tier:6, hp:90,touch:12,atk:30, spd:1.6, w:28,h:44, color:'#b388ff', fly:false, chase:false, regen:0, def:6, zone:[0,0], gold:15, draw:'skel', ai:'blinker', drops:[['ember',.2,1]]},
  {key:'mimic',name:'寶箱怪',tier:5, hp:160,touch:16,atk:34, spd:2.2, w:36,h:30, color:'#c08a3e', fly:false, chase:false, regen:0, def:6, zone:[0,0], gold:150, draw:'blob', ai:'mimic', drops:[['starIron',.5,1]]},
@@ -556,7 +557,8 @@ const BOSSES={
  23:{base:'skyknight',name:'雲海天將',hp:2500,touch:18,atk:46, spd:1.8, k:2.0, gold:60, w:150, h:130}
 };
 const bossCd={};
-const eprojs=[]; let heavyT=0;
+const eprojs=[]; let heavyT=0, streak=0;   // 連殺:唔俾人打到連殺12隻(唔計稀有/BOSS/小怪)就出幸運精靈
+
 const SPELLS={arrow:{c:'#d6c9a0',v:9,r:5,n:1,w:.45},fire:{c:'#ff9f43',v:5.5,r:9,n:1,w:.6},frost:{c:'#9be7ff',v:4.6,r:10,n:2,sp:.9,w:.6},bolt:{c:'#fff3b0',v:8.5,r:7,n:1,w:.7}};
 const RARE_BY_MAP={2:['goldslime',.015],3:['goldslime',.015],4:['goldslime',.015],5:['goldslime',.015],16:['frostsprite',.02],17:['embersprite',.02],21:['stormsprite',.02],23:['stormsprite',.02]};
 function aiPhys(e){ e.vx*=0.9; e.vy+=0.6; e.x+=e.vx; e.y+=e.vy; e.onG=false;
@@ -861,7 +863,7 @@ const LAZY_ART={9:'sprites9.js',10:'sprites10.js',11:'sprites11.js',12:'sprites1
 function lazyArt(n){ if(lazyDone[n]) return; lazyDone[n]=1; const sc=document.createElement('script'); sc.src=LAZY_ART[n]; sc.async=true; document.head.appendChild(sc); }
 lazyArt(11); lazyArt(12); lazyArt(13); lazyArt(14); lazyArt(15); lazyArt(16); lazyArt(17); lazyArt(18); lazyArt(19); lazyArt(20); lazyArt(21); lazyArt(22); lazyArt(23); lazyArt(24); lazyArt(25); lazyArt(26); lazyArt(27); lazyArt(28); lazyArt(29); lazyArt(30); lazyArt(31); lazyArt(32);
 setTimeout(()=>{ lazyArt(9); setTimeout(()=>lazyArt(10),2500); },3000);
-function loadMap(id,tx){
+function loadMap(id,tx){ streak=0;
   if(id===16) lazyArt(9); if(id===17) lazyArt(10);
   const m=MAPS[id]||MAPS[0]; if(tx==null&&m.start!==undefined) tx=m.start; MAP=m; P.map=m.id; WORLD_W=m.w; platforms=buildPlatforms(m);
   enemies.length=0; drops.length=0; orbs.length=0; projectiles.length=0; eprojs.length=0; puddles.length=0; firewaves.length=0; EMB.t.fill(0); treasures.length=0;
@@ -1028,6 +1030,8 @@ function hurtEnemy(e, dmg, kx, phys, soft){
       if(e.t.tier>=2 && Math.random()<0.06) drops.push({kind:'mp',amt:1,x:e.x,y:e.y-8,vy:-5,vx:(Math.random()-.5)*3,life:45}); }
     sfx('kill'); if(e.loot) { drops.push({kind:'gold',amt:e.loot,x:e.x,y:e.y-8,vy:-6,vx:0,life:90}); floatText(e.x,e.y-60,'搶返 '+e.loot+' 金幣!','#ffd54a',16); }
     if(!e.t.kid) questProgress(e.t.key);
+    if(!e.t.kid&&!e.t.rare&&!e.t.boss&&!e.t.miniboss&&[5,16,17,21,23].includes(MAP.id)){ streak++; if(streak===4||streak===8) floatText(P.x,P.y-40,'連殺 '+streak+'!','#fde047',15);
+      if(streak>=12){ streak=0; if(!enemies.some(q=>q.t.rare)&&ETBY().luckysprite){ const lt=areaType(ETBY().luckysprite,MAP.id), lx=clamp(P.x+(Math.random()<0.5?-1:1)*520,260,MAP.w-260); enemies.push({t:lt,x:lx,y:GROUND_Y-lt.h,w:lt.w,h:lt.h,vx:0,vy:0,hp:lt.hp,maxhp:lt.hp,face:-1,touchCd:0,hurtT:0,phase:Math.random()*6.28,tele:0,xpPool:Math.round(BALANCE.MON_XP(lt)*(lt.areaXp||1))}); floatText(P.x,P.y-70,'連殺12!幸運精靈出現(捉住佢!)','#fde047',18); } } }
     if(e.t.split&&enemies.length<40){ let kt=e.t._kid; if(!kt){ kt=Object.assign({},e.t,{hp:Math.max(3,Math.round(e.t.hp*.3)),touch:Math.max(1,Math.round(e.t.touch*.6)),atk:Math.round(e.t.atk*.6),w:Math.round(e.t.w*.7),h:Math.round(e.t.h*.7),gold:Math.max(1,Math.round((e.t.gold||1)*.4)),split:0,kid:1,drops:[],areaXp:(e.t.areaXp||1)*.3,elite:false}); delete kt._kid; delete kt._el; e.t._kid=kt; }
       for(let k=0;k<2;k++) enemies.push({t:kt,x:e.x+(k?20:-20),y:e.y,w:kt.w,h:kt.h,vx:(k?4:-4),vy:-6,hp:kt.hp,maxhp:kt.hp,face:-1,touchCd:.5,hurtT:0,phase:Math.random()*6.28,tele:0,xpPool:Math.round(BALANCE.MON_XP(kt)*(kt.areaXp||1))}); }
     if(e.t.bounty) questProgress('bounty'); if(e.t.rare){ questProgress('rare'); floatText(e.x,e.y-70,'稀有怪擊殺!','#ffd54a',16); } if(e.t.elite){ questProgress('elite'); if(!e.t.nobadge&&(P.badge||0)<BADGE_MAX&&Math.random()<0.25){ P.badge=(P.badge||0)+1; floatText(e.x,e.y-48,'獲得精英徽章!攻+'+BADGE_ATK+' 防+'+BADGE_DEF+'('+P.badge+'/'+BADGE_MAX+')','#ffe14a',16); spawnRing(e.x,e.y,'#ffe14a'); } } if(e.t.boss){ questProgress('boss:'+MAP.id); bossDefeated(e); } rollItemDrops(e);
@@ -1269,6 +1273,7 @@ const QUESTS=[
  {n:'八十九任',desc:'討伐狂戰魔 ×15(血越低越快,25%血以下會跳撲)',key:'berserker',need:15,gold:260000},
  {n:'九十任',desc:'討伐吸血蛭 ×30(跳埋身吸住你,打爛佢先甩得走)',key:'leech',need:30,gold:280000},
  {n:'九十一任',desc:'討伐環繞魔 ×15(喺你周圍打圈飛,向圓心射彈)',key:'orbiter',need:15,gold:300000},
+ {n:'九十二任',desc:'討伐幸運精靈 ×3(唔俾人打到連殺12隻先會出現,見人就走)',key:'luckysprite',need:3,gold:500000},
 ];
 function acceptQuest(){
   if(P.quest){ floatText(P.x,P.y-60,'任務進行中:'+QUESTS[P.quest.i].n,'#ffb86b'); return; }
@@ -2028,7 +2033,7 @@ function undUpdate(e,dt,inTownNow){
 function hurtPlayer(dmg, pierce, dir, opt){
   if((P.iframes>0&&!(opt&&opt.combo))||P.dead) return;
   const real = pierce? Math.max(1,Math.round(dmg)) : Math.max(1, Math.round(dmg*(0.8+Math.random()*0.4)) - Math.floor(DEF()/BALANCE.DEF_REDUCE_DIV)); // 同幻界錄:傷害 ×0.8~1.2 隨機
-  P.hp -= real; P.iframes=stoneHeld()?0:((opt&&opt.combo&&!opt.last)?BALANCE.UND.COMBO_IFRAMES:BALANCE.INVULN_SEC); P.hurtT=BALANCE.HURT_FLASH_SEC; sfx('hurt');
+  P.hp -= real; streak=0; P.iframes=stoneHeld()?0:((opt&&opt.combo&&!opt.last)?BALANCE.UND.COMBO_IFRAMES:BALANCE.INVULN_SEC); P.hurtT=BALANCE.HURT_FLASH_SEC; sfx('hurt');
   if(dir){ const kb=clamp(BALANCE.KB_PLAYER_MIN + real*BALANCE.KB_PLAYER_PER_DMG, BALANCE.KB_PLAYER_MIN, BALANCE.KB_PLAYER_MAX)*((opt&&opt.combo)?BALANCE.UND.COMBO_KB_MULT:1); P.vx += dir*kb; P.vy=Math.min(P.vy,-3.5); } // 擊退:傷害越大推得越遠,有上限,P.x 本來有 clamp 唔會出地圖
   floatText(P.x+(opt&&opt.combo?(opt.idx%2?14:-14):0), P.y-30-(opt&&opt.combo?opt.idx*12:0), '-'+real, '#ff6b6b');
   gainXP(BALANCE.XP_PER_HIT_TAKEN); // 被打一下 +1 經驗
