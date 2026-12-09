@@ -747,7 +747,8 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if(!e.held){ for(const q of enemies){ if(q===e||q.t.boss||q.t.ai==='hurler'||q.hid||q.thrown||q.w>60) continue; const d=Math.abs(q.x-e.x); if(d<420&&d<bd){ bd=d; prey=q; } } }
     if(e.held){ if(!enemies.includes(e.held)){ e.held=null; }
       else { e.held.x=e.x; e.held.y=e.y-34; e.held.vx=0; e.held.vy=0; e.face=sg;
-        if(adx<360){ const q=e.held; e.held=null; q.hid=0; q.thrown=1; q.thD=t.atk; q.vx=sg*clamp(adx/33,4,11); q.vy=-10; spawnSparks(e.x+e.w/2,e.y,'#fdba74',5,3); sfx('hit'); } } }
+        if(adx<360){ const q=e.held; e.held=null; q.hid=0; q.thrown=1; q.thD=t.atk; q.vx=sg*clamp(adx/33,4,11); q.vy=-10; spawnSparks(e.x+e.w/2,e.y,'#fdba74',5,3); sfx('hit'); }
+        else e.vx+=sg*t.spd*0.12; } }
     else if(prey){ const psg=prey.x>e.x?1:-1; e.face=psg; e.vx+=psg*t.spd*0.16;
       if(bd<(e.w+prey.w)/2+12){ prey.hid=1; prey.heldBy=e; e.held=prey; floatText(e.x,e.y-24,'捉咗!','#fdba74',13); } }
     else { e.face=sg; if(adx>50) e.vx+=sg*t.spd*0.1; }
