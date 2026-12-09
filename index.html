@@ -613,7 +613,6 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
   const t=e.t, adx=Math.abs(dx), sg=dx>0?1:-1;
   if(e.heldBy){ if(!enemies.includes(e.heldBy)||e.heldBy.held!==e){ e.heldBy=null; e.hid=0; } else return; }
   if(e.thrown){ if(Math.abs(P.x-e.x)<(e.w+P.w)/2&&Math.abs(P.y-e.y)<60){ hurtPlayer(e.thD||20,false,sg); e.thrown=0; } aiPhys(e); if(e.onG) e.thrown=0; return; }
-  if(e.alertT>0){ e.alertT-=dt; if(!town&&!t.boss&&t.ai!=='coward') e.vx+=sg*0.2; if(Math.random()<0.05) spawnSparks(e.x+e.w/2,e.y,'#fda4af',1,1); }   // 被尖叫驚動:4秒內加速撲向玩家(boss同逃跑怪唔受)
   if(t.ai==='coward'){
     e.fl=e.fl||0; e.rs=(e.rs||0)-dt; e.lc=(e.lc||0)-dt;
     if(!town&&adx<t.fleeR&&e.rs<=0){
@@ -2250,6 +2249,7 @@ function update(dt){
     const playerInTown = inTown();
     if(e.fear>0){ e.fear-=dt; e.vx += (e.x>P.x?1:-1)*0.5; e.vx*=0.9; e.x+=e.vx; continue; }
     if(e.t.combo && undUpdate(e,dt,playerInTown)) continue;
+    if(e.alertT>0){ e.alertT-=dt; if(!playerInTown&&!e.t.boss&&e.t.ai!=='coward') e.vx+=(dx>0?1:-1)*0.2; if(Math.random()<0.05) spawnSparks(e.x+e.w/2,e.y,'#fda4af',1,1); }   // 被尖叫驚動:4秒內加速撲向玩家(boss/亡靈劍士/逃跑怪唔受)
     if(e.t.boss&&!e.t.combo&&!playerInTown&&BOSSES[MAP.id]&&e.hp<e.maxhp*0.5) bossPhase2(e,dt);
     if(e.t.nova&&e.t.elite&&!playerInTown&&!e.t.combo) eliteNova(e,dt);
     if(e.t.ai){ enemyAI(e,dt,dx,playerInTown); }
