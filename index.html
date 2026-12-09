@@ -445,7 +445,7 @@ function usePotion(kind){
 /* touch=碰撞傷害, atk=主動攻擊力(兩個獨立的數) */
 const ETYPES = [
   {ai:'hider',key:'sprout',name:'草靈',      tier:0, hp:12, touch:1, atk:0,  spd:0.5, w:26,h:30, color:'#a3e635', fly:false, chase:false, regen:0, def:0,  zone:[950,4500],  gold:0},
-  {split:1,key:'blob',  name:'露珠史萊姆', tier:1, hp:22, touch:3, atk:6,  spd:1.1, w:30,h:24, color:'#67e8f9', fly:false, chase:true,  regen:0, def:0,  zone:[4500,7500], gold:1},
+  {split:1,mergeUp:1,key:'blob',  name:'露珠史萊姆', tier:1, hp:22, touch:3, atk:6,  spd:1.1, w:30,h:24, color:'#67e8f9', fly:false, chase:true,  regen:0, def:0,  zone:[4500,7500], gold:1},
   {ai:'swooper',spell:'arrow',key:'bat',   name:'夜翼蝠',    tier:2, hp:16, touch:4, atk:8,  spd:2.2, w:26,h:18, color:'#c084fc', fly:true,  chase:true,  regen:0, def:0,  zone:[7500,10000], gold:1},
   {patrol:1,key:'skel',  name:'鏽劍衛兵',  tier:3, hp:42, touch:5, atk:12, spd:1.4, w:26,h:42, color:'#e2e8f0', fly:false, chase:true,  regen:0, def:1,  zone:[10000,11500], gold:2, combo:2, cmb:{hits:2,R:40,L:20,W:0.5,pass:false}},
   {key:'gblob', name:'巨型史萊姆',tier:3, hp:100,touch:6, atk:14, spd:0.6, w:46,h:40, color:'#38bdf8', fly:false, chase:true,  regen:0, def:0,  zone:[0,0], gold:4},
@@ -2318,12 +2318,14 @@ function update(dt){
   for(const e of [...enemies]){
     e.phase+=dt; e.touchCd-=dt; e.hurtT-=dt;
     if(P.timeStop>0) continue; // 時之凝滯:敵人完全停頓
+    if(e.absorbed) continue;   // 被合體吸收咗,唔再更新
     if(e.t.regen) e.hp = Math.min(e.maxhp, e.hp + e.t.regen*dt);
     const dx = P.x-e.x;
     const playerInTown = inTown();
     if(e.fear>0){ e.fear-=dt; e.vx += (e.x>P.x?1:-1)*0.5; e.vx*=0.9; e.x+=e.vx; continue; }
     if(e.t.combo && undUpdate(e,dt,playerInTown)) continue;
     if(e.alertT>0){ e.alertT-=dt; if(!playerInTown&&!e.t.boss&&e.t.ai!=='coward') e.vx+=(dx>0?1:-1)*0.2; if(Math.random()<0.05) spawnSparks(e.x+e.w/2,e.y,'#fda4af',1,1); }   // 被尖叫驚動:4秒內加速撲向玩家(boss/亡靈劍士/逃跑怪唔受)
+    if(e.t.mergeUp&&!e.t.kid&&!playerInTown){ e.mrg=(e.mrg===undefined?1.5:e.mrg)-dt; if(e.mrg<=0){ e.mrg=0.4; if((e.merged||0)<3){ for(const o of enemies){ if(o===e||o.absorbed||o.t.kid||o.t.key!==e.t.key) continue; if(Math.abs(o.x-e.x)<34&&Math.abs(o.y-e.y)<30&&e.maxhp>=o.maxhp){ e.merged=(e.merged||0)+1; e.maxhp+=o.maxhp; e.hp=Math.min(e.maxhp,e.hp+o.hp); e.w=e.t.w+(e.merged*5); e.h=e.t.h+(e.merged*4); o.absorbed=1; enemies.splice(enemies.indexOf(o),1); floatText(e.x,e.y-30,'合體!','#67e8f9',14); spawnSparks(e.x,e.y+e.h/2,'#67e8f9',6,4); sfx('hit'); break; } } } } }   // 史萊姆合體:兩隻同種史萊姆埋身就合二為一(生命疊加、身形變大,最多合3次;分裂出嚟嘅細隻唔會被吸)
     if(e.t.boss&&!e.t.combo&&!playerInTown&&BOSSES[MAP.id]&&e.hp<e.maxhp*0.5) bossPhase2(e,dt);
     if(e.t.nova&&e.t.elite&&!playerInTown&&!e.t.combo) eliteNova(e,dt);
     if(e.t.ai){ enemyAI(e,dt,dx,playerInTown); }
