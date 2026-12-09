@@ -1037,11 +1037,11 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if(!(e.cast>0)&&e.cd<=0&&!town&&adx<t.rng){ e.cast=0.6; e.cd=t.cdT; }
     if(e.cast>0){ e.cast-=dt; if(Math.random()<0.5) spawnSparks(e.x+sg*e.w/2,e.y+e.h*0.3,'#fde047',1,2); if(e.cast<=0){ e.cast=0; const ox=e.x+sg*e.w/2, oy=e.y+e.h*0.3, base=Math.atan2(P.y+P.h/2-oy,P.x-ox); for(const da of [-0.3,0,0.3]){ eprojs.push({x:ox,y:oy,vx:Math.cos(base+da)*4.6,vy:Math.sin(base+da)*4.6,r:7,t:4,dmg:t.atk,color:'#fde047'}); } } }
     aiPhys(e); e.vx=0; return; }
-  if(t.ai==='spitter'){   // 噴吐:拋物線落到你企嘅位置,落地留低 5 秒毒液/火焰區(企喺入面每0.6秒受一次傷)
+  if(t.ai==='spitter'){   // 噴吐:拋物線落到你企嘅位置,落地留低 5 秒毒液/火焰區(企喺入面每0.6秒受一次傷);你跳喺半空佢會改射直射對空彈(唔留毒)——跳頭過佢要留心
     if(!town){ if(adx<t.rng-100) e.vx-=sg*t.spd*0.1; else if(adx>t.rng+60) e.vx+=sg*t.spd*0.1; }
     e.face=sg; e.cd=(e.cd===undefined?1+Math.random()*1.5:e.cd)-dt;
     if(!(e.cast>0)&&e.cd<=0&&!town&&adx<t.rng+200){ e.cast=0.6; e.cd=t.cdT+Math.random()*1.2; }
-    if(e.cast>0){ e.vx*=0.7; e.cast-=dt; if(e.cast<=0){ e.cast=0; const ox=e.x+sg*e.w/2, oy=e.y+e.h*0.3; eprojs.push({x:ox,y:oy,vx:clamp((P.x-ox)/40,-8,8),vy:-7,r:8,t:3,dmg:t.atk,color:t.puddle,lob:1,pd:t.puddle}); } }
+    if(e.cast>0){ e.vx*=0.7; e.cast-=dt; if(e.cast<=0){ e.cast=0; const ox=e.x+sg*e.w/2, oy=e.y+e.h*0.3; if((P.y+P.h)<e.y-60&&adx<280){ const dxa=P.x-ox, dya=(P.y+P.h/2)-oy, La=Math.hypot(dxa,dya)||1; eprojs.push({x:ox,y:oy,vx:dxa/La*7,vy:dya/La*7,r:7,t:2,dmg:t.atk,color:t.puddle}); floatText(e.x,e.y-24,'對空!','#fda4af',13); } else eprojs.push({x:ox,y:oy,vx:clamp((P.x-ox)/40,-8,8),vy:-7,r:8,t:3,dmg:t.atk,color:t.puddle,lob:1,pd:t.puddle}); } }
     aiPhys(e); return; }
   if(t.ai==='swooper'){   // 蝙蝠類:喺玩家頭頂盤旋,瞄準(0.4秒圈)→俯衝→拉返上高;有兩成半機會唔拉升,即刻再瞄多次(雙俯衝)
     e.sm=e.sm||'hover'; e.st=(e.st===undefined?1+Math.random()*2:e.st)-dt;
