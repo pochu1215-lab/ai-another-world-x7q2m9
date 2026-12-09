@@ -613,9 +613,13 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
   const t=e.t, adx=Math.abs(dx), sg=dx>0?1:-1;
   if(e.heldBy){ if(!enemies.includes(e.heldBy)||e.heldBy.held!==e){ e.heldBy=null; e.hid=0; } else return; }
   if(e.thrown){ if(Math.abs(P.x-e.x)<(e.w+P.w)/2&&Math.abs(P.y-e.y)<60){ hurtPlayer(e.thD||20,false,sg); e.thrown=0; } aiPhys(e); if(e.onG) e.thrown=0; return; }
+  if(e.alertT>0){ e.alertT-=dt; if(!town&&!t.boss&&t.ai!=='coward') e.vx+=sg*0.2; if(Math.random()<0.05) spawnSparks(e.x+e.w/2,e.y,'#fda4af',1,1); }   // 被尖叫驚動:4秒內加速撲向玩家(boss同逃跑怪唔受)
   if(t.ai==='coward'){
     e.fl=e.fl||0; e.rs=(e.rs||0)-dt; e.lc=(e.lc||0)-dt;
     if(!town&&adx<t.fleeR&&e.rs<=0){
+      e.scm=(e.scm===undefined?0:e.scm)-dt;   // 尖叫求救:第一次見到你就叫,之後每6秒叫一次,驚動身邊520像素嘅怪嚟夾擊你
+      if(e.scm<=0){ e.scm=6; spawnRing(e.x+e.w/2,e.y+e.h/2,'#fda4af'); floatText(e.x,e.y-24,'！','#fda4af',15); sfx('hit');
+        for(const q of enemies){ if(q===e||q.t.boss||q.t.ai==='coward'||q.hid||q.thrown||q.heldBy) continue; if(Math.abs(q.x-e.x)<520){ q.alertT=4; spawnSparks(q.x+q.w/2,q.y,'#fda4af',2,2); } } }
       const away=-sg; e.face=sg; e.vx+=away*t.spd*0.12; e.fl+=dt; if(e.fl>2.6){ e.rs=1.3; e.fl=0; }   // 跑咗2.6秒會喘氣1.3秒,追得到
       const edge=(away<0&&e.x<150)||(away>0&&e.x>WORLD_W-150);
       if(edge&&e.onG&&e.lc<=0&&adx<170){ e.vy=-11; e.vx=sg*t.spd*3.2; e.lc=1.6; }   // 逼到牆角會跳過玩家
