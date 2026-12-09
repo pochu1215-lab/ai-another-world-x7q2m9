@@ -689,11 +689,11 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if(!e.hid){ if(!town&&adx<100&&e.hc<=0){ e.hid=1; e.ht=1.2; e.y=GROUND_Y+300; spawnSparks(e.x,GROUND_Y-4,'#a3e635',6,3); } else aiPhys(e); }
     else { e.ht-=dt; if(e.ht<=0){ e.hid=0; e.hc=3; e.y=GROUND_Y-e.h; e.vy=-5; spawnSparks(e.x,GROUND_Y-4,'#a3e635',6,3); } }
     return; }
-  if(t.ai==='leaper'){   // 跳跳菇:追你,每3.2秒蓄力0.4秒然後遠跳撲向你
+  if(t.ai==='leaper'){   // 跳跳菇:追你,每3.2秒蓄力0.4秒然後遠跳撲向你;有三成機會假動作(小跳後退)先再真撲
     e.face=sg; if(!town) e.vx+=sg*t.spd*0.08;
     e.cd=(e.cd===undefined?1.5+Math.random()*2:e.cd)-dt;
     if(!(e.cast>0)&&e.cd<=0&&!town&&e.onG&&adx<320){ e.cast=0.4; e.cd=3.2; }
-    if(e.cast>0){ e.vx*=0.5; e.cast-=dt; if(e.cast<=0){ e.cast=0; e.vy=-11; e.vx=sg*clamp(adx/28,3,7); } }
+    if(e.cast>0){ e.vx*=0.5; e.cast-=dt; if(e.cast<=0){ e.cast=0; if(!e.feint&&Math.random()<0.3){ e.feint=1; e.vy=-4; e.vx=-sg*2.5; e.cast=0.3; spawnSparks(e.x+e.w/2,e.y+e.h,'#a3e635',3,2); } else { e.feint=0; e.vy=-11; e.vx=sg*clamp(adx/28,3,7); } } }
     else if(e.onG&&!(e.cast>0)&&Math.random()<0.02) e.vy=-5;
     aiPhys(e); return; }
   if(t.ai==='egg'){   // 怪蛋:4秒內冇打爛就孵出一隻小狼(冇金幣冇經驗)
@@ -990,12 +990,12 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if(!(e.cast>0)&&e.cd<=0&&!town&&adx<t.rng+200){ e.cast=0.6; e.cd=t.cdT+Math.random()*1.2; }
     if(e.cast>0){ e.vx*=0.7; e.cast-=dt; if(e.cast<=0){ e.cast=0; const ox=e.x+sg*e.w/2, oy=e.y+e.h*0.3; eprojs.push({x:ox,y:oy,vx:clamp((P.x-ox)/40,-8,8),vy:-7,r:8,t:3,dmg:t.atk,color:t.puddle,lob:1,pd:t.puddle}); } }
     aiPhys(e); return; }
-  if(t.ai==='swooper'){   // 蝙蝠類:喺玩家頭頂盤旋,瞄準(0.4秒圈)→俯衝→拉返上高
+  if(t.ai==='swooper'){   // 蝙蝠類:喺玩家頭頂盤旋,瞄準(0.4秒圈)→俯衝→拉返上高;有兩成半機會唔拉升,即刻再瞄多次(雙俯衝)
     e.sm=e.sm||'hover'; e.st=(e.st===undefined?1+Math.random()*2:e.st)-dt;
     if(town){ e.x+=Math.sin(e.phase*0.8)*0.6; e.y+=Math.sin(e.phase*3)*0.8; }
     else if(e.sm==='hover'){ const tx=P.x+Math.sin(e.phase*0.9)*220, ty=P.y-150; e.x+=clamp(tx-e.x,-1,1)*t.spd*1.1; e.y+=clamp(ty-e.y,-1,1)*1.4+Math.sin(e.phase*3)*0.5; if(e.st<=0){ e.sm='aim'; e.cast=0.4; } }
     else if(e.sm==='aim'){ e.cast-=dt; if(e.cast<=0){ e.cast=0; e.sm='dive'; e.dt=0.7; const ax=P.x-e.x, ay=(P.y+P.h/2)-e.y, L=Math.hypot(ax,ay)||1, sp=t.spd*2.6+3.5; e.dvx=ax/L*sp; e.dvy=ay/L*sp; } }
-    else if(e.sm==='dive'){ e.x+=e.dvx; e.y+=e.dvy; e.dt-=dt; if(e.dt<=0||e.y>GROUND_Y-e.h){ e.sm='retreat'; e.dt=0.8; } }
+    else if(e.sm==='dive'){ e.x+=e.dvx; e.y+=e.dvy; e.dt-=dt; if(e.dt<=0||e.y>GROUND_Y-e.h){ if(Math.random()<0.25){ e.sm='aim'; e.cast=0.3; } else { e.sm='retreat'; e.dt=0.8; } } }
     else { e.y-=2.6; e.x+=(P.x>e.x?-1:1)*1.2; e.dt-=dt; if(e.dt<=0){ e.sm='hover'; e.st=2+Math.random()*1.5; } }
     if(t.key==='firecrow') e.dashT=e.sm==='dive'?0.3:0;
     e.x+=(e.vx||0); e.vx=(e.vx||0)*0.8; e.x=clamp(e.x,16,WORLD_W-16); e.y=clamp(e.y,20,GROUND_Y-e.h); e.face=sg; return; }
