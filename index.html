@@ -725,8 +725,8 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
   if(t.ai==='sprinter'&&!town){   // 疾走鬼:平時慢爬,每3秒震0.5秒預告,跟住向嗰刻你嘅方向狂衝0.8秒(方向鎖死)——打側閃
     e.cd=(e.cd===undefined?2:e.cd)-dt;
     if(e.bst>0){ e.bst-=dt; e.face=e.bdir; e.vx+=e.bdir*t.spd*0.9; if(Math.abs(e.vx)>11) e.vx=e.bdir*11; if(Math.random()<0.25) spawnSparks(e.x+e.w/2,e.y+e.h,'#fb7185',1,2); }
-    else if(e.tele>0){ e.tele-=dt; e.vx*=0.6; if(Math.random()<0.3) spawnSparks(e.x+e.w/2,e.y+e.h/2,'#fb7185',1,1); if(e.tele<=0){ e.bdir=sg; e.bst=0.8; e.cd=3; } }
-    else { e.face=sg; if(adx>40) e.vx+=sg*t.spd*0.05; if(e.cd<=0&&adx<420) e.tele=0.5; }
+    else if(e.wind>0){ e.wind-=dt; e.vx*=0.6; if(Math.random()<0.3) spawnSparks(e.x+e.w/2,e.y+e.h/2,'#fb7185',1,1); if(e.wind<=0){ e.bdir=sg; e.bst=0.8; e.cd=3; } }
+    else { e.face=sg; if(adx>40) e.vx+=sg*t.spd*0.05; if(e.cd<=0&&adx<420) e.wind=0.5; }
     aiPhys(e); return; }
   if(t.ai==='scatter'&&!town){   // 散彈魔:中距離5向散彈(每粒固定傷,企正前面全中最痛,罅隙走位閃),發射前0.7秒蓄力停低
     if(adx<240){ e.vx-=sg*t.spd*0.09; e.face=-sg; } else if(adx>(t.rng||420)-40){ e.vx+=sg*t.spd*0.08; e.face=sg; }
