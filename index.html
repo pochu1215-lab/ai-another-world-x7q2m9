@@ -744,12 +744,12 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if(e.ic<=0&&enemies.filter(q=>q.owner===e).length<2&&enemies.length<30){ e.ic=9; let mt=t._dc; if(!mt){ mt=Object.assign({},areaType(ETBY().decoy,MAP.id),{gold:0,drops:[],areaXp:0,kid:1,name:t.name}); delete mt._el; mt.hp=1; mt.color=t.color; t._dc=mt; } for(let k=0;k<2;k++) enemies.push({t:mt,owner:e,off:k?-70:70,x:e.x+(k?-70:70),y:e.y,w:mt.w,h:mt.h,vx:0,vy:0,hp:1,maxhp:1,face:e.face,touchCd:9,hurtT:0,phase:0,tele:0,xpPool:0}); spawnRing(e.x,e.y+e.h/2,'#e879f9'); floatText(e.x,e.y-34,'分身!','#e879f9',14); } }
   if(t.ai==='hurler'&&!town){   // 投擲魔:捉起身邊嘅細怪掟嚟你(被砸中固定傷,怪落地仲生存);冇彈藥先行近你——清咗佢身邊嘅怪先上
     let prey=null,bd=1e9;
-    if(!e.held){ for(const q of enemies){ if(q===e||q.t.boss||q.t.ai==='hurler'||q.hid||q.thrown||q.w>36) continue; const d=Math.abs(q.x-e.x); if(d<420&&d<bd){ bd=d; prey=q; } } }
+    if(!e.held){ for(const q of enemies){ if(q===e||q.t.boss||q.t.ai==='hurler'||q.hid||q.thrown||q.w>60) continue; const d=Math.abs(q.x-e.x); if(d<420&&d<bd){ bd=d; prey=q; } } }
     if(e.held){ if(!enemies.includes(e.held)){ e.held=null; }
       else { e.held.x=e.x; e.held.y=e.y-34; e.held.vx=0; e.held.vy=0; e.face=sg;
-        if(adx<360){ const q=e.held; e.held=null; q.hid=0; q.thrown=1; q.thD=t.atk; q.vx=sg*8; q.vy=-9; spawnSparks(e.x+e.w/2,e.y,'#fdba74',5,3); sfx('hit'); } } }
-    else if(prey){ const psg=prey.x>e.x?1:-1; e.face=psg; e.vx+=psg*t.spd*0.12;
-      if(bd<(e.w+prey.w)/2+8){ prey.hid=1; prey.heldBy=e; e.held=prey; floatText(e.x,e.y-24,'捉咗!','#fdba74',13); } }
+        if(adx<360){ const q=e.held; e.held=null; q.hid=0; q.thrown=1; q.thD=t.atk; q.vx=sg*clamp(adx/33,4,11); q.vy=-10; spawnSparks(e.x+e.w/2,e.y,'#fdba74',5,3); sfx('hit'); } } }
+    else if(prey){ const psg=prey.x>e.x?1:-1; e.face=psg; e.vx+=psg*t.spd*0.16;
+      if(bd<(e.w+prey.w)/2+12){ prey.hid=1; prey.heldBy=e; e.held=prey; floatText(e.x,e.y-24,'捉咗!','#fdba74',13); } }
     else { e.face=sg; if(adx>50) e.vx+=sg*t.spd*0.1; }
     aiPhys(e); return; }
   if(t.ai==='cycler'&&!town){   // 輪轉魔:每4秒輪轉物理/魔法免疫(燒傷穿晒兩邊),轉嗰陣有光圈同跳字提示——睇住顏色轉打法
