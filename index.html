@@ -459,7 +459,7 @@ const ETYPES = [
   {key:'und3',name:'亡靈劍王',tier:4, hp:50, touch:5, atk:9, spd:1.2, w:37,h:50,sh:96, color:'#c3a6ef', fly:false, chase:true, regen:0, def:2, zone:[0,0], gold:5, draw:'skel', combo:4, ctier:2},
   {key:'und4',name:'亡靈劍聖',tier:4, hp:60, touch:6, atk:10, spd:1.2, w:43,h:53,sh:102, color:'#f2b26f', fly:false, chase:true, regen:0, def:3, zone:[0,0], gold:6, draw:'skel', combo:5, ctier:3},
   {key:'und5',name:'亡靈劍神',tier:5, hp:80, touch:7, atk:11, spd:1.2, w:54,h:56,sh:108, color:'#ff7f86', fly:false, chase:true, regen:0, def:4, zone:[0,0], gold:7, draw:'skel', combo:6, ctier:4},
-  {howl:1,spell:'frost',key:'wolf',  name:'霜牙狼',  tier:4, hp:34, touch:6, atk:12, spd:2.0, w:56,h:34, color:'#bfe3ff', fly:false, chase:true, regen:0, def:1, zone:[0,0], gold:6, draw:'blob', dash:12, drops:[['frost',.30,1]]},
+  {ai:'prowl',howl:1,spell:'frost',key:'wolf',  name:'霜牙狼',  tier:4, hp:34, touch:6, atk:12, spd:2.0, w:56,h:34, color:'#bfe3ff', fly:false, chase:true, regen:0, def:1, zone:[0,0], gold:6, draw:'blob', dash:12, drops:[['frost',.30,1]]},
   {key:'golem', name:'冰岩傀儡',tier:4, hp:90, touch:9, atk:18, spd:0.7, w:46,h:80, color:'#9fb7cf', fly:false, chase:true, regen:0, def:5, zone:[0,0], gold:9, draw:'skel', melee:1, ai:'golem', drops:[['frost',.55,1]]},
   {ai:'floater',spell:'fire',rng:260,cdT:3.4,key:'eye',   name:'眼球怪',    tier:1, hp:30, touch:3, atk:6,  spd:0.8, w:28,h:28, color:'#f87171', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:1},
  {split:1,key:'lavablob',name:'熔岩史萊姆',tier:5, hp:130,touch:11,atk:24, spd:0.6, w:46,h:44, color:'#ff7a3c', fly:false, chase:true, regen:0, def:6, zone:[0,0], gold:10, draw:'blob', drops:[['ember',.30,1]]},
@@ -471,7 +471,7 @@ const ETYPES = [
  {split:1,key:'sparkblob',name:'雷電史萊姆',tier:7, hp:150,touch:12,atk:28, spd:0.7, w:48,h:46, color:'#ffe14a', fly:false, chase:true, regen:0, def:8, zone:[0,0], gold:14, draw:'blob', drops:[['storm',.30,1]]},
  {key:'thunderhawk',name:'雷羽鷹',tier:7, hp:70,touch:10,atk:26, spd:2.8, w:40,h:34, color:'#8fd3ff', fly:true, chase:true, regen:0, def:3, zone:[0,0], gold:12, draw:'bat', dash:15, drops:[['storm',.25,1]]},
  {key:'colossus',name:'雷岩巨像',tier:8, hp:170,touch:13,atk:34, spd:0.9, w:48,h:84, color:'#8d93b8', fly:false, chase:true, regen:0, def:11, zone:[0,0], gold:16, draw:'skel', melee:1, drops:[['storm',.50,1]]},
- {howl:1,spell:'frost',key:'galewolf',name:'疾風狼',tier:8, hp:95,touch:12,atk:32, spd:2.5, w:56,h:34, color:'#c8f0ff', fly:false, chase:true, regen:0, def:5, zone:[0,0], gold:15, draw:'blob', dash:13, drops:[['storm',.30,1]]},
+ {ai:'prowl',howl:1,spell:'frost',key:'galewolf',name:'疾風狼',tier:8, hp:95,touch:12,atk:32, spd:2.5, w:56,h:34, color:'#c8f0ff', fly:false, chase:true, regen:0, def:5, zone:[0,0], gold:15, draw:'blob', dash:13, drops:[['storm',.30,1]]},
  {key:'skyknight',name:'雲海天兵',tier:8, hp:190,touch:14,atk:38, spd:1.5, w:38,h:72, color:'#a9b8ff', fly:false, chase:true, regen:0, def:13, zone:[0,0], gold:18, draw:'skel', melee:1, drops:[['storm',.55,1]]},
  {ai:'swooper',spell:'arrow',key:'batimp',name:'蝠小鬼',tier:5, hp:50, touch:8, atk:19, spd:2.4, w:30,h:30, color:'#a78bfa', fly:true, chase:true, regen:0, def:2, zone:[0,0], gold:7, draw:'bat', dash:12},
  {key:'thunderlizard',name:'雷鳴蜥',tier:7, hp:140,touch:12,atk:30, spd:1.8, w:52,h:32, color:'#d4e157', fly:false, chase:true, regen:0, def:9, zone:[0,0], gold:15, draw:'blob', dash:11, ai:'spitliz', drops:[['storm',.40,1]]}, // 自訂數,未同 Po 確認
@@ -1423,6 +1423,22 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     aiPhys(e); return; }
   if(t.ai==='ironhide'&&!town){   // 鐵膚魔:快速追貼身;你喺240px外打佢(遠攻/魔力技)每下傷害-60(固定)——要貼身近戰先打得穿
     e.face=sg; if(adx>26) e.vx+=sg*t.spd*0.1;
+    aiPhys(e); return; }
+  if(t.ai==='prowl'&&!town){   // 狼群環伺(舊怪強化:霜牙狼+疾風狼):唔再一味直衝——200-480px會圍住你來回徘徊,每約3-5秒蹲低0.45秒再飛撲(速度=原突進+6);徘徊嗰陣係輸出位,見佢蹲低就要走或者擋
+    e.face=sg;
+    if(e.prW>0){ e.prW-=dt; e.vx*=0.55; if(Math.random()<0.7) spawnSparks(e.x+e.w/2,e.y+e.h*0.7,'#e0f2fe',1,2);
+      if(e.prW<=0){ e.prL=0.32; e.vx=sg*(t.dash+6); e.vy=-2.2; sfx('hit'); } }
+    else if(e.prL>0){ e.prL-=dt; e.dashT=0.3; if(e.prL<=0){ e.prT=3.2+Math.random()*1.6; e.vx*=0.5; } }
+    else{
+      e.prT=(e.prT===undefined?2.2+Math.random()*1.5:e.prT)-dt;
+      if(e.prT<=0){ if(adx>150&&adx<520){ e.prW=0.45; } else e.prT=0.3; }
+      else if(adx>480) e.vx+=sg*t.spd*0.11;
+      else if(adx>200){ e.prD=(e.prD===undefined?(Math.random()<0.5?1:-1):e.prD); e.pdT=(e.pdT===undefined?1+Math.random():e.pdT)-dt;
+        if(e.pdT<=0){ e.pdT=1.1+Math.random()*1.1; e.prD=-e.prD; }
+        if((e.prD<0&&e.x<120)||(e.prD>0&&e.x>WORLD_W-220)) e.prD=-e.prD;
+        e.vx+=e.prD*t.spd*0.075; if(adx>440) e.vx+=sg*t.spd*0.05; else if(adx<240) e.vx-=sg*t.spd*0.05; }
+      else e.vx+=sg*t.spd*0.12;
+    }
     aiPhys(e); return; }
   if(t.ai==='mzone'&&!town){   // 祭壇魔:後排支援,每6秒(0.8秒蓄力)喺最傷嘅友軍腳下造一個治療祭壇(170px綠圈,8秒,企入面嘅怪每0.6秒回6血);殺咗佢都唔會即刻消失——拉啲怪出個圈打,或者盡快殺佢
     if(adx<350){ e.vx-=sg*t.spd*0.09; } else if(adx>550){ e.vx+=sg*t.spd*0.08; }
