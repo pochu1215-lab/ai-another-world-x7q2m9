@@ -449,7 +449,7 @@ const ETYPES = [
   {split:1,mergeUp:1,key:'blob',  name:'露珠史萊姆', tier:1, hp:22, touch:3, atk:6,  spd:1.1, w:30,h:24, color:'#67e8f9', fly:false, chase:true,  regen:0, def:0,  zone:[4500,7500], gold:1},
   {ai:'swooper',spell:'arrow',key:'bat',   name:'夜翼蝠',    tier:2, hp:16, touch:4, atk:8,  spd:2.2, w:26,h:18, color:'#c084fc', fly:true,  chase:true,  regen:0, def:0,  zone:[7500,10000], gold:1},
   {patrol:1,key:'skel',  name:'鏽劍衛兵',  tier:3, hp:42, touch:5, atk:12, spd:1.4, w:26,h:42, color:'#e2e8f0', fly:false, chase:true,  regen:0, def:1,  zone:[10000,11500], gold:2, combo:2, cmb:{hits:2,R:40,L:20,W:0.5,pass:false}},
-  {key:'gblob', name:'巨型史萊姆',tier:3, hp:100,touch:6, atk:14, spd:0.6, w:46,h:40, color:'#38bdf8', fly:false, chase:true,  regen:0, def:0,  zone:[0,0], gold:4},
+  {key:'gblob', name:'巨型史萊姆',tier:3, hp:100,touch:6, atk:14, spd:0.6, w:46,h:40, color:'#38bdf8', fly:false, chase:true,  regen:0, def:0,  zone:[0,0], gold:4, draw:'blob', ai:'swell'},
   {ai:'leaper',key:'hopper',name:'跳跳菇',  tier:1, hp:16, touch:2, atk:0,  spd:0.9, w:26,h:26, color:'#fbbf24', fly:false, chase:true,  regen:0, def:0,  zone:[0,0], gold:1, draw:'blob', hop:1},
   {key:'wisp',  name:'水靈',    tier:1, hp:20, touch:4, atk:0,  spd:1.5, w:24,h:20, color:'#5eead4', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:1, ai:'drift', draw:'bat'},
   {ai:'swooper',spell:'arrow',key:'moth',  name:'夜蛾',    tier:2, hp:28, touch:5, atk:0,  spd:1.9, w:28,h:20, color:'#a5b4fc', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:2, draw:'bat'},
@@ -1502,6 +1502,11 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     e.brT=(e.brT===undefined?0.5:e.brT)-dt;
     if(e.brT<=0&&adx<48&&Math.abs(P.y-e.y)<60){ e.brT=0.8; hurtPlayer(t.atk+(away?8:0),false,sg); spawnSparks(P.x+P.w/2,P.y+P.h/2,away?'#fda4af':'#e2e8f0',4,3); sfx('hit'); }
     aiPhys(e); return; }
+  if(t.ai==='swell'&&!town){   // 巨型史萊姆:基本追擊;被擊會脹大(見hurtEnemy),每層-0.05速(固定,最慢0.2)
+    e.face=sg;
+    const sp=Math.max(0.2,t.spd-(e.swN||0)*0.05);
+    if(adx>40) e.vx+=sg*sp*0.08;
+    aiPhys(e); return; }
   if(t.ai==='mzone'&&!town){   // 祭壇魔:後排支援,每6秒(0.8秒蓄力)喺最傷嘅友軍腳下造一個治療祭壇(170px綠圈,8秒,企入面嘅怪每0.6秒回6血);殺咗佢都唔會即刻消失——拉啲怪出個圈打,或者盡快殺佢
     if(adx<350){ e.vx-=sg*t.spd*0.09; } else if(adx>550){ e.vx+=sg*t.spd*0.08; }
     e.face=sg; e.cd=(e.cd===undefined?3:e.cd)-dt;
@@ -1975,6 +1980,7 @@ function hurtEnemy(e, dmg, kx, phys, soft){
   if(e.t.ai==='sleeper'&&e.slp===1){ e.slp=2; e.wk=0.6; floatText(e.x,e.y-24,'！','#fbbf24',16); }
   if(e.t.ai==='chain'&&e.tether>0){ e.chainHP=(e.chainHP===undefined?3:e.chainHP)-1; if(e.chainHP<=0){ e.tether=0; floatText(e.x,e.y-40,'斷鏈!','#e2e8f0',15); spawnRing(e.x,e.y+e.h/2,'#e2e8f0'); } }
   if(e.t.cyc&&!soft){ const m=(e.cycM||'phys'); if((m==='phys'&&kx)||(m==='mag'&&!kx)){ e.hurtT=.1; if(!(e._cyk>time)){ e._cyk=time+.5; floatText(e.x,e.y-20,m==='phys'?'物理免疫!(用魔法/燒傷)':'魔法免疫!(用近戰/燒傷)','#c7d2fe',14); spawnRing(e.x,e.y+e.h/2,m==='phys'?'#c7d2fe':'#f0abfc'); } return; } }
+  if(e.t.ai==='swell'&&!soft){ e.swN=Math.min(8,(e.swN||0)+1); e.w=e.t.w+e.swN*3; e.h=e.t.h+e.swN*3; if(!(e.swK>time)){ e.swK=time+1; floatText(e.x,e.y-20,'膨脹!','#38bdf8',13); spawnSparks(e.x+e.w/2,e.y+e.h/2,'#38bdf8',3,2); } }   // 巨型史萊姆:愈打愈脹——每中一下脹3px(最多8層,+24px),身型大接觸範圍跟住大,但同時愈行愈慢;快刀亂斬反而令佢變巨型路障
   dmg = Math.max(1, Math.round(dmg - (e.t.def||0)));
   if(e.t.ai==='ironhide'&&!soft&&Math.abs(P.x-e.x)>240){ dmg=Math.max(1,dmg-60); if(!(e._ihk>time)){ e._ihk=time+.8; floatText(e.x,e.y-20,'鐵膚!傷害-60','#94a3b8',13); } }   // 鐵膚魔:遠打-60
   if(e.t.key==='adapt'&&!soft){ const k2=phys?'phys':'mag'; if(e.adK===k2) e.adS=Math.min(5,(e.adS||0)+1); else { e.adK=k2; e.adS=1; } const rd=(e.adS-1)*8; if(rd>0){ dmg=Math.max(1,dmg-rd); if(!(e.adTk>time)){ e.adTk=time+.8; floatText(e.x,e.y-20,'適應!傷害-'+rd,'#7dd3fc',13); } } }   // 適應魔:連續同類型(物理/魔法)攻擊會被佢適應,每連擊減8(最多40);轉類型即刻重置——物理魔法交替打
