@@ -1379,8 +1379,8 @@ function eliteNova(e,dt){   // 懸賞怪/雷系精英:每7秒蓄力0.7秒(白光
 }
 const puddles=[];
 function updatePuddles(dt){ for(let i=puddles.length-1;i>=0;i--){ const q=puddles[i]; q.t-=dt; q.cd-=dt; if(q.t<=0||inTown()){ puddles.splice(i,1); continue; }
-    if(!P.dead&&q.cd<=0&&Math.abs(P.x-q.x)<q.w/2+P.w/2&&P.y+P.h>=GROUND_Y-14){ q.cd=0.6; if(q.ice){ iceT=0.8; if(Math.random()<0.3) spawnSparks(P.x,GROUND_Y-4,'#bae6fd',1,2); } else if(!q.mheal){ hurtPlayer(q.dmg,false,0); if(q.once){ q.t=0; spawnSparks(q.x,GROUND_Y-8,'#a855f7',10,5); } } } }
-    if(q.mheal){ q.cd2=(q.cd2||0)-dt; if(q.cd2<=0){ q.cd2=0.6; for(const m of enemies){ if(Math.abs(m.x-q.x)<q.w/2+m.w/2&&m.hp<m.maxhp){ m.hp=Math.min(m.maxhp,m.hp+q.mheal); if(Math.random()<0.4) spawnSparks(m.x+m.w/2,m.y+m.h/2,'#4ade80',1,2); } } } } }
+    if(!P.dead&&q.cd<=0&&Math.abs(P.x-q.x)<q.w/2+P.w/2&&P.y+P.h>=GROUND_Y-14){ q.cd=0.6; if(q.ice){ iceT=0.8; if(Math.random()<0.3) spawnSparks(P.x,GROUND_Y-4,'#bae6fd',1,2); } else if(!q.mheal){ hurtPlayer(q.dmg,false,0); if(q.once){ q.t=0; spawnSparks(q.x,GROUND_Y-8,'#a855f7',10,5); } } }
+    if(q.mheal){ q.cd2=(q.cd2||0)-dt; if(q.cd2<=0){ q.cd2=0.6; for(const m of enemies){ if(Math.abs(m.x-q.x)<q.w/2+m.w/2&&m.hp<m.maxhp){ m.hp=Math.min(m.maxhp,m.hp+q.mheal); if(Math.random()<0.4) spawnSparks(m.x+m.w/2,m.y+m.h/2,'#4ade80',1,2); } } } } } }
 function updateEprojs(){ for(let i=eprojs.length-1;i>=0;i--){ const p=eprojs[i]; p.t-=1/60; p.x+=p.vx; p.y+=p.vy;
     if(p.ret&&p.t<p.ret){ p.vx=-p.vx; p.vy=0; p.ret=0; }   // 迴力:回程
     if(p.hom&&!P.dead){ const px=P.x+P.w/2, py=P.y+P.h/2, cur=Math.atan2(p.vy,p.vx), tgt=Math.atan2(py-p.y,px-p.x); let da=tgt-cur; while(da>Math.PI)da-=2*Math.PI; while(da<-Math.PI)da+=2*Math.PI; const a=cur+clamp(da,-0.055,0.055), sp=Math.hypot(p.vx,p.vy); p.vx=Math.cos(a)*sp; p.vy=Math.sin(a)*sp; }   // 導引:固定轉彎率追你
