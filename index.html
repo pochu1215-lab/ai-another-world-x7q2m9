@@ -617,7 +617,7 @@ const ETYPES = [
  {key:'scout',name:'偵察鳥',tier:3, hp:60,touch:6,atk:0, spd:4.2, w:26,h:20, color:'#fbbf24', fly:true, chase:false, regen:0, def:1, zone:[0,0], gold:90, draw:'bat', ai:'scout', drops:[['frost',.25,1]]},
  {key:'arrowmag',name:'磁箭魔',tier:5, hp:160,touch:8,atk:0, spd:1.2, w:34,h:40, color:'#67e8f9', fly:false, chase:true, regen:0, def:6, zone:[0,0], gold:120, draw:'blob', ai:'arrowmag', drops:[['storm',.3,1]]},
  {key:'martyr',name:'捨身魔',tier:5, hp:260,touch:12,atk:0, spd:1.0, w:36,h:44, color:'#f9a8d4', fly:false, chase:true, regen:0, def:8, zone:[0,0], gold:130, draw:'blob', ai:'martyr', drops:[['ember',.3,1]]},
- {key:'bulwark',name:'擋彈衛',tier:5, hp:320,touch:8,atk:0, spd:1.2, w:34,h:46, color:'#94a3b8', fly:false, chase:false, regen:0, def:10, zone:[0,0], gold:120, draw:'blob', ai:'bulwark', drops:[['frost',.3,1]]},
+ {key:'bulwark',name:'擋彈衛',tier:5, hp:320,touch:8,atk:0, spd:2.2, w:34,h:46, color:'#94a3b8', fly:false, chase:false, regen:0, def:10, zone:[0,0], gold:120, draw:'blob', ai:'bulwark', drops:[['frost',.3,1]]},
  {key:'illusionist',name:'幻影師',tier:7, hp:130,touch:10,atk:34, spd:1.0, w:30,h:46, color:'#e879f9', fly:false, chase:false, regen:0, def:8, zone:[0,0], gold:18, draw:'skel', ai:'illusionist', spell:'bolt', rng:340, cdT:3.0, drops:[['storm',.25,1]]},
  {key:'decoy',name:'幻影師',tier:7, hp:1,touch:0,atk:0, spd:0, w:30,h:46, color:'#e879f9', fly:false, chase:false, regen:0, def:0, zone:[0,0], gold:0, draw:'skel', ai:'decoy'},
  {key:'trapper',name:'陷阱蛛',tier:5, hp:100,touch:8,atk:30, spd:1.4, w:44,h:30, color:'#7c3aed', fly:false, chase:false, regen:0, def:5, zone:[0,0], gold:13, draw:'blob', hop:1, ai:'trapper', rng:320, drops:[['ember',.15,1]]},
@@ -1397,7 +1397,7 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
   if(t.ai==='bulwark'&&!town){   // 擋彈衛:唔追你,企喺同伴附近;見到500px內你嘅投射物射向520px內嘅友軍,就加速衝過去用身體擋(會跳埋)——用近戰或者引開佢先好放遠攻
     let bwT=null,bwD=500;
     for(const pp of projectiles){ const pd=Math.abs(pp.x-e.x)+Math.abs(pp.y-e.y); if(pd<bwD){ let near=false; for(const q of enemies){ if(q===e||q.hp<=0) continue; if(Math.abs(q.x-pp.x)<520&&Math.abs(q.y-pp.y)<260){ near=true; break; } } if(near){ bwT=pp; bwD=pd; } } }
-    if(bwT){ const sg2=bwT.x>e.x?1:-1; e.face=sg2; e.vx+=sg2*t.spd*0.3; if(e.onG&&bwT.y<e.y-50) e.vy=-8; }
+    if(bwT){ const sg2=bwT.x>e.x?1:-1; e.face=sg2; e.vx+=sg2*t.spd*0.25; if(e.onG&&bwT.y<e.y-50) e.vy=-8; }
     else { e.vx*=0.9; e.face=(P.x<e.x?-1:1); }
   }
   if(t.ai==='mzone'&&!town){   // 祭壇魔:後排支援,每6秒(0.8秒蓄力)喺最傷嘅友軍腳下造一個治療祭壇(170px綠圈,8秒,企入面嘅怪每0.6秒回6血);殺咗佢都唔會即刻消失——拉啲怪出個圈打,或者盡快殺佢
