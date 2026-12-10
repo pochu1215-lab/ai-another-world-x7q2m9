@@ -1394,9 +1394,9 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if(!(e.cast>0)&&e.cd<=0&&adx>=300&&adx<=660){ e.cast=0.6; e.cd=3.2+Math.random(); }
     if(e.cast>0){ e.vx*=0.7; e.cast-=dt; if(Math.random()<0.6) spawnSparks(e.x+e.w/2,e.y+e.h*0.35,'#fde047',1,2); if(e.cast<=0){ e.cast=0; const ox=e.x+e.w/2, oy=e.y+e.h*0.35, dxa=P.x-ox, dya=(P.y+P.h/2)-oy, La=Math.hypot(dxa,dya)||1; eprojs.push({x:ox,y:oy,vx:dxa/La*8.5,vy:dya/La*8.5,r:7,t:2.5,dmg:t.atk,color:'#fde047'}); sfx('hit'); } }
     aiPhys(e); return; }
-  if(t.ai==='bulwark'&&!town){   // 擋彈衛:唔追你,企喺同伴附近;見到500px內你嘅投射物射向300px內嘅友軍,就加速衝過去用身體擋(會跳埋)——用近戰或者引開佢先好放遠攻
+  if(t.ai==='bulwark'&&!town){   // 擋彈衛:唔追你,企喺同伴附近;見到500px內你嘅投射物射向520px內嘅友軍,就加速衝過去用身體擋(會跳埋)——用近戰或者引開佢先好放遠攻
     let bwT=null,bwD=500;
-    for(const pp of projectiles){ const pd=Math.abs(pp.x-e.x)+Math.abs(pp.y-e.y); if(pd<bwD){ let near=false; for(const q of enemies){ if(q===e||q.hp<=0) continue; if(Math.abs(q.x-pp.x)<300&&Math.abs(q.y-pp.y)<220){ near=true; break; } } if(near){ bwT=pp; bwD=pd; } } }
+    for(const pp of projectiles){ const pd=Math.abs(pp.x-e.x)+Math.abs(pp.y-e.y); if(pd<bwD){ let near=false; for(const q of enemies){ if(q===e||q.hp<=0) continue; if(Math.abs(q.x-pp.x)<520&&Math.abs(q.y-pp.y)<260){ near=true; break; } } if(near){ bwT=pp; bwD=pd; } } }
     if(bwT){ const sg2=bwT.x>e.x?1:-1; e.face=sg2; e.vx+=sg2*t.spd*0.3; if(e.onG&&bwT.y<e.y-50) e.vy=-8; }
     else { e.vx*=0.9; e.face=(P.x<e.x?-1:1); }
   }
