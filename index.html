@@ -460,7 +460,7 @@ const ETYPES = [
   {key:'und4',name:'亡靈劍聖',tier:4, hp:60, touch:6, atk:10, spd:1.2, w:43,h:53,sh:102, color:'#f2b26f', fly:false, chase:true, regen:0, def:3, zone:[0,0], gold:6, draw:'skel', combo:5, ctier:3},
   {key:'und5',name:'亡靈劍神',tier:5, hp:80, touch:7, atk:11, spd:1.2, w:54,h:56,sh:108, color:'#ff7f86', fly:false, chase:true, regen:0, def:4, zone:[0,0], gold:7, draw:'skel', combo:6, ctier:4},
   {howl:1,spell:'frost',key:'wolf',  name:'霜牙狼',  tier:4, hp:34, touch:6, atk:12, spd:2.0, w:56,h:34, color:'#bfe3ff', fly:false, chase:true, regen:0, def:1, zone:[0,0], gold:6, draw:'blob', dash:12, drops:[['frost',.30,1]]},
-  {key:'golem', name:'冰岩傀儡',tier:4, hp:90, touch:9, atk:18, spd:0.7, w:46,h:80, color:'#9fb7cf', fly:false, chase:true, regen:0, def:5, zone:[0,0], gold:9, draw:'skel', melee:1, drops:[['frost',.55,1]]},
+  {key:'golem', name:'冰岩傀儡',tier:4, hp:90, touch:9, atk:18, spd:0.7, w:46,h:80, color:'#9fb7cf', fly:false, chase:true, regen:0, def:5, zone:[0,0], gold:9, draw:'skel', melee:1, ai:'golem', drops:[['frost',.55,1]]},
   {ai:'floater',spell:'fire',rng:260,cdT:3.4,key:'eye',   name:'眼球怪',    tier:1, hp:30, touch:3, atk:6,  spd:0.8, w:28,h:28, color:'#f87171', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:1},
  {split:1,key:'lavablob',name:'熔岩史萊姆',tier:5, hp:130,touch:11,atk:24, spd:0.6, w:46,h:44, color:'#ff7a3c', fly:false, chase:true, regen:0, def:6, zone:[0,0], gold:10, draw:'blob', drops:[['ember',.30,1]]},
  {ai:'swooper',spell:'fire',key:'firecrow',name:'火羽鴉',  tier:5, hp:55, touch:8, atk:20, spd:2.6, w:38,h:34, color:'#ff9a5a', fly:true,  chase:true, regen:0, def:2, zone:[0,0], gold:8, draw:'bat', dash:14, drops:[['ember',.25,1]]},
@@ -1323,6 +1323,9 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     e.dsC=(e.dsC||0)-dt;
     if(P.weapon&&!(e.dsC>0)&&!P.dead&&Math.abs((P.x+P.w/2)-(e.x+e.w/2))<(e.w+P.w)/2+6&&Math.abs((P.y+P.h/2)-(e.y+e.h/2))<(e.h+P.h)/2+6){ e.dsC=8; const wid=P.weapon; P.weapon=null; drops.push({kind:'wpn',wid:wid,x:e.x,y:e.y-10,vy:-9,vx:(P.x<e.x?-1:1)*14,life:120}); floatText(P.x,P.y-46,'武器打甩咗!執返佢!','#ffe066',16); sfx('hit'); saveDirty=true; }
     aiPhys(e); return; }
+  if(t.ai==='golem'&&!town){   // 冰岩傀儡(改造):唔受擊退唔跳起;行得越耐越快(動能每秒+0.1,最多+1.6),俾人打中就散晒——唔好俾佢加速埋身
+    e.face=sg; if(adx>30){ e.vx+=sg*(t.spd+(e.gmS||0))*0.12; e.gmS=Math.min(1.6,(e.gmS||0)+dt*0.1); }
+    aiPhys(e); return; }
   if(t.ai==='mzone'&&!town){   // 祭壇魔:後排支援,每6秒(0.8秒蓄力)喺最傷嘅友軍腳下造一個治療祭壇(170px綠圈,8秒,企入面嘅怪每0.6秒回6血);殺咗佢都唔會即刻消失——拉啲怪出個圈打,或者盡快殺佢
     if(adx<350){ e.vx-=sg*t.spd*0.09; } else if(adx>550){ e.vx+=sg*t.spd*0.08; }
     e.face=sg; e.cd=(e.cd===undefined?3:e.cd)-dt;
@@ -1810,7 +1813,8 @@ function hurtEnemy(e, dmg, kx, phys, soft){
   if(e.t.ai==='siege'&&e.siegeW>0&&e.hp>0){ e.siegeN=(e.siegeN||0)+1; if(e.siegeN>=3){ e.siegeW=0; e.cd=e.t.cdT; floatText(e.x,e.y-34,'打斷!','#fef08a',14); } }   // 蓄力炮魔:蓄力期間受3下打就斷
   if(e.t.ai==='feign'&&!e.feignedOnce&&e.hp<Math.round(e.maxhp*0.35)){ e.feignedOnce=1; e.feign=2.5; e.hp=Math.max(e.hp,1); floatText(e.x,e.y-24,'…','#a1a1aa',15); spawnSparks(e.x,e.y+e.h,'#a1a1aa',5,3); }   // 詐死魔:瀕死觸發扮死(35%血閾值),強制留1血;扮死期間打死佢就真係死
   const kbM = clamp(BALANCE.KB_MON_MIN + dmg*BALANCE.KB_MON_PER_DMG, BALANCE.KB_MON_MIN, BALANCE.KB_MON_MAX) * (e.t.boss? BALANCE.KB_BOSS_MULT : 1);
-  e.vx += kx*kbM; if(!soft) e.vy = Math.min(e.vy, -3);
+  if(e.t.ai==='golem'&&kx){ kx=0; e.gmS=0; if(!(e._gmk>time)){ e._gmk=time+1.2; floatText(e.x,e.y-20,'唔郁!','#9fb7cf',13); } }   // 冰岩傀儡:唔受擊退;打中散咗動能(重新加速)
+  e.vx += kx*kbM; if(!soft&&e.t.ai!=='golem') e.vy = Math.min(e.vy, -3);
   if(e.t.ai==='spring'&&kx&&!soft){ e.vx-=kx*kbM; P.vx-=kx*9; P.vy=Math.min(P.vy,-4); if(!(e._spk>time)){ e._spk=time+.6; floatText(e.x,e.y-20,'彈返!(用魔法/遠攻)','#4ade80',14); spawnSparks(P.x+P.w/2,P.y+P.h/2,'#4ade80',4,3); } }   // 彈甲魔:橡膠身體,近戰打佢唔郁反彈你(扣返你嘅擊退),企返原位再打好麻煩——用魔法/遠攻,或者退住打
   if(e.t.ai==='surge'&&kx&&!soft){ e.csD=0.45; if(!(e._suk>time)){ e._suk=time+.8; floatText(e.x,e.y-20,'反衝!','#fb923c',14); spawnRing(e.x+e.w/2,e.y+e.h/2,'#fb923c'); } }   // 反衝魔:近戰擊退觸發0.45秒反撲
   if(soft){   // 燒傷:唔震屏、唔停頓、唔放火花;每隻怪最多每0.6秒一個跳字、全場每幀最多3個;音效每0.25秒一次
