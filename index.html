@@ -470,7 +470,7 @@ const ETYPES = [
  {patrol:1,key:'skelw',name:'骸骨兵',tier:3, hp:46, touch:5, atk:12, spd:1.3, w:28,h:44, color:'#e5e7eb', fly:false, chase:true, regen:0, def:1, zone:[0,0], gold:3, draw:'skel', melee:1},
  {split:1,key:'sparkblob',name:'雷電史萊姆',tier:7, hp:150,touch:12,atk:28, spd:0.7, w:48,h:46, color:'#ffe14a', fly:false, chase:true, regen:0, def:8, zone:[0,0], gold:14, draw:'blob', drops:[['storm',.30,1]]},
  {key:'thunderhawk',name:'雷羽鷹',tier:7, hp:70,touch:10,atk:26, spd:2.8, w:40,h:34, color:'#8fd3ff', fly:true, chase:true, regen:0, def:3, zone:[0,0], gold:12, draw:'bat', dash:15, ai:'strafe', drops:[['storm',.25,1]]},
- {key:'colossus',name:'雷岩巨像',tier:8, hp:170,touch:13,atk:34, spd:0.9, w:48,h:84, color:'#8d93b8', fly:false, chase:true, regen:0, def:11, zone:[0,0], gold:16, draw:'skel', melee:1, drops:[['storm',.50,1]]},
+ {key:'colossus',name:'雷岩巨像',tier:8, hp:170,touch:13,atk:34, spd:0.9, w:48,h:84, color:'#8d93b8', fly:false, chase:true, regen:0, def:11, zone:[0,0], gold:16, draw:'skel', melee:1, ai:'frontguard', drops:[['storm',.50,1]]},
  {ai:'prowl',howl:1,spell:'frost',key:'galewolf',name:'疾風狼',tier:8, hp:95,touch:12,atk:32, spd:2.5, w:56,h:34, color:'#c8f0ff', fly:false, chase:true, regen:0, def:5, zone:[0,0], gold:15, draw:'blob', dash:13, drops:[['storm',.30,1]]},
  {key:'skyknight',name:'雲海天兵',tier:8, hp:190,touch:14,atk:38, spd:1.5, w:38,h:72, color:'#a9b8ff', fly:false, chase:true, regen:0, def:13, zone:[0,0], gold:18, draw:'skel', melee:1, drops:[['storm',.55,1]]},
  {ai:'swooper',spell:'arrow',key:'batimp',name:'蝠小鬼',tier:5, hp:50, touch:8, atk:19, spd:2.4, w:30,h:30, color:'#a78bfa', fly:true, chase:true, regen:0, def:2, zone:[0,0], gold:7, draw:'bat', dash:12},
@@ -1529,6 +1529,10 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
       if(adx>50) e.vx+=sg*(t.spd+0.4)*0.11;
       else { e.vx*=0.8; if(e.fmC<=0){ e.fmC=0.8; hurtPlayer(t.atk+6,false,sg); spawnSparks(P.x+P.w/2,P.y+P.h/2,'#a78bfa',4,3); sfx('hit'); floatText(e.x,e.y-24,'噬膽!','#a78bfa',13); } } }
     aiPhys(e); return; }
+  if(t.ai==='frontguard'&&!town){   // 雷岩巨像:基本慢速追擊;正面格擋見hurtEnemy(正面打-6,背面打+4)——繞背打
+    e.face=sg;
+    if(adx>40) e.vx+=sg*t.spd*0.08;
+    aiPhys(e); return; }
   if(t.ai==='mzone'&&!town){   // 祭壇魔:後排支援,每6秒(0.8秒蓄力)喺最傷嘅友軍腳下造一個治療祭壇(170px綠圈,8秒,企入面嘅怪每0.6秒回6血);殺咗佢都唔會即刻消失——拉啲怪出個圈打,或者盡快殺佢
     if(adx<350){ e.vx-=sg*t.spd*0.09; } else if(adx>550){ e.vx+=sg*t.spd*0.08; }
     e.face=sg; e.cd=(e.cd===undefined?3:e.cd)-dt;
@@ -2003,6 +2007,7 @@ function hurtEnemy(e, dmg, kx, phys, soft){
   if(e.t.ai==='chain'&&e.tether>0){ e.chainHP=(e.chainHP===undefined?3:e.chainHP)-1; if(e.chainHP<=0){ e.tether=0; floatText(e.x,e.y-40,'斷鏈!','#e2e8f0',15); spawnRing(e.x,e.y+e.h/2,'#e2e8f0'); } }
   if(e.t.cyc&&!soft){ const m=(e.cycM||'phys'); if((m==='phys'&&kx)||(m==='mag'&&!kx)){ e.hurtT=.1; if(!(e._cyk>time)){ e._cyk=time+.5; floatText(e.x,e.y-20,m==='phys'?'物理免疫!(用魔法/燒傷)':'魔法免疫!(用近戰/燒傷)','#c7d2fe',14); spawnRing(e.x,e.y+e.h/2,m==='phys'?'#c7d2fe':'#f0abfc'); } return; } }
   if(e.t.ai==='swell'&&!soft){ e.swN=Math.min(8,(e.swN||0)+1); e.w=e.t.w+e.swN*3; e.h=e.t.h+e.swN*3; if(!(e.swK>time)){ e.swK=time+1; floatText(e.x,e.y-20,'膨脹!','#38bdf8',13); spawnSparks(e.x+e.w/2,e.y+e.h/2,'#38bdf8',3,2); } }   // 巨型史萊姆:愈打愈脹——每中一下脹3px(最多8層,+24px),身型大接觸範圍跟住大,但同時愈行愈慢;快刀亂斬反而令佢變巨型路障
+  if(e.t.ai==='frontguard'&&!soft&&kx){ const fg=(kx>0&&(e.face||1)<0)||(kx<0&&(e.face||1)>0); if(fg){ dmg=Math.max(1,dmg-6); if(!(e.fgK>time)){ e.fgK=time+.8; floatText(e.x,e.y-20,'格擋!正面-6','#8d93b8',13); spawnSparks(e.x+e.w/2,e.y+e.h/2,'#8d93b8',3,2); } } else { dmg+=4; if(!(e.fgW>time)){ e.fgW=time+1; floatText(e.x,e.y-20,'弱點!背面+4','#f87171',13); } } }   // 雷岩巨像:正面裝甲——佢面向嘅方向攻擊-6(固定),背後攻擊+4(固定);燒傷DoT照算
   dmg = Math.max(1, Math.round(dmg - (e.t.def||0)));
   if(e.t.ai==='ironhide'&&!soft&&Math.abs(P.x-e.x)>240){ dmg=Math.max(1,dmg-60); if(!(e._ihk>time)){ e._ihk=time+.8; floatText(e.x,e.y-20,'鐵膚!傷害-60','#94a3b8',13); } }   // 鐵膚魔:遠打-60
   if(e.t.key==='adapt'&&!soft){ const k2=phys?'phys':'mag'; if(e.adK===k2) e.adS=Math.min(5,(e.adS||0)+1); else { e.adK=k2; e.adS=1; } const rd=(e.adS-1)*8; if(rd>0){ dmg=Math.max(1,dmg-rd); if(!(e.adTk>time)){ e.adTk=time+.8; floatText(e.x,e.y-20,'適應!傷害-'+rd,'#7dd3fc',13); } } }   // 適應魔:連續同類型(物理/魔法)攻擊會被佢適應,每連擊減8(最多40);轉類型即刻重置——物理魔法交替打
