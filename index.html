@@ -1449,11 +1449,11 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if(e.spT<=0&&adx<480&&!P.dead){ e.spT=6; P.markU=time+5; floatText(P.x,P.y-40,'標記!','#f9a8d4',15); spawnRing(P.x,P.y+P.h/2,'#f9a8d4'); sfx('hit'); }
     if(P.markU>time){ for(const pp of eprojs){ if(Math.abs(pp.x-e.x)<600){ pp.vx+=Math.sign(P.x-pp.x)*0.5; pp.vy=(pp.vy||0)+Math.sign((P.y+P.h/2)-pp.y)*0.35; const sv=Math.hypot(pp.vx,pp.vy)||1; if(sv>16){ pp.vx=pp.vx/sv*16; pp.vy=pp.vy/sv*16; } } } }
     aiPhys(e); return; }
-  if(t.ai==='skitter'&&!town){   // 雪兔(舊怪強化):照舊跳埋嚟咬,但見你起刀(攻擊冷卻中)而佢喺240px內,即刻向後跳走(1.4秒冷卻)——收埋刀引佢埋嚟,或者用遠攻
+  if(t.ai==='skitter'&&!town){   // 雪兔(舊怪強化):照舊跳埋嚟咬,但見你起刀(攻擊冷卻中)而佢喺240px內,即刻向後跳走(1秒冷卻),你唔收刀佢就唔敢埋嚟——收埋刀引佢埋嚟,或者用遠攻
     e.face=sg;
     e.skD=(e.skD||0)-dt; e.skH=(e.skH||0)-dt;
-    if(P.atkCd>0&&adx<240&&e.onG&&e.skD<=0){ e.vy=-8; e.vx=-sg*t.spd*3.2; e.skD=1.4; spawnSparks(e.x+e.w/2,e.y+e.h,'#e0f2fe',3,2); }
-    else if(e.onG&&e.skH<=0){ e.skH=0.7+Math.random()*0.5; e.vy=-7; e.vx=sg*t.spd*2.4; }
+    if(P.atkCd>0&&adx<240){ if(e.onG&&e.skD<=0){ e.vy=-8.5; e.vx=-sg*t.spd*5; e.skD=1; spawnSparks(e.x+e.w/2,e.y+e.h,'#e0f2fe',3,2); } }
+    else if(e.onG&&e.skH<=0){ e.skH=0.5+Math.random()*0.4; e.vy=-7; e.vx=sg*t.spd*3.2; }
     aiPhys(e); return; }
   if(t.ai==='mzone'&&!town){   // 祭壇魔:後排支援,每6秒(0.8秒蓄力)喺最傷嘅友軍腳下造一個治療祭壇(170px綠圈,8秒,企入面嘅怪每0.6秒回6血);殺咗佢都唔會即刻消失——拉啲怪出個圈打,或者盡快殺佢
     if(adx<350){ e.vx-=sg*t.spd*0.09; } else if(adx>550){ e.vx+=sg*t.spd*0.08; }
