@@ -451,7 +451,7 @@ const ETYPES = [
   {patrol:1,key:'skel',  name:'鏽劍衛兵',  tier:3, hp:42, touch:5, atk:12, spd:1.4, w:26,h:42, color:'#e2e8f0', fly:false, chase:true,  regen:0, def:1,  zone:[10000,11500], gold:2, combo:2, cmb:{hits:2,R:40,L:20,W:0.5,pass:false}},
   {key:'gblob', name:'巨型史萊姆',tier:3, hp:100,touch:6, atk:14, spd:0.6, w:46,h:40, color:'#38bdf8', fly:false, chase:true,  regen:0, def:0,  zone:[0,0], gold:4},
   {ai:'leaper',key:'hopper',name:'跳跳菇',  tier:1, hp:16, touch:2, atk:0,  spd:0.9, w:26,h:26, color:'#fbbf24', fly:false, chase:true,  regen:0, def:0,  zone:[0,0], gold:1, draw:'blob', hop:1},
-  {key:'wisp',  name:'水靈',    tier:1, hp:20, touch:4, atk:0,  spd:1.5, w:24,h:20, color:'#5eead4', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:1, draw:'bat'},
+  {key:'wisp',  name:'水靈',    tier:1, hp:20, touch:4, atk:0,  spd:1.5, w:24,h:20, color:'#5eead4', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:1, ai:'drift', draw:'bat'},
   {ai:'swooper',spell:'arrow',key:'moth',  name:'夜蛾',    tier:2, hp:28, touch:5, atk:0,  spd:1.9, w:28,h:20, color:'#a5b4fc', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:2, draw:'bat'},
   {patrol:1,key:'knight',name:'鏽甲騎士',tier:3, hp:68, touch:7, atk:16, spd:1.3, w:28,h:44, color:'#cbd5e1', fly:false, chase:true,  regen:0, def:2,  zone:[0,0], gold:3, draw:'skel', melee:1, combo:3, cmb:{hits:3,R:50,L:30,W:0.5,pass:true}},
   {key:'und1',name:'亡靈劍士',tier:3, hp:30, touch:3, atk:7, spd:1.2, w:22,h:44,sh:84, color:'#b9c4a8', fly:false, chase:true, regen:0, def:0, zone:[0,0], gold:3, draw:'skel', combo:2, ctier:0},
@@ -1477,6 +1477,13 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     else if(Math.abs(P.vx)>0.5){ const tgt=-P.vx*1.2; e.vx+=clamp(tgt-e.vx,-1,1)*0.3; if(!(e._msk>time)){ e._msk=time+2; floatText(e.x,e.y-24,'逆行!','#f472b6',13); } }
     else if(adx>30) e.vx+=sg*t.spd*0.09;
     aiPhys(e); return; }
+  if(t.ai==='drift'){   // 水靈:平時懶散漂流唔理你(繞住出沒點慢慢漂,純風景);打佢一下佢就嚇親,反方向逃走3秒先冷靜返——唔會主動埋你身
+    e.drA=(e.drA===undefined?e.x:e.drA);
+    const ty=GROUND_Y-150+Math.sin(e.phase*1.3)*24;
+    if(!town&&e.hurtT>0&&!(e.drF>0)){ e.drF=3; floatText(e.x,e.y-20,'!','#5eead4',14); }
+    if(e.drF>0){ e.drF-=dt; if(!town){ e.x+=-sg*(t.spd*1.3+1); e.y+=clamp(ty-e.y,-1,1)*1.2; e.face=-sg; } }
+    else { const tx=e.drA+Math.sin(e.phase*0.5)*90; e.x+=clamp(tx-e.x,-1,1)*0.5; e.y+=clamp(ty-e.y,-1,1)*0.8; }
+    e.x+=(e.vx||0); e.vx=(e.vx||0)*0.8; e.x=clamp(e.x,16,WORLD_W-16); e.y=clamp(e.y,20,GROUND_Y-e.h); return; }
   if(t.ai==='mzone'&&!town){   // 祭壇魔:後排支援,每6秒(0.8秒蓄力)喺最傷嘅友軍腳下造一個治療祭壇(170px綠圈,8秒,企入面嘅怪每0.6秒回6血);殺咗佢都唔會即刻消失——拉啲怪出個圈打,或者盡快殺佢
     if(adx<350){ e.vx-=sg*t.spd*0.09; } else if(adx>550){ e.vx+=sg*t.spd*0.08; }
     e.face=sg; e.cd=(e.cd===undefined?3:e.cd)-dt;
