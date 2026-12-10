@@ -1637,12 +1637,14 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if(!(e.cast>0)&&e.cd<=0&&!town&&adx<t.rng+200){ e.cast=0.6; e.cd=t.cdT+Math.random()*1.2; }
     if(e.cast>0){ e.vx*=0.7; e.cast-=dt; if(e.cast<=0){ e.cast=0; const ox=e.x+sg*e.w/2, oy=e.y+e.h*0.3; if((P.y+P.h)<e.y-60&&adx<280){ const dxa=P.x-ox, dya=(P.y+P.h/2)-oy, La=Math.hypot(dxa,dya)||1; eprojs.push({x:ox,y:oy,vx:dxa/La*7,vy:dya/La*7,r:7,t:2,dmg:t.atk,color:t.puddle}); floatText(e.x,e.y-24,'對空!','#fda4af',13); } else eprojs.push({x:ox,y:oy,vx:clamp((P.x-ox)/40,-8,8),vy:-7,r:8,t:3,dmg:t.atk,color:t.puddle,lob:1,pd:t.puddle}); } }
     aiPhys(e); return; }
-  if(t.ai==='swooper'){   // 蝙蝠類:喺玩家頭頂盤旋,瞄準(0.4秒圈)→俯衝→拉返上高;有兩成半機會唔拉升,即刻再瞄多次(雙俯衝)
+  if(t.ai==='swooper'){   // 蝙蝠類:喺玩家頭頂盤旋,瞄準(0.4秒圈)→俯衝→拉返上高;有兩成半機會唔拉升,即刻再瞄多次(雙俯衝);三成機會假俯衝呃迴避
     e.sm=e.sm||'hover'; e.st=(e.st===undefined?1+Math.random()*2:e.st)-dt;
     if(town){ e.x+=Math.sin(e.phase*0.8)*0.6; e.y+=Math.sin(e.phase*3)*0.8; }
     else if(e.sm==='hover'){ const tx=P.x+Math.sin(e.phase*0.9)*220, ty=P.y-150; e.x+=clamp(tx-e.x,-1,1)*t.spd*1.1; e.y+=clamp(ty-e.y,-1,1)*1.4+Math.sin(e.phase*3)*0.5; if(e.st<=0){ e.sm='aim'; e.cast=0.4; } }
-    else if(e.sm==='aim'){ e.cast-=dt; if(e.cast<=0){ e.cast=0; e.sm='dive'; e.dt=0.7; const ax=P.x-e.x, ay=(P.y+P.h/2)-e.y, L=Math.hypot(ax,ay)||1, sp=t.spd*2.6+3.5; e.dvx=ax/L*sp; e.dvy=ay/L*sp; } }
-    else if(e.sm==='dive'){ e.x+=e.dvx; e.y+=e.dvy; e.dt-=dt; if(e.dt<=0||e.y>GROUND_Y-e.h){ if(Math.random()<0.25){ e.sm='aim'; e.cast=0.3; } else { e.sm='retreat'; e.dt=0.8; } } }
+    else if(e.sm==='aim'){ e.cast-=dt; if(e.cast<=0){ e.cast=0; e.sm='dive'; e.dt=0.7; e.sft=(Math.random()<0.3?0.22:0); const ax=P.x-e.x, ay=(P.y+P.h/2)-e.y, L=Math.hypot(ax,ay)||1, sp=t.spd*2.6+3.5; e.dvx=ax/L*sp; e.dvy=ay/L*sp; } }
+    else if(e.sm==='dive'){ e.x+=e.dvx; e.y+=e.dvy; e.dt-=dt;
+      if(e.sft>0){ e.sft-=dt; if(e.sft<=0){ e.sft=0; e.sm='aim'; e.cast=0.25; spawnSparks(e.x+e.w/2,e.y+e.h/2,'#e2e8f0',4,3); floatText(e.x,e.y-20,'假動作!','#e2e8f0',13); } }   // 三成機會假俯衝:衝0.22秒突然收返上嚟,0.25秒後先真衝——呃你早撳迴避
+      else if(e.dt<=0||e.y>GROUND_Y-e.h){ if(Math.random()<0.25){ e.sm='aim'; e.cast=0.3; } else { e.sm='retreat'; e.dt=0.8; } } }
     else { e.y-=2.6; e.x+=(P.x>e.x?-1:1)*1.2; e.dt-=dt; if(e.dt<=0){ e.sm='hover'; e.st=2+Math.random()*1.5; } }
     if(t.key==='firecrow') e.dashT=e.sm==='dive'?0.3:0;
     e.x+=(e.vx||0); e.vx=(e.vx||0)*0.8; e.x=clamp(e.x,16,WORLD_W-16); e.y=clamp(e.y,20,GROUND_Y-e.h); e.face=sg; return; }
