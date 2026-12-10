@@ -464,7 +464,7 @@ const ETYPES = [
   {ai:'floater',spell:'fire',rng:260,cdT:3.4,key:'eye',   name:'眼球怪',    tier:1, hp:30, touch:3, atk:6,  spd:0.8, w:28,h:28, color:'#f87171', fly:true,  chase:true,  regen:0, def:0,  zone:[0,0], gold:1},
  {split:1,key:'lavablob',name:'熔岩史萊姆',tier:5, hp:130,touch:11,atk:24, spd:0.6, w:46,h:44, color:'#ff7a3c', fly:false, chase:true, regen:0, def:6, zone:[0,0], gold:10, draw:'blob', drops:[['ember',.30,1]]},
  {ai:'swooper',spell:'fire',key:'firecrow',name:'火羽鴉',  tier:5, hp:55, touch:8, atk:20, spd:2.6, w:38,h:34, color:'#ff9a5a', fly:true,  chase:true, regen:0, def:2, zone:[0,0], gold:8, draw:'bat', dash:14, drops:[['ember',.25,1]]},
- {key:'flamewar',name:'炎魔武士',tier:6, hp:110,touch:10,atk:26, spd:1.4, w:36,h:70, color:'#e04a3a', fly:false, chase:true, regen:0, def:8, zone:[0,0], gold:12, draw:'skel', melee:1, drops:[['ember',.55,1]]},
+ {key:'flamewar',name:'炎魔武士',tier:6, hp:110,touch:10,atk:26, spd:1.4, w:36,h:70, color:'#e04a3a', fly:false, chase:true, regen:0, def:8, zone:[0,0], gold:12, draw:'skel', melee:1, ai:'ignis', drops:[['ember',.55,1]]},
  {key:'snowbunny',name:'雪兔',tier:4, hp:28, touch:6, atk:11, spd:1.6, w:30,h:30, color:'#e0f2fe', fly:false, chase:true, regen:0, def:1, zone:[0,0], gold:5, draw:'blob', hop:1},
  {ai:'sporer',key:'mushroom',name:'毒菇仔',tier:2, hp:26, touch:4, atk:8, spd:1.0, w:30,h:34, color:'#f97316', fly:false, chase:true, regen:0, def:0, zone:[0,0], gold:2, draw:'blob', hop:1},
  {patrol:1,key:'skelw',name:'骸骨兵',tier:3, hp:46, touch:5, atk:12, spd:1.3, w:28,h:44, color:'#e5e7eb', fly:false, chase:true, regen:0, def:1, zone:[0,0], gold:3, draw:'skel', melee:1},
@@ -1365,6 +1365,12 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if(e.scoD>=2){ e.vx-=sg*t.spd*0.15; e.face=-sg;
       if(e.x<80||e.x>MAP.w-160){ enemies.splice(enemies.indexOf(e),1); return; } }
     else if(!e.scoD) e.vx*=0.9;
+    aiPhys(e); return; }
+  if(t.ai==='ignis'&&!town){   // 炎魔武士(舊怪強化):血跌到一半以下就全身著火,追你嗰陣一路滴火潭(0.9秒一潭,固定傷)——拖得越久條路越多火,速戰速決
+    if(e.hp<=e.maxhp*0.5){ if(!e.igF){ e.igF=1; floatText(e.x,e.y-28,'炎怒!','#fb923c',15); spawnSparks(e.x+e.w/2,e.y+e.h/2,'#fb923c',6,4); sfx('hit'); }
+      e.igT=(e.igT===undefined?0.4:e.igT)-dt;
+      if(e.igT<=0&&Math.abs(e.vx)>0.5&&puddles.length<12){ e.igT=0.9; puddles.push({x:e.x+e.w/2-30,w:60,t:2.5,cd:0.5,dmg:Math.max(1,Math.round(t.atk*0.35)),color:'#fb923c'}); } }
+    if(adx>26) e.vx+=sg*t.spd*0.12; e.face=sg;
     aiPhys(e); return; }
   if(t.ai==='mzone'&&!town){   // 祭壇魔:後排支援,每6秒(0.8秒蓄力)喺最傷嘅友軍腳下造一個治療祭壇(170px綠圈,8秒,企入面嘅怪每0.6秒回6血);殺咗佢都唔會即刻消失——拉啲怪出個圈打,或者盡快殺佢
     if(adx<350){ e.vx-=sg*t.spd*0.09; } else if(adx>550){ e.vx+=sg*t.spd*0.08; }
