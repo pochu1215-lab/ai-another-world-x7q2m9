@@ -1386,8 +1386,11 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     e.dsC=(e.dsC||0)-dt;
     if(P.weapon&&!(e.dsC>0)&&!P.dead&&Math.abs((P.x+P.w/2)-(e.x+e.w/2))<(e.w+P.w)/2+6&&Math.abs((P.y+P.h/2)-(e.y+e.h/2))<(e.h+P.h)/2+6){ e.dsC=8; const wid=P.weapon; P.weapon=null; drops.push({kind:'wpn',wid:wid,x:e.x,y:e.y-10,vy:-9,vx:(P.x<e.x?-1:1)*14,life:120}); floatText(P.x,P.y-46,'武器打甩咗!執返佢!','#ffe066',16); sfx('hit'); saveDirty=true; }
     aiPhys(e); return; }
-  if(t.ai==='golem'&&!town){   // 冰岩傀儡(改造):唔受擊退唔跳起;行得越耐越快(動能每秒+0.1,最多+1.6),俾人打中就散晒——唔好俾佢加速埋身
+  if(t.ai==='golem'&&!town){   // 冰岩傀儡(改造):唔受擊退唔跳起;行得越耐越快(動能每秒+0.1,最多+1.6),俾人打中就散晒;動能儲到1.2以上佢會冒冰霧,呢個時候撞到你就全力衝撞(攻+6固定,2秒冷卻),撞完動能歸零彈退——見佢冰霧大噴就要拉開
     e.face=sg; if(adx>30){ e.vx+=sg*(t.spd+(e.gmS||0))*0.12; e.gmS=Math.min(1.6,(e.gmS||0)+dt*0.1); }
+    e.gmC=(e.gmC||0)-dt;
+    if((e.gmS||0)>=1.2){ if(Math.random()<0.3) spawnSparks(e.x+e.w/2,e.y+e.h*0.4,'#bae6fd',1,2);
+      if(e.gmC<=0&&adx<(e.w+P.w)/2+10&&Math.abs(P.y-e.y)<60){ e.gmC=2; e.gmS=0; e.vx*=-0.3; hurtPlayer(t.atk+6,false,sg); floatText(P.x,P.y-46,'全力衝撞!','#bae6fd',15); spawnSparks(P.x+P.w/2,P.y+P.h/2,'#bae6fd',6,4); sfx('hit'); shake=Math.max(shake||0,5); } }
     aiPhys(e); return; }
   if(t.ai==='blind'&&!town){   // 盲目蛾:高速撲向塊面;掂到你會失明2.5秒(得返個小光圈),6秒內唔會再致盲——唔好俾佢掂到
     e.face=sg; if(adx>26) e.vx+=sg*t.spd*0.14;
