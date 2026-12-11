@@ -2065,6 +2065,7 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     e.vx=e.dr*t.spd; e.face=e.dr; if(e.onG&&e.y>=GROUND_Y-e.h-2){ e.vy=-8.5; }
     aiPhys(e); e.vx=e.dr*t.spd; return; }
   if(t.ai==='manaeater'&&!town){   // 噬魔靈:保持距離放紫色慢彈,中咗除咗受傷,仲會吞走你固定40點魔力(唔係百分比)——跳開或者近身打佢,魔力技要慳住用
+    if(P.mp<20&&!(e.cast>0)){ e.cd=Math.max(0,(e.cd??1.5)-dt); e.vx=adx<200?-sg*t.spd:0; aiPhys(e); return; }
     if(adx<t.rng-90) e.vx-=sg*t.spd*0.12; else if(adx>t.rng+70) e.vx+=sg*t.spd*0.1;
     e.face=sg; e.cd=(e.cd===undefined?1.5+Math.random()*2:e.cd)-dt;
     if(!(e.cast>0)&&e.cd<=0&&adx<t.rng+160){ e.cast=0.6; e.cd=t.cdT; }
