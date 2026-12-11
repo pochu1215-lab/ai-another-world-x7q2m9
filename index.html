@@ -2032,6 +2032,7 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if(e.x<=40) e.vx=Math.abs(e.vx); if(e.x>=WORLD_W-40) e.vx=-Math.abs(e.vx);
     aiPhys(e); return; }
   if(t.ai==='thornbeast'){   // 荊棘獸:慢慢行埋嚟,近戰打佢會反傷你固定14(0.5秒一次,穿防),所以用魔力技/遠攻打佢;魔力技打佢冇反傷
+    if(!town&&e._tk>time){ e.vx=adx<110?-sg*t.spd:0; aiPhys(e); return; }
     if(!town&&adx>34) e.vx+=sg*t.spd*0.1; e.face=sg;
     aiPhys(e); return; }
   if(t.ai==='slower'&&!town){   // 遲緩靈:保持距離,每3.2秒射一發綠色慢彈,中咗除咗受傷仲會令你移動速度變成固定2.4(平時4.6)3秒——跳開,或者衝刺(如果有)。中咗慢(slowT)嗰陣佢會即刻轉性:收起彈,加速撲埋嚟重擊ATK+6固定(趁慢重擊!),慢完先退回原位
