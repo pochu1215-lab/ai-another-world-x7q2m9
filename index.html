@@ -967,9 +967,10 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if(Math.random()<0.3) spawnSparks(e.x+e.w/2,e.y+e.h/2,'#fda4af',1,2);
     if(e.fakeT<=0){ spawnRing(e.x+e.w/2,e.y+e.h/2,'#ff5252'); spawnSparks(e.x+e.w/2,e.y+e.h/2,'#ff9f43',18,6); shake=Math.max(shake||0,5); if(!P.dead&&Math.hypot(P.x-(e.x+e.w/2),(P.y+P.h/2)-(e.y+e.h/2))<130) hurtPlayer(Math.round(t.atk*0.8),false,0); enemies.splice(enemies.indexOf(e),1); return; }
     aiPhys(e); return; }
-  if(t.ai==='confuse'&&!town){   // 惑心魔:中距離放粉紫彈,中咗除咗受傷,仲會惑心2秒(你嘅左右方向調轉)——跳開,或者近身逼佢
+  if(t.ai==='confuse'&&!town){   // 惑心魔:中距離放粉紫彈,中咗除咗受傷,仲會惑心2秒(你嘅左右方向調轉);你中咗惑心嗰2秒佢會每1.2秒閃一次去你背後(惑弄!),兼施法加快1.6倍——跳開,或者近身逼佢
     if(adx<230){ e.vx-=sg*t.spd*0.09; e.face=-sg; } else if(adx>370){ e.vx+=sg*t.spd*0.08; e.face=sg; }
-    e.cd=(e.cd===undefined?2:e.cd)-dt;
+    e.cd=(e.cd===undefined?2:e.cd)-dt*(confT>0?1.6:1);   // 惑心期間施法加快
+    if(confT>0){ e.cfB=(e.cfB||0)-dt; if(e.cfB<=0&&adx<500){ e.cfB=1.2; const ox=e.x; e.x=clamp(P.x-sg*260,16,WORLD_W-16); e.vx=0; spawnRing(ox,e.y+e.h/2,'#f0abfc'); spawnRing(e.x,e.y+e.h/2,'#f0abfc'); floatText(e.x,e.y-24,'惑弄!','#f0abfc',13); } }
     if(e.cd<=0&&adx<420){ e.cd=t.cdT; const ox=e.x+sg*e.w/2, oy=e.y+e.h*0.4; eprojs.push({x:ox,y:oy,vx:sg*4.6,vy:0,r:9,t:3,dmg:t.atk,color:'#f0abfc',cnf:2}); spawnSparks(ox,oy,'#f0abfc',4,3); }
     aiPhys(e); return; }
   if(t.ai==='mirror'&&!town){   // 鏡影魔:照住你嘅動作嚟郁——你向佢行佢就向返你行,你退佢就退,你跳佢跟住跳;你唔郁佢都唔郁。離開650像素先會慢慢漂近
