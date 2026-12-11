@@ -1803,11 +1803,13 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     aiPhys(e); return; }
   if(t.ai==='venom'&&!town){   // 劇毒蛛:快速衝埋嚟,碰到你會中毒4秒(每0.5秒固定8傷,穿防)——中毒唔會疊,俾佢掂到就要拉開等毒散
     e.face=sg; if(adx>50) e.vx+=sg*t.spd*0.14; aiPhys(e); return; }
-  if(t.ai==='binder'&&!town){   // 影縛妖:保持距離放深紫彈,中咗除咗受傷,仲會影縛你1.5秒(唔郁得,可以跳同攻擊)——跳開,其他怪埋嚟就危險
-    if(adx<t.rng-90) e.vx-=sg*t.spd*0.12; else if(adx>t.rng+70) e.vx+=sg*t.spd*0.1;
+  if(t.ai==='binder'&&!town){   // 影縛妖:保持距離放深紫彈,中咗除咗受傷,仲會影縛你1.5秒;你一中影縛,佢即刻壓前(固定+0.8速),下一彈變「纏影重彈!」(更大更快,傷害固定+8)——企直线俾佢縛中嗰1.5秒係佢嘅爆發窗口
+    const rt=rootT>0;
+    if(rt){ if(adx>120) e.vx+=sg*(t.spd+0.8)*0.12; else e.vx*=0.8; }
+    else if(adx<t.rng-90) e.vx-=sg*t.spd*0.12; else if(adx>t.rng+70) e.vx+=sg*t.spd*0.1;
     e.face=sg; e.cd=(e.cd===undefined?1.5+Math.random()*2:e.cd)-dt;
-    if(!(e.cast>0)&&e.cd<=0&&adx<t.rng+160){ e.cast=0.6; e.cd=t.cdT; }
-    if(e.cast>0){ e.vx*=0.6; e.cast-=dt; if(Math.random()<0.6) spawnSparks(e.x,e.y+e.h*0.4,'#6d28d9',1,2); if(e.cast<=0){ e.cast=0; const ox=e.x+sg*e.w/2, oy=e.y+e.h*0.35, L=Math.hypot(P.x+P.w/2-ox,P.y+P.h/2-oy)||1; eprojs.push({x:ox,y:oy,vx:(P.x+P.w/2-ox)/L*3.6,vy:(P.y+P.h/2-oy)/L*3.6,r:8,t:4,dmg:t.atk,color:'#6d28d9',rot:1.5}); } }
+    if(!(e.cast>0)&&e.cd<=0&&adx<t.rng+160){ e.cast=0.6; e.cd=t.cdT; e.bdH=rt?1:0; }
+    if(e.cast>0){ e.vx*=0.6; e.cast-=dt; if(Math.random()<0.6) spawnSparks(e.x,e.y+e.h*0.4,'#6d28d9',1,2); if(e.cast<=0){ e.cast=0; const ox=e.x+sg*e.w/2, oy=e.y+e.h*0.35, L=Math.hypot(P.x+P.w/2-ox,P.y+P.h/2-oy)||1; if(e.bdH){ eprojs.push({x:ox,y:oy,vx:(P.x+P.w/2-ox)/L*4.4,vy:(P.y+P.h/2-oy)/L*4.4,r:12,t:4,dmg:t.atk+8,color:'#a78bfa',rot:1.5}); floatText(e.x,e.y-26,'纏影重彈!','#a78bfa',13); } else { eprojs.push({x:ox,y:oy,vx:(P.x+P.w/2-ox)/L*3.6,vy:(P.y+P.h/2-oy)/L*3.6,r:8,t:4,dmg:t.atk,color:'#6d28d9',rot:1.5}); } } }
     aiPhys(e); return; }
   if(t.ai==='screamer'&&!town){   // 尖嘯魔:追你,埋身200內蓄勢0.7秒(粉圈)之後尖叫,中咗你會恐懼失控向後走1.5秒——保持距離,或者趁佢蓄勢打死佢
     e.face=sg; if(adx>160) e.vx+=sg*t.spd*0.1;
