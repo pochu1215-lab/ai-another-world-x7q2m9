@@ -1297,11 +1297,11 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
         if(pk){ P.pots[pk]--; e.ptCd=8; e.ptF=6; e.hp=Math.min(e.maxhp,e.hp+pv); saveDirty=true; floatText(e.x,e.y-26,'偷咗藥!+'+pv,'#fb7185',14); spawnSparks(e.x+e.w/2,e.y+e.h/2,'#fb7185',6,3); sfx('hit'); } } }
     aiPhys(e); return; }
   if(t.ai==='spring'&&!town){   // 彈甲魔:橡膠身體慢慢行埋嚟;你近戰每打佢一下,佢唔郁、反而彈你返轉頭(擊退轉移)——用魔法/遠攻,或者邊退邊打
-    e.face=sg; if(adx>36) e.vx+=sg*t.spd*0.14;
-    e.spC=(e.spC===undefined?5:e.spC)-dt; if(e.spC<0)e.spC=0;   // 第二層:每6秒蓄力(黃閃預警0.7秒),成個彈埋嚟你頭頂,落地震地固定傷(t.atk+6,地面130px內)——見到黃閃就行開
-    if(e.spL){ if(e.onG){ e.spL=0; spawnRing(e.x+e.w/2,GROUND_Y,'#fbbf24'); sfx('hit'); if(P.onGround&&Math.abs(P.y-e.y)<90&&adx<130){ hurtPlayer(t.atk+6); } } }
-    else if(e.spC===0&&adx<420){ e.spC=6; e.spL=1; e.vy=-13; e.vx=sg*t.spd*3.4; floatText(e.x,e.y-24,'彈!','#fde047',15); sfx('swing'); }
-    else if(e.spC<=0.7&&adx<420&&Math.random()<0.25){ spawnSparks(e.x+e.w/2,e.y+e.h/2,'#fde047',1,1); }
+    e.spC=(e.spC===undefined?5:e.spC)-dt; if(e.spC<0)e.spC=0;   // 第二層:每6秒蓄力(黃閃預警0.7秒),瞄準你成個彈過嚟,落地震地固定傷(t.touch+6,地面140px內)——見到黃閃就行開
+    if(e.spL){ if(!e.onG){ e.vx=e.spV; } else { e.spL=0; spawnRing(e.x+e.w/2,GROUND_Y,'#fbbf24'); sfx('hit'); if(P.onGround&&Math.abs(P.y-e.y)<90&&adx<140){ hurtPlayer(t.touch+6); } } }
+    else { e.face=sg; if(adx>36) e.vx+=sg*t.spd*0.14;
+      if(e.spC===0&&adx<420){ e.spC=6; e.spL=1; e.vy=-13; e.spV=clamp((P.x-e.x)/38,-14,14); e.vx=e.spV; floatText(e.x,e.y-24,'彈!','#fde047',15); sfx('swing'); }
+      else if(e.spC<=0.7&&adx<420&&Math.random()<0.25){ spawnSparks(e.x+e.w/2,e.y+e.h/2,'#fde047',1,1); } }
     aiPhys(e); return; }
   if(t.ai==='rust'&&!town){   // 蝕劍魔:慢慢行埋嚟;你近戰每打佢一下,你嘅武器額外銹蝕3點耐久(銹到0會碎)——用魔法/遠攻,或者接受維修費
     e.face=sg; if(adx>36) e.vx+=sg*t.spd*0.13; aiPhys(e); return; }
