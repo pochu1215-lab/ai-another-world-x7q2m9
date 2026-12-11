@@ -2082,6 +2082,7 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
   if(t.ai==='leech'&&!town){   // 吸血蛭:跳埋身就吸住你(4秒,每秒固定傷害,冇擊退),吸住嗰陣佢跟住你走,打爛佢(用近戰/魔力技)就甩得到;冇打爛佢4秒後自己鬆開
     e.face=sg; e.touchCd=9;
     if(e.att>0){ e.att-=dt; if(P.dead||e.att<=0){ e.att=0; e.rcd=3; } else { e.x=P.x+P.w/2-e.w/2+sg*4; e.y=P.y+P.h*0.4; e.vx=e.vy=0; e.tk=(e.tk===undefined?1:e.tk)-dt; if(e.tk<=0){ e.tk=1; hurtPlayer(t.atk,false,0); spawnSparks(P.x,P.y+P.h*0.4,'#dc2626',4,3); } return; } }
+    if(e.rcd>0){ e.rcd=Math.max(0,e.rcd-dt); e.vx=adx<150?-sg*(t.spd+0.8):0; aiPhys(e); return; }
     e.rcd=Math.max(0,(e.rcd||0)-dt); e.vx+=sg*t.spd*0.1; if(e.onG&&adx<260&&Math.random()<0.03){ e.vy=-6; e.vx=sg*5; }
     if(e.rcd<=0&&!P.dead&&Math.abs(P.x+P.w/2-(e.x+e.w/2))<P.w/2+e.w/2+6&&Math.abs(P.y+P.h/2-(e.y+e.h/2))<P.h/2+e.h/2){ e.att=4; e.tk=0.5; floatText(P.x,P.y-24,'被吸住!打爛佢','#dc2626',15); }
     aiPhys(e); return; }
