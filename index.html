@@ -1702,10 +1702,14 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if(e.sw<=0){ e.sw=7; e.wn=0; if(adx<520){ const px=P.x; P.x=clamp(e.x,16,WORLD_W-16); e.x=clamp(px,16,WORLD_W-16); P.vx=0; e.vx=0; e.touchCd=0.6; spawnSparks(P.x,P.y+P.h/2,'#fb923c',10,4); spawnSparks(e.x,e.y+e.h/2,'#fb923c',10,4); } }
     aiPhys(e); return; }
   if(t.ai==='silencer'&&!town){   // 沉默魔:保持距離放粉紅彈,中咗除咗受傷,仲會沉默你2.5秒(用唔到魔力技,基本攻擊照常)——跳開,或者近身逼佢
-    if(adx<t.rng-90) e.vx-=sg*t.spd*0.12; else if(adx>t.rng+70) e.vx+=sg*t.spd*0.1;
+    const sil=silT>0;
+    if(sil){ if(adx>40) e.vx+=sg*(t.spd+1.0)*0.14; else e.vx*=0.8; }
+    else if(adx<t.rng-90) e.vx-=sg*t.spd*0.12; else if(adx>t.rng+70) e.vx+=sg*t.spd*0.1;
     e.face=sg; e.cd=(e.cd===undefined?1.5+Math.random()*2:e.cd)-dt;
     if(!(e.cast>0)&&e.cd<=0&&adx<t.rng+160){ e.cast=0.6; e.cd=t.cdT; }
     if(e.cast>0){ e.vx*=0.6; e.cast-=dt; if(Math.random()<0.6) spawnSparks(e.x,e.y+e.h*0.4,'#e879f9',1,2); if(e.cast<=0){ e.cast=0; const ox=e.x+sg*e.w/2, oy=e.y+e.h*0.35, L=Math.hypot(P.x+P.w/2-ox,P.y+P.h/2-oy)||1; eprojs.push({x:ox,y:oy,vx:(P.x+P.w/2-ox)/L*3.6,vy:(P.y+P.h/2-oy)/L*3.6,r:8,t:4,dmg:t.atk,color:'#e879f9',sil:2.5}); } }
+    e.silC=(e.silC||0)-dt;
+    if(sil&&adx<56&&e.silC<=0){ e.silC=0.9; hurtPlayer(26,false,sg); floatText(P.x,P.y-46,'趁啞打劫!','#e879f9',15); spawnSparks(P.x+P.w/2,P.y+P.h/2,'#e879f9',4,3); sfx('hit'); }   // 沉默追打:你一被沉默佢就收起初射程衝埋嚟揈短杖(26固定,0.9秒)
     aiPhys(e); return; }
   if(t.ai==='rewinder'&&!town){   // 回溯者:每6秒(紫圈預告0.6秒)時間倒流——返到3秒前嘅位置同血量(如果而家血量低過3秒前);要一口氣打死佢,或者喺佢倒流前一刻打
     e.face=sg; e.vx+=sg*t.spd*0.1;
