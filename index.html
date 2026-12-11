@@ -1305,7 +1305,11 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
       else if(e.spC<=0.7&&adx<420&&Math.random()<0.25){ spawnSparks(e.x+e.w/2,e.y+e.h/2,'#fde047',1,1); } }
     aiPhys(e); return; }
   if(t.ai==='rust'&&!town){   // 蝕劍魔:慢慢行埋嚟;你近戰每打佢一下,你嘅武器額外銹蝕3點耐久(銹到0會碎)——用魔法/遠攻,或者接受維修費
-    e.face=sg; if(adx>36) e.vx+=sg*t.spd*0.13; aiPhys(e); return; }
+    e.face=sg; if(adx>36) e.vx+=sg*t.spd*0.13;
+    const wd=P.weapon?(P.weapons[P.weapon]===undefined?999:P.weapons[P.weapon]):999;   // 第二層:你手上武器耐久低過100,佢聞到鏽味暴走——固定加速一倍,380px內每2.5秒短衝;維修或者換武器佢就靜返
+    if(wd<100){ if(!e.rsF){ e.rsF=1; floatText(e.x,e.y-24,'聞到鏽味!','#f97316',14); sfx('hit'); } e.vx+=sg*t.spd*0.13; e.rsL=(e.rsL===undefined?1.5:e.rsL)-dt; if(e.rsL<=0&&adx<380){ e.rsL=2.5; e.vx=sg*t.spd*3.2; sfx('swing'); } }
+    else e.rsF=0;
+    aiPhys(e); return; }
   if(t.ai==='acid'&&!town){   // 酸蝕魔:慢慢行埋嚟;你每打佢一下佢腳底就漏一潭酸(企喺酸度持續受固定傷)——打吓走吓,或者遠攻屈佢
     e.face=sg; if(adx>36) e.vx+=sg*t.spd*0.13; aiPhys(e); return; }
   if(t.ai==='offshy'&&!town){   // 幕後鬼:喺鏡頭入面就扮雕像唔郁;一離開鏡頭邊就高速摸埋嚟(咬落好痛)——望實佢用遠攻,或者行開引佢郁先埋身打
