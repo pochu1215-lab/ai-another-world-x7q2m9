@@ -737,12 +737,16 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if(e.face===undefined||e.face===0) e.face=sg;
     if(e.face!==sg){ if(e.tt===undefined) e.tt=0.9; e.tt-=dt; if(e.tt<=0){ e.face=sg; e.tt=undefined; } } else e.tt=undefined;
     aiPhys(e); return; }
-  if(t.ai==='healer'){   // 治療靈:企後排,俾友軍每3.5秒回固定血(0.8秒蓄力),見你近就退——先殺佢
+  if(t.ai==='healer'){   // 治療靈:企後排,俾友軍每3.5秒回固定血(0.8秒蓄力),見你近就退——先殺佢;但你一補血(560px內一回>20血),佢呷醋發怒3秒(「唔准補血!」):停止補友軍,反追你(固定+1.2),0.9秒一記「搶血拳!」咬(傷害固定+6)
     let al=null,bd=1e9; for(const q of enemies){ if(q===e||q.hid||q.t.ai==='healer'||q.hp>=q.maxhp) continue; const d=Math.abs(q.x-e.x); if(d<450&&d<bd){ bd=d; al=q; } }
-    if(!town){ if(adx<220) e.vx-=sg*t.spd*0.12; else if(al&&bd>120) e.vx+=(al.x>e.x?1:-1)*t.spd*0.1; }
+    if(e._hl===undefined) e._hl=P.hp;
+    if(!town&&P.hp>e._hl+20&&adx<560&&!(e.hlR>0)){ e.hlR=3; floatText(e.x,e.y-30,'唔准補血!','#ff8080',14); spawnSparks(e.x,e.y+e.h/2,'#ff8080',5,3); }
+    e._hl=P.hp;
+    if(!town){ if(e.hlR>0){ e.vx+=sg*(t.spd+1.2)*0.12; e.face=sg; } else if(adx<220) e.vx-=sg*t.spd*0.12; else if(al&&bd>120) e.vx+=(al.x>e.x?1:-1)*t.spd*0.1; }
     e.face=sg; e.cd=(e.cd===undefined?2:e.cd)-dt;
-    if(!(e.cast>0)&&e.cd<=0&&al&&!town){ e.cast=0.8; e.tg=al; e.cd=t.cdT; }
+    if(!(e.cast>0)&&e.cd<=0&&al&&!town&&!(e.hlR>0)){ e.cast=0.8; e.tg=al; e.cd=t.cdT; }
     if(e.cast>0){ e.vx*=0.7; e.cast-=dt; if(e.cast<=0){ e.cast=0; const q=e.tg; if(q&&enemies.includes(q)&&q.hp>0){ const h=Math.round(t.atk*4); q.hp=Math.min(q.maxhp,q.hp+h); floatText(q.x,q.y-24,'+'+h,'#7ef0b0',14); spawnRing(q.x,q.y+q.h/2,'#7ef0b0'); } } }
+    if(e.hlR>0){ e.hlR-=dt; e.hlC=(e.hlC||0)-dt; if(!town&&adx<=56&&e.hlC<=0){ e.hlC=0.9; hurtPlayer(t.atk+6,false,sg); floatText(P.x,P.y-46,'搶血拳!','#ff8080',13); spawnSparks(P.x,P.y+P.h/2,'#ff8080',4,3); sfx('hit'); } }
     aiPhys(e); return; }
   if(t.ai==='blinker'){   // 幻影刺客:慢行近你,每4.5秒閃現(0.5秒紫圈預警)去你背後
     if(!town) e.vx+=sg*t.spd*0.08; e.face=sg;
