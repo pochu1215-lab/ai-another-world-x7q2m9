@@ -2003,6 +2003,7 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     e.face=sg; e.vx+=sg*t.spd*0.1;
     e.hq=e.hq||[]; e.hs=(e.hs||0)-dt; if(e.hs<=0){ e.hs=0.5; e.hq.push({x:e.x,hp:e.hp}); if(e.hq.length>6) e.hq.shift(); }
     e.rw=(e.rw===undefined?4+Math.random()*2:e.rw)-dt;
+    if(e.rw<=0.6) e.vx=0; // 回溯前停步
     if(e.rw<=0.6&&e.rw>0){ if(Math.random()<0.5) spawnSparks(e.x,e.y+e.h/2,'#a5b4fc',1,2); if(!e.wn){ e.wn=1; floatText(e.x,e.y-28,'時間倒流!','#a5b4fc',15); spawnRing(e.x,e.y+e.h/2,'#a5b4fc'); } }
     if(e.rw<=0){ e.rw=6; e.wn=0; const o=e.hq[0]; if(o){ spawnSparks(e.x,e.y+e.h/2,'#a5b4fc',8,4); e.x=o.x; if(o.hp>e.hp) e.hp=Math.min(e.maxhp,o.hp); spawnSparks(e.x,e.y+e.h/2,'#a5b4fc',8,4); e.hq=[]; } }
     aiPhys(e); return; }
