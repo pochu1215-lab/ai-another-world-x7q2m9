@@ -3177,12 +3177,12 @@ function buyWA(i){
     if(P.weapons[w.id]!==undefined){ P.weapon=w.id; floatText(P.x,P.y-60,'裝備咗 '+w.n,'#ffe066'); saveGame(); return; }
     if(P.gold<w.price){ floatText(P.x,P.y-60,'金幣唔夠','#ff6b6b'); return; }
     if(w.mat&&(P.frost||0)<w.mat){ floatText(P.x,P.y-60,'需要霜晶×'+w.mat+'(依家 '+(P.frost||0)+')','#ffb86b'); return; }
-    if(w.mat) P.frost-=w.mat;
-    if(w.emat&&(P.ember||0)<w.emat){ floatText(P.x,P.y-60,'需要炎晶×'+w.emat+'(依家 '+(P.ember||0)+')','#ffb86b'); return; }
-    if(w.emat) P.ember-=w.emat;
-    if(w.smat&&(P.storm||0)<w.smat){ floatText(P.x,P.y-60,'需要雷核×'+w.smat+'(依家 '+(P.storm||0)+')','#ffb86b'); return; }
-    if(w.smat) P.storm-=w.smat;
-    P.gold-=w.price; P.weapons[w.id]=w.dur; P.weapon=w.id;
+                       if(w.emat&&(P.ember||0)<w.emat){ floatText(P.x,P.y-60,'需要炎晶×'+w.emat+'(依家 '+(P.ember||0)+')','#ffb86b'); return; }
+                       if(w.smat&&(P.storm||0)<w.smat){ floatText(P.x,P.y-60,'需要雷核×'+w.smat+'(依家 '+(P.storm||0)+')','#ffb86b'); return; }
+                       if(w.mat) P.frost-=w.mat;
+                       if(w.emat) P.ember-=w.emat;
+                       if(w.smat) P.storm-=w.smat;
+                       P.gold-=w.price; P.weapons[w.id]=w.dur; P.weapon=w.id;
     floatText(P.x,P.y-60,'買咗並裝備 '+w.n,'#ffe066'); saveGame(); return; }
   const j=i-WEAPONS.length;
   if(j<ARMORS.length){ const a=ARMORS[j];
@@ -3190,12 +3190,12 @@ function buyWA(i){
     if(P.armors[a.id]){ P.armor=a.id; floatText(P.x,P.y-60,'著咗 '+a.n,'#ffe066'); saveGame(); return; }
     if(P.gold<a.price){ floatText(P.x,P.y-60,'金幣唔夠','#ff6b6b'); return; }
     if(a.mat&&(P.frost||0)<a.mat){ floatText(P.x,P.y-60,'需要霜晶×'+a.mat+'(依家 '+(P.frost||0)+')','#ffb86b'); return; }
-    if(a.mat) P.frost-=a.mat;
-    if(a.emat&&(P.ember||0)<a.emat){ floatText(P.x,P.y-60,'需要炎晶×'+a.emat+'(依家 '+(P.ember||0)+')','#ffb86b'); return; }
-    if(a.emat) P.ember-=a.emat;
-    if(a.smat&&(P.storm||0)<a.smat){ floatText(P.x,P.y-60,'需要雷核×'+a.smat+'(依家 '+(P.storm||0)+')','#ffb86b'); return; }
-    if(a.smat) P.storm-=a.smat;
-    P.gold-=a.price; P.armors[a.id]=true; P.armor=a.id;
+                      if(a.emat&&(P.ember||0)<a.emat){ floatText(P.x,P.y-60,'需要炎晶×'+a.emat+'(依家 '+(P.ember||0)+')','#ffb86b'); return; }
+                      if(a.smat&&(P.storm||0)<a.smat){ floatText(P.x,P.y-60,'需要雷核×'+a.smat+'(依家 '+(P.storm||0)+')','#ffb86b'); return; }
+                      if(a.mat) P.frost-=a.mat;
+                      if(a.emat) P.ember-=a.emat;
+                      if(a.smat) P.storm-=a.smat;
+                      P.gold-=a.price; P.armors[a.id]=true; P.armor=a.id;
     floatText(P.x,P.y-60,'買咗並著上 '+a.n,'#ffe066'); saveGame(); return; }
   if(i===WEAPONS.length+ARMORS.length){ // 鐵匠修理:耐久差額×2金
   if(!P.weapon){ floatText(P.x,P.y-60,'冇裝備武器','#ffb86b'); return; }
