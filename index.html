@@ -1171,8 +1171,11 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     e.dAcc=(e.dAcc||0)+Math.abs(e.vx); e.gr=(e.gr||0);
     if(e.dAcc>=100&&e.gr<10){ e.dAcc=0; e.gr++; e.t.atk+=2; e.hp+=40; e.maxhp+=40; e.w+=1.5; e.h+=1.5; if(e.gr===10) floatText(e.x,e.y-30,'最大雪球!','#e2e8f0',14); else if(e.gr%3===0) spawnRing(e.x+e.w/2,e.y+e.h/2,'#e2e8f0'); }
     aiPhys(e); return; }
-  if(t.ai==='shredder'&&!town){   // 破甲蠍:追你鉗你,中咗會破甲5秒(防固定-12)——嗰5秒全部敵人打你都痛啲,中咗就拉開等回復
-    e.face=sg; if(adx>50) e.vx+=sg*t.spd*0.14; aiPhys(e); return; }
+  if(t.ai==='shredder'&&!town){   // 破甲蠍:追你鉗你,中咗會破甲5秒(防固定-12);你破甲緊嗰陣佢會暴走:速度+0.6(固定),仲會用尾針追打(0.9秒一下,26固定傷,「破防追打!」橙字)——中咗破甲即刻拉開等回復
+    e.face=sg; const sh=shredT>0;
+    if(adx>50) e.vx+=sg*(t.spd+(sh?0.6:0))*0.14;
+    if(sh){ e.sdC=(e.sdC||0)-dt; if(adx<=56&&e.sdC<=0){ e.sdC=0.9; hurtPlayer(26,false,sg); floatText(e.x,e.y-24,'破防追打!','#f97316',13); spawnSparks(P.x+P.w/2,P.y+P.h/2,'#f97316',4,3); sfx('hit'); } }
+    aiPhys(e); return; }
   if(t.ai==='thunder'&&!town){   // 落雷師:保持距離,每4.5秒標記你企緊嘅位(黃圈0.9秒)然後落雷打嗰個位(唔追蹤)——見到黃圈即刻行開
     if(adx<t.rng-90) e.vx-=sg*t.spd*0.12; else if(adx>t.rng+70) e.vx+=sg*t.spd*0.1;
     e.face=sg; e.cd=(e.cd===undefined?2+Math.random()*2:e.cd)-dt;
