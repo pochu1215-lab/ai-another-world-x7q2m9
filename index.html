@@ -1177,8 +1177,12 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
       for(let k=-2;k<=2;k++){ const a=base+k*0.16; eprojs.push({x:ox,y:oy,vx:Math.cos(a)*4.2,vy:Math.sin(a)*4.2,r:7,t:2.4,dmg:t.atk,color:'#f472b6'}); }
       spawnSparks(ox,oy,'#f472b6',6,4); } }
     aiPhys(e); return; }
-  if(t.ai==='anticure'&&!town){   // 禁療妖:後排禁療彈(中咗固定4秒補唔到血:藥水/治療技/自然回復全封),你近就退——先殺佢
-    if(adx<200){ e.vx-=sg*t.spd*0.10; e.face=-sg; } else if(adx>(t.rng||380)-40){ e.vx+=sg*t.spd*0.08; e.face=sg; }
+  if(t.ai==='anticure'&&!town){   // 禁療妖:後排禁療彈(中咗固定4秒補唔到血:藥水/治療技/自然回復全封),你近就退;但你一中禁療,佢即刻反撲埋身(速度固定+1.0,「趁虛!」),0.9秒一記「落井下石!」咬(傷害固定+6)——中咗禁療唔好追佢,拉開等過咗先好埋去
+    const nh=nohealT>0;
+    if(nh){ e.face=sg; if(adx>56) e.vx+=sg*(t.spd+1.0)*0.12;
+      e.acC=(e.acC||0)-dt; if(adx<=56&&e.acC<=0){ e.acC=0.9; hurtPlayer(t.atk+6,false,sg); floatText(P.x,P.y-46,'落井下石!','#b5e48c',13); spawnSparks(P.x,P.y+P.h/2,'#b5e48c',4,3); sfx('hit'); }
+      if(adx>200&&Math.random()<0.02) floatText(e.x,e.y-24,'趁虛!','#b5e48c',12);
+    } else if(adx<200){ e.vx-=sg*t.spd*0.10; e.face=-sg; } else if(adx>(t.rng||380)-40){ e.vx+=sg*t.spd*0.08; e.face=sg; }
     e.cd=(e.cd===undefined?1.5:e.cd)-dt;
     if(e.cd<=0&&adx<(t.rng||380)){ e.cd=t.cdT; const ox=e.x+sg*e.w/2, oy=e.y+e.h*0.3; eprojs.push({x:ox,y:oy,vx:sg*4.6,vy:clamp((P.y+P.h/2-oy)/40,-1.5,1.5),r:8,t:2.2,dmg:t.atk,color:'#b5e48c',cure:1}); spawnSparks(ox,oy,'#b5e48c',4,3); }
     aiPhys(e); return; }
