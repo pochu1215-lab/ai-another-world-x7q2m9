@@ -2018,7 +2018,8 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if(e.hx===undefined) e.hx=e.x; const inside=Math.abs(P.x-e.hx)<t.terr&&!P.dead;
     if(town){ aiPhys(e); return; }
     e.sc=(e.sc||0)-dt; if(e.sc<=0){ e.sc=0.25; spawnSparks(e.hx-t.terr,GROUND_Y-8,'#fbbf24',1,1); spawnSparks(e.hx+t.terr,GROUND_Y-8,'#fbbf24',1,1); }
-    if(inside){ e.vx+=sg*t.spd*0.1; e.face=sg; if(!e.al){ e.al=1; floatText(e.x,e.y-26,'入咗佢地盤!','#fbbf24',14); } }
+    if(inside||Math.abs(e.hx-e.x)>20) e.rt=-dt; // 未返到屋企唔回血
+      if(inside){ e.vx+=sg*t.spd*0.1; e.face=sg; if(!e.al){ e.al=1; floatText(e.x,e.y-26,'入咗佢地盤!','#fbbf24',14); } }
     else { e.al=0; const dh=e.hx-e.x; if(Math.abs(dh)>20){ e.vx+=Math.sign(dh)*t.spd*0.06; e.face=Math.sign(dh); } else e.vx*=0.5; e.rt=(e.rt||0)+dt; if(e.rt>=1){ e.rt=0; e.hp=Math.min(e.maxhp,e.hp+5); } }
     aiPhys(e); return; }
   if(t.ai==='scavenger'){   // 拾荒鼠:專執地上嘅金幣(你打死怪跌低嗰啲),執咗就即刻逃走——打死佢會跌返晒佢執咗嘅金幣(同小偷一樣);冇金幣就離你遠啲遊蕩
