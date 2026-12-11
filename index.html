@@ -2010,6 +2010,8 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
   if(t.ai==='twin'&&!town){   // 雙生魔:成對出現(會自動生出另一隻);其中一隻死咗,仲生存嗰隻會暴怒:加速(固定+1.6)同每2.5秒向你射3發扇形彈——要同時間打死,或者拉開佢哋
     if(e.tw===undefined&&!e.owner){ e.tw=null; if(enemies.length<36){ const p={t,x:clamp(e.x+(Math.random()<0.5?-90:90),60,WORLD_W-60),y:e.y,w:e.w,h:e.h,vx:0,vy:0,hp:e.hp,maxhp:e.maxhp,face:e.face,touchCd:0,hurtT:0,phase:Math.random()*6.28,tele:0,xpPool:e.xpPool,tw:e}; enemies.push(p); e.tw=p; } }
     const alive=e.tw&&enemies.includes(e.tw)&&e.tw.hp>0;
+    if(alive&&e.twRear===undefined){ e.twRear=false; e.tw.twRear=true; }
+    if(alive&&e.twRear&&!e.en){ const tx=clamp(e.tw.x+(P.x<e.tw.x?140:-140),32,WORLD_W-32); const dd=tx-e.x; e.vx=Math.abs(dd)>16?Math.sign(dd)*t.spd:0; e.face=sg; aiPhys(e); return; }
     if(e.tw&&!alive&&!e.en){ e.en=1; floatText(e.x,e.y-28,'失去雙生!暴怒!','#f472b6',16); spawnRing(e.x,e.y+e.h/2,'#f472b6'); }
     const sp=t.spd+(e.en?1.6:0); e.vx+=sg*sp*0.1; e.face=sg;
     if(e.en){ e.cd=(e.cd===undefined?1:e.cd)-dt; if(Math.random()<0.2) spawnSparks(e.x,e.y+e.h/2,'#f472b6',1,2);
