@@ -2059,7 +2059,8 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     e.face=sg; aiPhys(e); if(watched) e.vx=0; return; }
   if(t.ai==='pinball'){   // 彈跳球:唔理你,橫衝直撞一路彈(每1秒彈起一次,撞到地圖邊或者每3~6秒會反方向),碰到你就受傷——睇準佢彈嘅節奏跳過去,或者行開
     if(town){ aiPhys(e); return; }
-    e.dr=e.dr||(Math.random()<0.5?1:-1); e.tt=(e.tt===undefined?2+Math.random()*3:e.tt)-dt; if(e.tt<=0){ e.dr=-e.dr; e.tt=3+Math.random()*3; }
+    if(e.pbBrake>0){ e.pbBrake-=dt; e.vx=0; aiPhys(e); return; }
+    e.dr=e.dr||(Math.random()<0.5?1:-1); e.tt=(e.tt===undefined?2+Math.random()*3:e.tt)-dt; if(e.tt<=0){ e.dr=-e.dr; e.face=e.dr; e.tt=3+Math.random()*3; e.pbBrake=0.45; e.vx=0; floatText(e.x,e.y-24,'轉向!', '#fbbf24',13); aiPhys(e); return; }
     if(e.x<=60) e.dr=1; else if(e.x>=WORLD_W-60) e.dr=-1;
     e.vx=e.dr*t.spd; e.face=e.dr; if(e.onG&&e.y>=GROUND_Y-e.h-2){ e.vy=-8.5; }
     aiPhys(e); e.vx=e.dr*t.spd; return; }
