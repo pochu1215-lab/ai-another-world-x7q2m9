@@ -2023,7 +2023,7 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     else { e.al=0; const dh=e.hx-e.x; if(Math.abs(dh)>20){ e.vx+=Math.sign(dh)*t.spd*0.06; e.face=Math.sign(dh); } else e.vx*=0.5; e.rt=(e.rt||0)+dt; if(e.rt>=1){ e.rt=0; e.hp=Math.min(e.maxhp,e.hp+5); } }
     aiPhys(e); return; }
   if(t.ai==='scavenger'){   // 拾荒鼠:專執地上嘅金幣(你打死怪跌低嗰啲),執咗就即刻逃走——打死佢會跌返晒佢執咗嘅金幣(同小偷一樣);冇金幣就離你遠啲遊蕩
-    e.touchCd=9; const q=drops.filter(d=>d.kind==='gold'&&Math.abs(d.x-e.x)<520).sort((a,b)=>Math.abs(a.x-e.x)-Math.abs(b.x-e.x))[0];
+    e.touchCd=9; let q=null, bd=520; for(const d of drops){ if(d.kind!=='gold'||Math.abs(d.y-e.y)>=90) continue; const dd=Math.abs(d.x-e.x); if(dd<bd){ q=d; bd=dd; } }
     if(town){ aiPhys(e); return; }
     if(q&&!(e.loot>=2000)){ const dx=q.x-e.x; e.vx+=Math.sign(dx)*t.spd*0.12; e.face=Math.sign(dx)||e.face; if(Math.abs(dx)<22&&Math.abs((q.y||0)-e.y)<90){ e.loot=(e.loot||0)+q.amt; drops.splice(drops.indexOf(q),1); floatText(e.x,e.y-26,'執咗金幣!(打死佢搶返)','#fcd34d',14); spawnSparks(e.x,e.y+e.h/2,'#fcd34d',6,3); } }
     else if(adx<340){ e.vx-=sg*t.spd*0.14; e.face=-sg; }
