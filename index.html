@@ -1567,6 +1567,7 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     e.face=sg;
     const sp=Math.max(0.2,t.spd-(e.swN||0)*0.05);
     if(adx>40) e.vx+=sg*sp*0.08;
+    if((e.swN||0)>=8){ e.swN=4; e.w=t.w+12; e.h=t.h+12; floatText(e.x,e.y-24,'爆漿!','#38bdf8',15); sfx('hit'); spawnRing(e.x+e.w/2,e.y+e.h/2,'#38bdf8'); for(let k=0;k<6;k++){ const an=k*1.047; eprojs.push({x:e.x+e.w/2,y:e.y+e.h/2,vx:Math.cos(an)*4,vy:Math.sin(an)*4-2,r:7,t:2.5,dmg:t.atk,color:'#38bdf8'}); } }   // 第二層:脹滿8層「爆漿!」——向六方射6粒史萊姆彈(固定佢攻),縮返4層;亂刀斬大佢會被彈雨反噬
     aiPhys(e); return; }
   if(t.ai==='bide'&&!town){   // 伺機魔:埋身就舉刀蓄力(0.35秒金光);但你一開無敵幀(翻滾/技能)佢就扣住唔劈,等你無敵一完即刻落刀——閃避拖得慢佢,但閃避嘅無敵幀擋唔到佢嘅刀,要拉開距離先有用
     e.face=sg;
