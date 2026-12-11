@@ -1093,7 +1093,15 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     e.cd=(e.cd===undefined?2:e.cd)-dt;
     if(e.cd<=0&&adx<400){ e.cd=t.cdT; const ox=e.x+sg*e.w/2, oy=e.y+e.h*0.4; const col=e.ec||'#94a3b8'; const rr=e.ec?clamp(e.er,6,16):9; const vv=e.ec?clamp(e.ev*0.45,3,7):4.2; eprojs.push({x:ox,y:oy,vx:sg*vv,vy:0,r:rr,t:3,dmg:t.atk,color:col}); spawnSparks(ox,oy,col,4,3); }
     aiPhys(e); return; }
-  if(t.ai==='freezer'&&!town){   // 寒冰妖:中距離保持,3.6秒一粒寒冰彈,中咗凍結1.2秒(唔郁得、攻唔到)——見佢起手就跳/衝
+  if(t.ai==='freezer'&&!town){   // 寒冰妖:中距離保持,3.6秒一粒寒冰彈,中咗凍結1.2秒(唔郁得、攻唔到)——見佢起手就跳/衝;你被凍結嗰陣佢即刻改近戰處刑:撲埋嚟(速度+1.6固定),56像素內破冰重擊(攻+14固定,1秒冷卻)
+    if(frzT>0){
+      if(!(e.fzT>0)){ e.fzT=2; floatText(e.x,e.y-24,'處刑!','#7dd3fc',14); spawnSparks(e.x+e.w/2,e.y+8,'#7dd3fc',4,3); }
+      e.face=sg;
+      if(adx>56) e.vx+=sg*(t.spd+1.6)*0.14;
+      else { e.vx*=0.8; e.fzC=(e.fzC||0)-dt; if(e.fzC<=0){ e.fzC=1.0; hurtPlayer(t.atk+14,false,sg); floatText(P.x,P.y-46,'破冰重擊!','#7dd3fc',15); spawnSparks(P.x+P.w/2,P.y+P.h/2,'#7dd3fc',6,4); sfx('hit'); } }
+      aiPhys(e); return;
+    }
+    e.fzT=(e.fzT||0)-dt;
     if(adx<220){ e.vx-=sg*t.spd*0.09; e.face=-sg; } else if(adx>(t.rng||380)-40){ e.vx+=sg*t.spd*0.08; e.face=sg; }
     e.cd=(e.cd===undefined?2:e.cd)-dt;
     if(e.cd<=0&&adx<(t.rng||380)){ e.cd=t.cdT; const ox=e.x+sg*e.w/2, oy=e.y+e.h*0.4; eprojs.push({x:ox,y:oy,vx:sg*4.0,vy:0,r:8,t:3,dmg:t.atk,color:'#7dd3fc',frz:1}); spawnSparks(ox,oy,'#7dd3fc',4,3); }
