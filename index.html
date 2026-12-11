@@ -2058,7 +2058,7 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     const feared=fearT>0;   // 恐懼中嘅玩家嚇到亂走,冇辦法用目光定住窺視者(粉紅字「趁懼!」,+1.2 固定速度追殺)——中咗恐懼要即刻拉開,唔好以為望住佢就安全
     if(feared&&e.skF!==1){ e.skF=1; floatText(e.x,e.y-24,'趁懼!','#fda4af',14); }
     if(!feared) e.skF=0;
-    const watched=!feared&&(P.face===sg*-1)&&adx<900;   // sg=向玩家方向;玩家面向佢=玩家face同(佢→玩家)相反
+    const watched=!feared&&(P.face===sg*-1)&&adx<900&&Math.abs((P.y+P.h/2)-(e.y+e.h/2))<120;   // sg=向玩家方向;玩家面向佢=玩家face同(佢→玩家)相反
     if(watched){ e.vx=0; e.touchCd=Math.max(e.touchCd,0.3); if(Math.random()<0.08) spawnSparks(e.x,e.y+e.h*0.3,'#cbd5e1',1,1); }
     else e.vx=sg*(t.spd+(feared?1.2:0))*(adx>40?1:0);
     e.face=sg; aiPhys(e); if(watched) e.vx=0; return; }
