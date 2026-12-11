@@ -2048,7 +2048,7 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     if(adx<t.rng-90) e.vx-=sg*t.spd*0.12; else if(adx>t.rng+70) e.vx+=sg*t.spd*0.1;
     e.face=sg; e.cd=(e.cd===undefined?2+Math.random()*2:e.cd)-dt;
     if(!(e.cast>0)&&e.cd<=0&&adx<t.rng+240){ e.cast=0.7; e.cd=t.cdT; }
-    if(e.cast>0){ e.vx*=0.6; e.cast-=dt; if(Math.random()<0.6) spawnSparks(e.x,e.y+e.h/2,'#67e8f9',1,3); if(e.cast<=0){ e.cast=0; let best=null,bd=520; for(const q of enemies){ if(q===e||q.t.kid||q.t.ai==='warder'||q.t.ai==='decoy'||q.t.combo||q.t.boss||q.t.miniboss||!(q.wardUntil>time?false:true)) continue; const d=Math.abs(q.x-e.x); if(d<bd){ bd=d; best=q; } }
+    if(e.cast>0){ e.vx*=0.6; e.cast-=dt; if(Math.random()<0.6) spawnSparks(e.x,e.y+e.h/2,'#67e8f9',1,3); if(e.cast<=0){ e.cast=0; let best=null,bd=520; for(const q of enemies){ if(q===e||q.hp<=0||q.dead||q.hid||q.thrown||q.heldBy||q.t.kid||q.t.ai==='warder'||q.t.ai==='decoy'||q.t.combo||q.t.boss||q.t.miniboss||!(q.wardUntil>time?false:true)) continue; const d=Math.abs(q.x-e.x); if(d<bd){ bd=d; best=q; } }
       if(best){ best.wardUntil=time+6; floatText(best.x,best.y-30,'結界!','#67e8f9',15); spawnRing(best.x,best.y+best.h/2,'#67e8f9'); }
       else { const ox=e.x+sg*e.w/2, oy=e.y+e.h*0.35, L=Math.hypot(P.x+P.w/2-ox,P.y+P.h/2-oy)||1; eprojs.push({x:ox,y:oy,vx:(P.x+P.w/2-ox)/L*3.8,vy:(P.y+P.h/2-oy)/L*3.8,r:7,t:4,dmg:t.atk,color:'#67e8f9'}); } } }
     for(const q of enemies){ if(q.wardUntil>time&&Math.random()<0.03) spawnSparks(q.x,q.y+q.h/2,'#67e8f9',1,2); }
