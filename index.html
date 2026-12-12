@@ -2575,12 +2575,13 @@ addEventListener('keydown', e=>{
     return;
   }
   if(showStatus){
+    if(e.repeat) return;
     if(e.code==='KeyS'){ statusTab='skill'; }
     if(e.code==='KeyN'&&!e.repeat){ toggleGender(); }
     if(e.code==='KeyI'||e.code==='Escape'){ showStatus=false; }
     return;
   }
-  if(e.code==='KeyI'){ showStatus=true; statusTab='basic'; return; }
+  if(e.code==='KeyI'&&!e.repeat){ showStatus=true; statusTab='basic'; return; }
   if(e.code==='KeyL'&&!e.repeat){ showDex=true; return; }
   if(e.code==='Space'||e.code==='KeyJ'){ if(!e.repeat) doAttack(); }
   if(e.code==='KeyX'||e.code==='KeyK'){ if(!e.repeat) doSkill(1); }
@@ -3535,7 +3536,7 @@ function update(dt){
     if(latch.jump) doJump();
   }
   let mv=0;
-  if(!dlg&&!showTele&&!showScrolls&&!showDex){ if(keys['ArrowLeft']) mv-=1;
+  if(!dlg&&!showTele&&!showScrolls&&!showDex&&!showStatus){ if(keys['ArrowLeft']) mv-=1;
   if(keys['ArrowRight']) mv+=1; }
   const spd = slowT>0?2.4:4.6;   // 遲緩(固定速度2.4,唔係百分比)
   if(slowT>0){ slowT-=dt; if(inTown()||P.dead) slowT=0; if(Math.random()<0.12) spawnSparks(P.x,P.y+P.h,'#86efac',1,1); }
