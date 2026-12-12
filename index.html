@@ -2564,6 +2564,16 @@ addEventListener('keydown', e=>{
     if(e.code==='Escape'||e.code==='KeyE') showShop=false;
     return;
   }
+  if(showGuild){
+    if(e.repeat) return;
+    if(e.code==='Digit0'){ if(guildTab===1){ guildTab=0; guildPage=0; } else if(guildTab===2&&guildPage+1>=Math.ceil(GSK_KEYS.length/9)){ guildTab=0; guildPage=0; } else guildPage++; return; }
+    if(e.code==='Minus'){ guildTab=1; guildPage=0; return; }
+    if(e.code==='Equal'){ guildTab=2; guildPage=0; return; }
+    const gi=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code);
+    if(gi>=0) guildKey(gi,e.shiftKey);
+    if(e.code==='Escape'||e.code==='KeyE') showGuild=false;
+    return;
+  }
   if(showUlt){ const i=['Digit1','Digit2','Digit3'].indexOf(e.code); if(i>=0) ultKey(i); if(e.code==='Escape'||e.code==='KeyE'||e.code==='Digit0') showUlt=false; return; }
   if(showTele){ const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7'].indexOf(e.code); const tl=teleList(); if(!e.repeat&&i>=0&&tl[telePg*7+i]!==undefined) teleportTo(tl[telePg*7+i]); if(e.code==='ArrowRight'||e.code==='KeyD'||e.code==='PageDown') telePg=Math.min(telePg+1,Math.max(0,Math.ceil(tl.length/7)-1)); if(e.code==='ArrowLeft'||e.code==='KeyA'||e.code==='PageUp') telePg=Math.max(0,telePg-1); if(e.code==='Escape'||e.code==='KeyG'||e.code==='Digit0') showTele=false; return; }
   if(showQuest){ if(e.repeat) return; if(e.code==='Digit1') acceptQuest(); if(e.code==='Escape'||e.code==='KeyE'||e.code==='Digit0') showQuest=false; return; }
@@ -2604,15 +2614,6 @@ addEventListener('keydown', e=>{
   if(e.code==='KeyE'&&!e.repeat&&townNpcNear()&&!nearExit()){ const t=townNpcNear(), d=townNpcData(t); dlg={name:d.name,spr:d.spr,col:d.col,lines:d.lines,i:0,done:()=>{}}; dlgLine(); clearLatch(); return; }
   if(e.code==='KeyE'&&!e.repeat&&!dlg&&!EDIT.on){ const nn=npcNear(); if(nn){ delete TALKED[nn.id]; talkTo(nn.id,()=>{}); return; } }
   if(e.code==='KeyE'){ const nx=nearExit(); if(MAP.id===7&&Math.abs(P.x-640)<90&&!nx){ talkTo('guild',()=>{ if(P.guild.owned){showGuild=true;guildTab=0;} else buyGuildHall(); }); return; } if(TEST_GOLD&&MAP.id===0&&Math.abs(P.x-150)<70&&!nx){ giveTestGold(); return; } if(nx) goExit(nx); else if(MAP.id===0&&Math.abs(P.x-BALANCE.KING_X)<90) talkTo('king'+P.ch,()=>{ if(P.ch===0){ P.ch=1; floatText(P.x,P.y-90,'新目標:'+STORY[1].t,'#ffe066',18); saveGame(); } showQuest=true; }); else if(MAP.id===0&&Math.abs(P.x-BALANCE.MAGIC_X)<90) talkTo('magic',()=>{ showShop=true; showScrolls=true; magicMode=true; }); else if(MAP.id===0&&Math.abs(P.x-BALANCE.SHOP_X)<90) talkTo('shop',()=>{ showShop=true; magicMode=false; }); else if(MAP.id===22&&Math.abs(P.x-950)<90) talkTo('shop',()=>{ showShop=true; magicMode=false; }); else if(MAP.id===22&&Math.abs(P.x-1150)<90) talkTo('magic',()=>{ showShop=true; showScrolls=true; magicMode=true; }); else if(MAP.id===11){ showUlt=true; } else usePotion('hp'); }
-  if(showGuild){
-    if(e.code==='Digit0'){ if(guildTab===1){ guildTab=0; guildPage=0; } else if(guildTab===2&&guildPage+1>=Math.ceil(GSK_KEYS.length/9)){ guildTab=0; guildPage=0; } else guildPage++; return; }
-    if(e.code==='Minus'){ guildTab=1; guildPage=0; return; }
-    if(e.code==='Equal'){ guildTab=2; guildPage=0; return; }
-    const gi=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code);
-    if(gi>=0) guildKey(gi,e.shiftKey);
-    if(e.code==='Escape'||e.code==='KeyE') showGuild=false;
-    return;
-  }
   if(e.code==='KeyT' && !e.repeat && P.level>=BALANCE.CLASS_CHANGE_LEVEL){ showClassMenu=true; classNotice=false; }
   if(e.code==='KeyG'){ showTele=true; }
   if(e.code==='KeyN'&&!e.repeat){ latch.jump=!latch.jump; updateLatchUI(); }
@@ -3537,7 +3538,7 @@ function update(dt){
     if(latch.jump) doJump();
   }
   let mv=0;
-  if(!dlg&&!showTele&&!showScrolls&&!showDex&&!showStatus&&!showQuest&&!showClassMenu){ if(keys['ArrowLeft']) mv-=1;
+  if(!dlg&&!showTele&&!showScrolls&&!showDex&&!showStatus&&!showQuest&&!showClassMenu&&!showGuild){ if(keys['ArrowLeft']) mv-=1;
   if(keys['ArrowRight']) mv+=1; }
   const spd = slowT>0?2.4:4.6;   // 遲緩(固定速度2.4,唔係百分比)
   if(slowT>0){ slowT-=dt; if(inTown()||P.dead) slowT=0; if(Math.random()<0.12) spawnSparks(P.x,P.y+P.h,'#86efac',1,1); }
