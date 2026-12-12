@@ -2540,7 +2540,7 @@ addEventListener('keydown', e=>{
   if(showShop){
     if(showScrolls){ const LA=shopScrolls(), L=LA.slice(scrollPage*9,scrollPage*9+9); if(e.code==='Digit0'&&LA.length>9){ scrollPage=(scrollPage+1)%Math.ceil(LA.length/9); return; } const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code); if(i>=0&&L[i]) buyScroll(L[i]); if(e.code==='Escape'||(e.code==='Digit0'&&LA.length<=9)||e.code==='KeyE'){ scrollPage=0; showScrolls=false; if(magicMode){ showShop=false; magicMode=false; } } return; }
     if(showThrows){ const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code); if(i>=0) buyThrow(i); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showThrows=false; return; }
-    if(showWeapons){ const TOT=WEAPONS.length+ARMORS.length+3, pages=Math.max(1,Math.ceil(TOT/WA_PAGE)); if((e.code==='Digit0'&&pages>1)||e.code==='ArrowRight'||e.code==='ArrowLeft'){ waPage=(waPage+1)%pages; return; } const i=WA_CODES.indexOf(e.code); if(i>=0){ const gi=waPage*WA_PAGE+i; if(gi<TOT) buyWA(gi); } if(e.code==='Escape'||e.code==='KeyE'||e.code==='Digit0'){ waPage=0; showWeapons=false; } return; }
+    if(showWeapons){ const TOT=WEAPONS.length+ARMORS.length+3, pages=Math.max(1,Math.ceil(TOT/WA_PAGE)); if((e.code==='Digit0'&&pages>1)||e.code==='ArrowRight'||e.code==='ArrowLeft'){ if(!e.repeat) waPage=(waPage+(e.code==='ArrowLeft'?-1:1)+pages)%pages; return; } const i=WA_CODES.indexOf(e.code); if(i>=0&&i<WA_PAGE&&!e.repeat){ const gi=waPage*WA_PAGE+i; if(gi<TOT) buyWA(gi); } if(e.code==='Escape'||e.code==='KeyE'||e.code==='Digit0'){ waPage=0; showWeapons=false; } return; }
     if(e.code==='Digit1') buyPotion('hp');
     if(e.code==='Digit2') buyPotion('mp');
     if(e.code==='Digit7') buyPotion('hp',1);
@@ -3267,7 +3267,7 @@ function drawWeapons(){
   ctx.textAlign='center'; ctx.fillStyle='#ffd166'; ctx.font='bold 20px system-ui'; ctx.fillText('武器·防具店(持有後再按即裝備)',W/2,88);
   ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui';
   const eq=P.weapon? WBY[P.weapon].n+' '+(P.weapons[P.weapon]<0?'∞':P.weapons[P.weapon]+'/'+WBY[P.weapon].dur) : '空手';
-  gfill('金幣:'+P.gold+'  裝備中:'+eq+(P.armor?' · '+ABY[P.armor].n:'')+'  ·  劍'+P.skills.sword+' 刀'+P.skills.blade+' 杖'+P.skills.staff+' 防'+P.skills.guard+' · 總防禦'+DEF()+'  · 0/Esc 返回',W/2,114);
+  gfill('金幣:'+P.gold+'  裝備中:'+eq+(P.armor?' · '+ABY[P.armor].n:'')+'  ·  劍'+P.skills.sword+' 刀'+P.skills.blade+' 杖'+P.skills.staff+' 防'+P.skills.guard+' · 總防禦'+DEF()+'  · Esc/E 返回',W/2,114);
   ctx.textAlign='left';
   const WA_TOT=WEAPONS.length+ARMORS.length+3, WA_PAGES=Math.max(1,Math.ceil(WA_TOT/WA_PAGE)); waPage=clamp(waPage,0,WA_PAGES-1);
   WEAPONS.forEach((w,i)=>{ if(i<waPage*WA_PAGE||i>=waPage*WA_PAGE+WA_PAGE) return; const y=128+(i-waPage*WA_PAGE)*22;
@@ -3311,7 +3311,7 @@ function drawWeapons(){
   ctx.fillStyle='#ffd166'; ctx.font='bold 13px system-ui';
   ctx.fillText(WA_LBL[ri2+2-waPage*WA_PAGE]+'. 鐵匠強化('+(P.weapon?WBY[P.weapon].n+' +'+un+'/'+WUP_MAX:'未裝武器')+')  每級攻+'+WUP_ATK,W/2-235,uy+4);
   ctx.font='11px system-ui'; ctx.fillText(P.weapon?(un>=WUP_MAX?'已滿':wupCost(un)+' 金'):'',W/2+160,uy+4); }
-  ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText(WA_PAGES>1?('0/←→ 翻頁 · 第 '+(waPage+1)+'/'+WA_PAGES+' 頁 · Esc 返回'):'(點此返回)',W/2,H-16); ctx.textAlign='left';
+  ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.fillText(WA_PAGES>1?('← 上一頁 · → / 0 下一頁 · 第 '+(waPage+1)+'/'+WA_PAGES+' 頁'):'Esc / E / 0 返回',W/2,H-16); ctx.textAlign='left';
 }
 const SP=[
  {id:'fire1',n:'火球一',req:1,mp:2,cd:.6,price:0,sk:'mana'},
