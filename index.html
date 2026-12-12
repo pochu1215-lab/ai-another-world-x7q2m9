@@ -2605,6 +2605,10 @@ addEventListener('keydown', e=>{
   if(e.code==='KeyZ'||e.code==='KeyW'||e.code==='ArrowUp') doJump();
 });
 addEventListener('keyup', e=>keys[e.code]=false);
+// Desktop focus can move away before keyup arrives. Leave explicit auto toggles alone.
+function clearHeldKeys(){ for(const code of Object.keys(keys)) delete keys[code]; }
+addEventListener('blur', clearHeldKeys);
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) clearHeldKeys(); });
 cv.addEventListener('mousedown', e=>{ const r=cv.getBoundingClientRect(); const p={x:(e.clientX-r.left)/(r.width/W), y:(e.clientY-r.top)/(r.height/H)}; if(tgHit(p)) giveTestGold(); });
 
 function buyScroll(x){
