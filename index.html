@@ -2538,8 +2538,8 @@ addEventListener('keydown', e=>{
   if(e.code==='KeyO'&&!e.repeat){ toggleSfx(); return; }
   if(dlg){ if(e.code==='Escape'){ dlgClose(); return; } if(['KeyE','Space','Enter'].includes(e.code)&&!e.repeat) dlgNext(); return; }
   if(showShop){
+    if(e.repeat) return;
     if(showScrolls){
-      if(e.repeat) return;
       const LA=shopScrolls(), pages=Math.max(1,Math.ceil(LA.length/9));
       if(pages>1&&['Digit0','ArrowRight','ArrowLeft'].includes(e.code)){
         scrollPage=(scrollPage+(e.code==='ArrowLeft'?-1:1)+pages)%pages; return;
@@ -2552,7 +2552,7 @@ addEventListener('keydown', e=>{
       return;
     }
     if(showThrows){ const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code); if(i>=0) buyThrow(i); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showThrows=false; return; }
-    if(showWeapons){ const TOT=WEAPONS.length+ARMORS.length+3, pages=Math.max(1,Math.ceil(TOT/WA_PAGE)); if((e.code==='Digit0'&&pages>1)||e.code==='ArrowRight'||e.code==='ArrowLeft'){ if(!e.repeat) waPage=(waPage+(e.code==='ArrowLeft'?-1:1)+pages)%pages; return; } const i=WA_CODES.indexOf(e.code); if(i>=0&&i<WA_PAGE&&!e.repeat){ const gi=waPage*WA_PAGE+i; if(gi<TOT) buyWA(gi); } if(e.code==='Escape'||e.code==='KeyE'||e.code==='Digit0'){ waPage=0; showWeapons=false; } return; }
+    if(showWeapons){ const TOT=WEAPONS.length+ARMORS.length+3, pages=Math.max(1,Math.ceil(TOT/WA_PAGE)); if((e.code==='Digit0'&&pages>1)||e.code==='ArrowRight'||e.code==='ArrowLeft'){ waPage=(waPage+(e.code==='ArrowLeft'?-1:1)+pages)%pages; return; } const i=WA_CODES.indexOf(e.code); if(i>=0&&i<WA_PAGE){ const gi=waPage*WA_PAGE+i; if(gi<TOT) buyWA(gi); } if(e.code==='Escape'||e.code==='KeyE'||e.code==='Digit0'){ waPage=0; showWeapons=false; } return; }
     if(e.code==='Digit1') buyPotion('hp');
     if(e.code==='Digit2') buyPotion('mp');
     if(e.code==='Digit7') buyPotion('hp',1);
@@ -3538,7 +3538,7 @@ function update(dt){
     if(latch.jump) doJump();
   }
   let mv=0;
-  if(!dlg&&!showTele&&!showScrolls&&!showDex&&!showStatus&&!showQuest&&!showClassMenu&&!showGuild&&!showUlt){ if(keys['ArrowLeft']) mv-=1;
+  if(!dlg&&!showTele&&!showShop&&!showDex&&!showStatus&&!showQuest&&!showClassMenu&&!showGuild&&!showUlt){ if(keys['ArrowLeft']) mv-=1;
   if(keys['ArrowRight']) mv+=1; }
   const spd = slowT>0?2.4:4.6;   // 遲緩(固定速度2.4,唔係百分比)
   if(slowT>0){ slowT-=dt; if(inTown()||P.dead) slowT=0; if(Math.random()<0.12) spawnSparks(P.x,P.y+P.h,'#86efac',1,1); }
