@@ -2538,7 +2538,19 @@ addEventListener('keydown', e=>{
   if(e.code==='KeyO'&&!e.repeat){ toggleSfx(); return; }
   if(dlg){ if(e.code==='Escape'){ dlgClose(); return; } if(['KeyE','Space','Enter'].includes(e.code)&&!e.repeat) dlgNext(); return; }
   if(showShop){
-    if(showScrolls){ const LA=shopScrolls(), L=LA.slice(scrollPage*9,scrollPage*9+9); if(e.code==='Digit0'&&LA.length>9){ scrollPage=(scrollPage+1)%Math.ceil(LA.length/9); return; } const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code); if(i>=0&&L[i]) buyScroll(L[i]); if(e.code==='Escape'||(e.code==='Digit0'&&LA.length<=9)||e.code==='KeyE'){ scrollPage=0; showScrolls=false; if(magicMode){ showShop=false; magicMode=false; } } return; }
+    if(showScrolls){
+      if(e.repeat) return;
+      const LA=shopScrolls(), pages=Math.max(1,Math.ceil(LA.length/9));
+      if(pages>1&&['Digit0','ArrowRight','ArrowLeft'].includes(e.code)){
+        scrollPage=(scrollPage+(e.code==='ArrowLeft'?-1:1)+pages)%pages; return;
+      }
+      const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'].indexOf(e.code);
+      if(i>=0&&LA[scrollPage*9+i]) buyScroll(LA[scrollPage*9+i]);
+      if(e.code==='Escape'||(e.code==='Digit0'&&pages===1)||e.code==='KeyE'){
+        scrollPage=0; showScrolls=false; if(magicMode){ showShop=false; magicMode=false; }
+      }
+      return;
+    }
     if(showThrows){ const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code); if(i>=0) buyThrow(i); if(e.code==='Escape'||e.code==='Digit0'||e.code==='KeyE') showThrows=false; return; }
     if(showWeapons){ const TOT=WEAPONS.length+ARMORS.length+3, pages=Math.max(1,Math.ceil(TOT/WA_PAGE)); if((e.code==='Digit0'&&pages>1)||e.code==='ArrowRight'||e.code==='ArrowLeft'){ if(!e.repeat) waPage=(waPage+(e.code==='ArrowLeft'?-1:1)+pages)%pages; return; } const i=WA_CODES.indexOf(e.code); if(i>=0&&i<WA_PAGE&&!e.repeat){ const gi=waPage*WA_PAGE+i; if(gi<TOT) buyWA(gi); } if(e.code==='Escape'||e.code==='KeyE'||e.code==='Digit0'){ waPage=0; showWeapons=false; } return; }
     if(e.code==='Digit1') buyPotion('hp');
@@ -3523,7 +3535,7 @@ function update(dt){
     if(latch.jump) doJump();
   }
   let mv=0;
-  if(!dlg&&!showTele){ if(keys['ArrowLeft']) mv-=1;
+  if(!dlg&&!showTele&&!showScrolls){ if(keys['ArrowLeft']) mv-=1;
   if(keys['ArrowRight']) mv+=1; }
   const spd = slowT>0?2.4:4.6;   // 遲緩(固定速度2.4,唔係百分比)
   if(slowT>0){ slowT-=dt; if(inTown()||P.dead) slowT=0; if(Math.random()<0.12) spawnSparks(P.x,P.y+P.h,'#86efac',1,1); }
@@ -4314,17 +4326,17 @@ const CLSN={commoner:'平民',warrior:'戰士',tamer:'馴獸師',mage:'法師',m
 function drawScrolls(){
   ctx.fillStyle='rgba(8,10,22,.94)'; ctx.fillRect(0,0,W,H);
   ctx.textAlign='center'; ctx.fillStyle='#e5c6ff'; ctx.font='bold 22px system-ui'; ctx.fillText('✦ 魔法店 — 買卷軸即學 ✦',W/2,86);
-  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; gfill('職業:'+(CLSN[P.cls]||P.cls)+'  金幣:'+P.gold+'  魔力技'+P.skills.mana+' 召喚技'+P.skills.summon+'  · 按數字購買 · 0/Esc 離開',W/2,114);
+  ctx.fillStyle='#cfd3e6'; ctx.font='13px system-ui'; gfill('職業:'+(CLSN[P.cls]||P.cls)+'  金幣:'+P.gold+'  魔力技'+P.skills.mana+' 召喚技'+P.skills.summon+'  · 1–9 買卷軸 · Esc/E 離開',W/2,114);
   const LA=shopScrolls(); const sp=Math.ceil(LA.length/9); if(scrollPage>=sp) scrollPage=0; const L=LA.slice(scrollPage*9,scrollPage*9+9); ctx.textAlign='left';
   L.forEach((x,i)=>{ const y=150+i*36; const ok=P.skills[x.sk]>=x.req, own=!!P.scrolls[x.id];
     ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(W/2-250,y-16,500,32); ctx.strokeStyle=own?'#556':ok?'#7be3a8':'#b78bff'; ctx.strokeRect(W/2-250.5,y-16.5,500,32); ctx.globalAlpha=own?.45:1; icoDraw('scroll',W/2-282,y-14,28); ctx.globalAlpha=1;
     ctx.fillStyle=own?'#778':ok?'#7be3a8':'#d9c4ff'; ctx.font='bold 14px system-ui'; ctx.fillText((i+1)+'. '+x.n,W/2-236,y+5);
     ctx.fillStyle='#cfd3e6'; ctx.font='12px system-ui'; ctx.fillText('需要'+skillName(x.sk)+'技 '+x.req+'  MP'+x.mp+(x.cls&&x.cls.length<4?'  ('+x.cls.map(c=>CLSN[c]||c).join('/')+'限定)':''),W/2-110,y+5);
     ctx.textAlign='right'; ctx.fillStyle=own?'#778':'#ffd166'; ctx.fillText(own?'已學':x.price+' 金',W/2+236,y+5); ctx.textAlign='left'; });
-  if(sp>1){ ctx.fillStyle='#ffd166'; ctx.font='bold 14px system-ui'; ctx.fillText('0 下一頁 ('+(scrollPage+1)+'/'+sp+')  (可點擊)',W/2-250,150+L.length*36+4); }
+  if(sp>1){ ctx.fillStyle='#ffd166'; ctx.font='bold 14px system-ui'; ctx.fillText('← 上一頁 · → / 0 下一頁 · 第 '+(scrollPage+1)+'/'+sp+' 頁',W/2-250,150+L.length*36+4); }
   const others=SP.filter(x=>!x.kit&&x.id!=='fire1'&&!classOK(x)).length;
   ctx.textAlign='center'; ctx.fillStyle='#8a93b8'; ctx.font='12px system-ui';
-  ctx.fillText('另有 '+others+' 種其他職業專屬魔法,轉職後先買到 · (點此離開)',W/2,H-34); ctx.textAlign='left';
+  ctx.fillText('另有 '+others+' 種其他職業專屬魔法，轉職後先買到',W/2,H-34); ctx.textAlign='left';
 }
 function drawShop(){
   if(showScrolls){ drawScrolls(); return; }
