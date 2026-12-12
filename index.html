@@ -2569,6 +2569,7 @@ addEventListener('keydown', e=>{
   if(showQuest){ if(e.repeat) return; if(e.code==='Digit1') acceptQuest(); if(e.code==='Escape'||e.code==='KeyE'||e.code==='Digit0') showQuest=false; return; }
   if(showDex){ if(e.repeat) return; const L=dexList(), pages=Math.max(1,Math.ceil(L.length/7)); if(e.code==='ArrowRight'||e.code==='PageDown'||e.code==='Digit0') dexPg=(dexPg+1)%pages; if(e.code==='ArrowLeft'||e.code==='PageUp') dexPg=(dexPg+pages-1)%pages; if(e.code==='Escape'||e.code==='KeyL') showDex=false; return; }
   if(showClassMenu){
+    if(e.repeat) return;
     const i = ['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(e.code);
     if(i>=0){ classChange(CLASS_KEYS[i]); showClassMenu=false; }
     if(e.code==='Escape') showClassMenu=false;
@@ -2612,7 +2613,7 @@ addEventListener('keydown', e=>{
     if(e.code==='Escape'||e.code==='KeyE') showGuild=false;
     return;
   }
-  if(e.code==='KeyT' && P.level>=BALANCE.CLASS_CHANGE_LEVEL){ showClassMenu=true; classNotice=false; }
+  if(e.code==='KeyT' && !e.repeat && P.level>=BALANCE.CLASS_CHANGE_LEVEL){ showClassMenu=true; classNotice=false; }
   if(e.code==='KeyG'){ showTele=true; }
   if(e.code==='KeyN'&&!e.repeat){ latch.jump=!latch.jump; updateLatchUI(); }
   if(e.code==='KeyZ'||e.code==='KeyW'||e.code==='ArrowUp') doJump();
@@ -3536,7 +3537,7 @@ function update(dt){
     if(latch.jump) doJump();
   }
   let mv=0;
-  if(!dlg&&!showTele&&!showScrolls&&!showDex&&!showStatus&&!showQuest){ if(keys['ArrowLeft']) mv-=1;
+  if(!dlg&&!showTele&&!showScrolls&&!showDex&&!showStatus&&!showQuest&&!showClassMenu){ if(keys['ArrowLeft']) mv-=1;
   if(keys['ArrowRight']) mv+=1; }
   const spd = slowT>0?2.4:4.6;   // 遲緩(固定速度2.4,唔係百分比)
   if(slowT>0){ slowT-=dt; if(inTown()||P.dead) slowT=0; if(Math.random()<0.12) spawnSparks(P.x,P.y+P.h,'#86efac',1,1); }
