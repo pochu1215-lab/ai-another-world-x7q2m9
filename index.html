@@ -2357,7 +2357,7 @@ function gRow(i,y,txt,ok,fn){ guildActs.push(fn); guildYs.push(y);
   ctx.fillStyle=ok?'#dfe6ff':'#889'; ctx.font='13px system-ui'; ctx.fillText((i+1)+'. '+txt,W/2-288,y+5);
 }
 function guildKey(i,shift){
-  if(guildTab===1){ if(shift) stashStore(i); else stashTake(i); return; }
+  if(guildTab===1){ if(!STASH_ITEMS[i]) return; if(shift) stashStore(i); else stashTake(i); return; }
   if(guildActs[i]) guildActs[i]();
 }
 function drawGuild(){
@@ -2369,7 +2369,7 @@ function drawGuild(){
   ctx.textAlign='left';
   let y=128;
   if(guildTab===0){
-    const ents=[]; TREASURY.forEach((r,i)=>ents.push([r[0],r[1](P),r[2]]));
+    const ents=[]; TREASURY.forEach(r=>ents.push([r[0],r[1](P),()=>{ if(r[1](P)) r[2](); }]));
     ents.push(['幫稅率:'+P.guild.tax+'% (撿錢自動入幫財 · 按此切換 0/10/20/30) · 累計入帳 '+(P.guild.taxTotal||0),true,()=>{ const i=GUILD_TAXES.indexOf(P.guild.tax); P.guild.tax=GUILD_TAXES[(i+1)%GUILD_TAXES.length]; floatText(P.x,P.y-60,'幫稅率 '+P.guild.tax+'%','#c89af0',16); saveGame(); }]);
     ROOMS.forEach((r,i)=>{ const owned=P.guild[r[0]], cost=GUILD_PRICE[r[0]];
       ents.push([(owned?'✔ ':'')+r[1]+(owned?'  (已解鎖)':'  '+cost+' 金'),!owned,()=>{ if(!P.guild[r[0]]&&payFund(cost)){ P.guild[r[0]]=true; floatText(P.x,P.y-60,'解鎖 '+r[1],'#7be3a8',16); saveGame(); } }]); });
