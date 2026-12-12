@@ -2567,7 +2567,7 @@ addEventListener('keydown', e=>{
   if(showUlt){ const i=['Digit1','Digit2','Digit3'].indexOf(e.code); if(i>=0) ultKey(i); if(e.code==='Escape'||e.code==='KeyE'||e.code==='Digit0') showUlt=false; return; }
   if(showTele){ const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7'].indexOf(e.code); const tl=teleList(); if(!e.repeat&&i>=0&&tl[telePg*7+i]!==undefined) teleportTo(tl[telePg*7+i]); if(e.code==='ArrowRight'||e.code==='KeyD'||e.code==='PageDown') telePg=Math.min(telePg+1,Math.max(0,Math.ceil(tl.length/7)-1)); if(e.code==='ArrowLeft'||e.code==='KeyA'||e.code==='PageUp') telePg=Math.max(0,telePg-1); if(e.code==='Escape'||e.code==='KeyG'||e.code==='Digit0') showTele=false; return; }
   if(showQuest){ if(e.code==='Digit1') acceptQuest(); if(e.code==='Escape'||e.code==='KeyE'||e.code==='Digit0') showQuest=false; return; }
-  if(showDex){ const L=dexList(), pages=Math.max(1,Math.ceil(L.length/7)); if(e.code==='ArrowRight'||e.code==='PageDown'||e.code==='Digit0') dexPg=(dexPg+1)%pages; if(e.code==='ArrowLeft'||e.code==='PageUp') dexPg=(dexPg+pages-1)%pages; if(e.code==='Escape'||e.code==='KeyL') showDex=false; return; }
+  if(showDex){ if(e.repeat) return; const L=dexList(), pages=Math.max(1,Math.ceil(L.length/7)); if(e.code==='ArrowRight'||e.code==='PageDown'||e.code==='Digit0') dexPg=(dexPg+1)%pages; if(e.code==='ArrowLeft'||e.code==='PageUp') dexPg=(dexPg+pages-1)%pages; if(e.code==='Escape'||e.code==='KeyL') showDex=false; return; }
   if(showClassMenu){
     const i = ['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(e.code);
     if(i>=0){ classChange(CLASS_KEYS[i]); showClassMenu=false; }
@@ -3535,7 +3535,7 @@ function update(dt){
     if(latch.jump) doJump();
   }
   let mv=0;
-  if(!dlg&&!showTele&&!showScrolls){ if(keys['ArrowLeft']) mv-=1;
+  if(!dlg&&!showTele&&!showScrolls&&!showDex){ if(keys['ArrowLeft']) mv-=1;
   if(keys['ArrowRight']) mv+=1; }
   const spd = slowT>0?2.4:4.6;   // 遲緩(固定速度2.4,唔係百分比)
   if(slowT>0){ slowT-=dt; if(inTown()||P.dead) slowT=0; if(Math.random()<0.12) spawnSparks(P.x,P.y+P.h,'#86efac',1,1); }
