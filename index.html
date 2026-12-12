@@ -2335,7 +2335,7 @@ function drawUlt(){
 }
 function payFund(cost){
   if(P.guild.fund<cost){ const need=cost-P.guild.fund;
-    if(P.gold>=need){ P.gold-=need; } else { floatText(P.x,P.y-60,'金幣唔夠(連幫財差 '+(cost-P.guild.fund-P.gold)+' 金)','#ff6b6b'); return false; }
+    if(P.gold>=need){ P.gold-=need; P.guild.fund=0; } else { floatText(P.x,P.y-60,'金幣唔夠(連幫財差 '+(cost-P.guild.fund-P.gold)+' 金)','#ff6b6b'); return false; }
   } else P.guild.fund-=cost;
   return true;
 }
