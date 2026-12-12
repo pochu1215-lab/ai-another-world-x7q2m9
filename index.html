@@ -86,6 +86,7 @@ Object.assign(SPRITES,{
 <script src="sprites6.js"></script>
 <script src="sprites7.js"></script>
 <script src="sprites8.js"></script>
+<script src="sprites33.js"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -311,6 +312,8 @@ const P = {
   dead:false, deadT:0, jumps:0, changes:0, ch:0, chests:{},
 };
 const clsMult = ()=>CLASSES[P.cls].mult;
+const clsAtkX=()=>Math.min(1.4,Math.max(.7,1/clsMult().atk));   // 普攻速度隨職業攻倍反比(Po 2026-12-12:戰士普攻最快)0.7-1.4(自訂上下限,未同 Po 確認)
+const clsMagX=()=>Math.min(1.4,Math.max(.6,1/clsMult().mag));   // 施法速度隨職業魔倍反比(Po 2026-12-12:魔法師施法最快、戰士最慢)0.6-1.4(自訂上下限,未同 Po 確認)
 const maxHP = ()=>Math.round((P.base.hp + P.legacy.hp));
 const maxMP = ()=>Math.round((P.base.mp + P.legacy.mp));
 const WUP_MAX=10, WUP_ATK=5, wupCost=n=>10000*(n+1)*(n+1); // 鐵匠強化:每級固定攻+5,最多10級,第n級費用=10000×n²(自訂數,未同 Po 確認)
@@ -769,7 +772,7 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     e.face=sg; e.cd=(e.cd===undefined?2:e.cd)-dt;
     if(!(e.cast>0)&&!(e.pull>0)&&e.cd<=0&&!town&&adx<450){ e.cast=1; e.cd=5; }
     if(e.cast>0){ e.vx*=0.6; e.cast-=dt; if(Math.random()<0.5) spawnSparks(e.x,e.y+e.h/2,'#ff6b9a',1,3); if(e.cast<=0){ e.cast=0; e.pull=1.5; } }
-    if(e.pull>0){ e.pull-=dt; if(!P.dead&&adx<480){ P.x=clamp(P.x-sg*2.4,16,WORLD_W-16); if(Math.random()<0.4) spawnSparks(P.x,P.y+P.h/2,'#ff6b9a',1,2); } }
+    if(e.pull>0){ e.pull-=dt; if(!P.dead&&adx<480){ const mstr=(P.y+P.h<GROUND_Y-4||P.iframes>0)?0.8:2.4; P.x=clamp(P.x-sg*mstr,16,WORLD_W-16); if(Math.random()<0.4) spawnSparks(P.x,P.y+P.h/2,'#ff6b9a',1,2); if(mstr<2.4&&Math.random()<0.1) floatText(P.x,P.y-30,'抗衡中!','#ff6b9a',12); } }   // 跳起/無敵幀(翻滾)可以抗衡吸力(自訂,未同 Po 確認)
     aiPhys(e); return; }
   if(t.ai==='floater'){   // 眼球怪:浮喺你斜上方保持距離,每3.4秒(0.6秒蓄力)射慢速火球
     const S2=SPELLS.fire; e.face=sg; e.cd=(e.cd===undefined?1+Math.random()*2:e.cd)-dt;
@@ -2029,6 +2032,7 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     e.touchCd=9; let q=null, bd=520; for(const d of drops){ if(d.kind!=='gold'||Math.abs(d.y-e.y)>=90) continue; const dd=Math.abs(d.x-e.x); if(dd<bd){ q=d; bd=dd; } }
     if(town){ aiPhys(e); return; }
     if(q&&!(e.loot>=2000)){ const dx=q.x-e.x; e.vx+=Math.sign(dx)*t.spd*0.12; e.face=Math.sign(dx)||e.face; if(Math.abs(dx)<22&&Math.abs((q.y||0)-e.y)<90){ e.loot=(e.loot||0)+q.amt; drops.splice(drops.indexOf(q),1); floatText(e.x,e.y-26,'執咗金幣!(打死佢搶返)','#fcd34d',14); spawnSparks(e.x,e.y+e.h/2,'#fcd34d',6,3); } }
+    else if(e.loot>0){ e.vx-=sg*t.spd*0.14; e.face=-sg; e.esc=(e.esc||0)+dt; if(e.esc>12&&adx>700){ floatText(e.x,e.y-30,'拾荒鼠帶住金幣走咗...','#fcd34d',14); enemies.splice(enemies.indexOf(e),1); return; } }   // 執完真金開始走佬,12秒後你仲追唔到(距離>700)就帶住金幣消失(自訂,未同 Po 確認)
     else if(adx<340){ e.vx-=sg*t.spd*0.14; e.face=-sg; }
     if(e.onG&&Math.random()<0.03){ e.vy=-5; }
     if(e.x<=40) e.vx=Math.abs(e.vx); if(e.x>=WORLD_W-40) e.vx=-Math.abs(e.vx);
@@ -2148,10 +2152,12 @@ function enemyAI(e,dt,dx,town){   // 行為怪:遠程射手/施法者(同玩家�
     else if(e.sm==='warn'){ e.cast-=dt; if(e.cast<=0){ e.cast=0; e.sm='up'; e.dt=3; e.hid=0; e.y=GROUND_Y-e.h; e.vy=-6; if(Math.abs(P.x-e.x)<80&&P.y+P.h>GROUND_Y-50) hurtPlayer(t.atk,false,sg); } }
     else { e.face=sg; aiPhys(e); if(e.dt<=0){ e.sm='hide'; e.hid=1; e.y=GROUND_Y+300; e.x=clamp(e.x+(Math.random()<.5?-1:1)*(200+Math.random()*200),16,WORLD_W-16); } }
     return; }
-  if(t.ai==='summoner'){   // 召喚師:後排保持距離,每7秒召喚2隻小兵(最多3隻同時,小兵冇金幣冇經驗)
-    if(!town){ if(adx<t.rng-110) e.vx-=sg*t.spd*0.1; else if(adx>t.rng+70) e.vx+=sg*t.spd*0.1; }
+  if(t.ai==='summoner'){   // 召喚師:後排保持距離,每7秒召喚2隻小兵(最多3隻同時,小兵冇金幣冇經驗);冇小兵傍身又俾人埋身(<150像素)會慌張快逃,施法中的召喚會被打斷(自訂,未同 Po 確認)
+    const owns=enemies.filter(q=>q.owner===e).length, panic=!town&&owns===0&&adx<150;
+    if(panic){ e.vx-=sg*t.spd*0.24; if(e.cast>0){ e.cast=0; floatText(e.x,e.y-24,'召喚打斷咗!','#c4b5fd',13); } }
+    else if(!town){ if(adx<t.rng-110) e.vx-=sg*t.spd*0.1; else if(adx>t.rng+70) e.vx+=sg*t.spd*0.1; }
     e.face=sg; e.sc=(e.sc===undefined?2:e.sc)-dt;
-    if(!(e.cast>0)&&e.sc<=0&&!town&&adx<520&&enemies.length<30&&enemies.filter(q=>q.owner===e).length<3){ e.cast=S.w; e.sc=7; }
+    if(!(e.cast>0)&&e.sc<=0&&!town&&!panic&&adx<520&&enemies.length<30&&owns<3){ e.cast=S.w; e.sc=7; }
     if(e.cast>0){ e.vx*=0.7; e.cast-=dt; if(e.cast<=0){ e.cast=0; let mt=t._mt; if(!mt){ mt=Object.assign({},areaType(ETBY()[t.minion],MAP.id),{gold:0,drops:[],areaXp:0,kid:1}); delete mt._el; t._mt=mt; }
       for(let k=0;k<2;k++) enemies.push({t:mt,owner:e,x:clamp(e.x+(k?40:-40),16,WORLD_W-16),y:mt.fly?GROUND_Y-140:GROUND_Y-mt.h,w:mt.w,h:mt.h,vx:0,vy:-4,hp:mt.hp,maxhp:mt.hp,face:-1,touchCd:.6,hurtT:0,phase:Math.random()*6.28,tele:0,xpPool:0}); spawnRing(e.x,e.y+e.h/2,'#c4b5fd'); } }
     aiPhys(e); return; }
@@ -2969,7 +2975,7 @@ function doJump(){
 }
 /* 格鬥速度/攻擊距離(Po 9:59pm 指示,數值係我設):空手極快(平民約3.7下/秒),有武器距離×2以上、速度慢×2以上 */
 const FIST_CD=[0,.25,.25,.32];                       // 空手每下冷卻(連段1/2/3);平民基準
-const CLS_FIST_CDX={commoner:1,monk:1.05,warrior:1.15,tamer:1.15,mage:1.2,summoner:1.2};   // 職業空手速度倍數(越大越慢)
+const CLS_FIST_CDX={};   // 舊定值已廢:而家由 clsAtkX() 按職業攻倍反比計(Po 2026-12-12)
 const WTYPE={sword:{cdx:2.0,rng:2.0},blade:{cdx:2.4,rng:2.2},staff:{cdx:2.2,rng:2.4}};   // 武器類型:冷卻倍數/距離倍數(都係喺空手基準上再乘)
 function doAttack(){
   if(P.dead||showClassMenu||showShop||showTele||showQuest||showGuild||showUlt||dlg||P.atkCd>0) return;
@@ -2977,7 +2983,7 @@ function doAttack(){
   if(BALANCE.PROF_PER_SWING) gainProf('power', BALANCE.PROF_PER_SWING);
   const wp=P.weapon?WBY[P.weapon]:null;
   const wt=(wp&&WTYPE[wp.type])||null;
-  P.atkCd=FIST_CD[P.combo]*(CLS_FIST_CDX[P.cls]||1)*(wt?wt.cdx:1); P.atkMax=P.atkCd; P.comboT=Math.max(.55,P.atkCd+.3); P.swingRM=wt?wt.rng:1;
+  P.atkCd=FIST_CD[P.combo]*clsAtkX()*(wt?wt.cdx:1); P.atkMax=P.atkCd; P.comboT=Math.max(.55,P.atkCd+.3); P.swingRM=wt?wt.rng:1;
   if(wp && P.weapons[wp.id]>0){ P.weapons[wp.id]--; if(P.weapons[wp.id]<=0){ delete P.weapons[wp.id]; P.weapon=null; floatText(P.x,P.y-46,wp.n+' 耐久耗盡,碎咗!','#ff6b6b',16); saveGame(); } } // 武器隨使用磨損,0就消失(名劍耐久無限)
   const range = (52+P.combo*6)*(wt?wt.rng:1), mult = [0,1,1.1,1.6][P.combo];
   const hx = P.x + P.face*range*0.6;
@@ -3438,7 +3444,7 @@ function doSkill(slot){
   if(sk<sp.req){ if(time>=skillMsgT){ floatText(P.x,P.y-30,sp.n+'需要'+skillName(sp.sk)+'技'+sp.req,'#ffb86b'); skillMsgT=time+0.9; } return; }
   if(P.mp<sp.mp){ if(time>=skillMsgT){ floatText(P.x,P.y-30,'MP 不足','#8ecaff'); skillMsgT=time+0.9; } return; }
   if(sp.dyn){ doDynamic(sp); return; }
-  P.mp-=sp.mp; P.skillCd=sp.cd;
+  P.mp-=sp.mp; P.skillCd=sp.cd*clsMagX();
   gainProf(sp.sk==='summon'?'summon':'mana', BALANCE.PROF_PER_CAST);
   const m=clsMult(), f=P.face, id=sp.id, M=MAG();
   lastSpellId=id; lastSpellT=time;   // 仿咒魔學招窗口用
@@ -3557,7 +3563,7 @@ function update(dt){
   }
   rampCollide();
   if(P.y>H+200){ P.y=GROUND_Y-P.h; P.vy=0; P.x=Math.min(P.x,WORLD_W-100); }
-  P.atkCd-=dt; P.skillCd-=dt; P.comboT-=dt; P.iframes-=dt; P.hurtT-=dt; P.regenCd=Math.max(0,(P.regenCd||0)-dt); swing-=dt; P.ultCd=Math.max(0,(P.ultCd||0)-dt); if(P.timeStop>0)P.timeStop-=dt;
+  P.atkCd-=dt; P.skillCd-=dt; P.comboT-=dt; P.walkT=(P.walkT||0)+dt*(0.6+0.4*Math.min(1,Math.abs(P.vx)/4.6)); P.iframes-=dt; P.hurtT-=dt; P.regenCd=Math.max(0,(P.regenCd||0)-dt); swing-=dt; P.ultCd=Math.max(0,(P.ultCd||0)-dt); if(P.timeStop>0)P.timeStop-=dt;
   if((MAP.mon||MAP.trainMon) && enemies.length < MAP.count && Math.random()<(MAP.trainMon&&MAP.count>8?TRAIN_SPAWN_P:0.03)) spawnEnemy();
   trainTok-=dt;
   for(const e of [...enemies]){
@@ -3959,7 +3965,7 @@ function draw(){
     let drew=false;
     if(e.t.ctier!==undefined) drew=undSprite(e);
     if(!drew&&NMS[e.t.key]) drew=newMonSprite(e);
-    if(!drew&&mk){ drew=drawSprite(mk,e.x,e.y+e.h,e.h*1.9,e.face||1,time+e.x); if(e.hurtT>0&&drew){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.55; drawSprite(mk,e.x,e.y+e.h,e.h*1.9,e.face||1,time+e.x); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; } }
+    if(!drew&&mk){ const mb=Math.abs(Math.sin((time+e.x)*2.5))*2; drew=drawSprite(mk,e.x,e.y+e.h-mb,e.h*1.9,e.face||1,time+e.x); if(e.hurtT>0&&drew){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.55; drawSprite(mk,e.x,e.y+e.h-mb,e.h*1.9,e.face||1,time+e.x); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; } }
     if(!drew){
     if(dk==='sprout') sprout(e,c);
     else if(dk==='blob') blob(e.x,e.y,e.w,e.h,c,e.face);
@@ -4220,7 +4226,7 @@ function monsterSpriteKey(e,dk){
   if(typeof SPRITES==='undefined') return null;
   if(e.t.boss){ if(SPRITES['mon_boss_'+e.t.key]) return 'mon_boss_'+e.t.key; if(SPRITES['mon_boss_'+dk]) return 'mon_boss_'+dk; if(['blob','bat','skel','eye','sprout'].includes(dk)&&SPRITES['mon_'+dk]) return 'mon_'+dk; return null; }
   // 有專屬圖嘅原生 key 先用 sprite;draw alias(跳跳菇/水靈/夜蛾)保持矢量,避免又變返換色
-  if(['sprout','blob','bat','skel','eye','gblob','knight','hopper','wisp','moth','snowbunny','mushroom','skelw','batimp','sparkblob','thunderhawk','colossus','galewolf','skyknight'].includes(e.t.key)&&SPRITES['mon_'+e.t.key]) return 'mon_'+e.t.key;
+  if(['sprout','blob','bat','skel','eye','gblob','knight','hopper','wisp','moth','snowbunny','mushroom','skelw','batimp','sparkblob','thunderhawk','colossus','galewolf','skyknight','alphawolf','bandit','bombslime','bonepriest','burrower','cutpurse','firemage','frostmage','healer','lavaspit','mimic','shieldguard','skelarcher','stormcaller','stormguard','stormmage','thunderlizard','toadspit','toxcloud','windspirit','und1','und2','und3','und4','und5'].includes(e.t.key)&&SPRITES['mon_'+e.t.key]) return 'mon_'+e.t.key;
   return null;
 }
 function playerSpriteKey(){
@@ -4240,7 +4246,10 @@ function drawPlayer(){
   if(P.iframes>0 && Math.floor(time*16)%2===0) ctx.globalAlpha=.45;
   const bob = P.onGround? Math.sin(time*10)*1.5 : 0;
   const psk=playerSpriteKey();
-  if(!(psk&&drawSprite(psk,0,P.h+bob,P.h*2.1*(psk==='commoner_f_walk2'||psk==='commoner_f_attack2'?1.2:1),P.face,(psk.endsWith('_m_attack2')||psk==='commoner_f_attack2'||psk==='warrior_f_attack2'||psk==='mage_f_attack2'||psk==='summoner_f_attack2'||psk==='monk_f_attack2'||psk==='tamer_f_attack2')?Math.min(psk==='mage_f_attack2'?3.99:4.99,(1-Math.max(0,P.atkCd)/P.atkMax)*(psk==='mage_f_attack2'?4:5)):time))){
+  let pat=time;   // 動作時間軸:揮劍一次性播晒唔loop(參考原作格數慣例,自訂未同 Po 確認);行路速度跟移動快慢
+  if(psk){ if(psk.indexOf('_walk')>=0) pat=P.walkT||time;
+    else if(P.atkCd>0&&P.atkMax&&/_attack$/.test(psk)){ const sd=spriteDef(psk); if(sd&&sd.n>1) pat=Math.min((sd.n-0.01)/sd.fps,(1-Math.max(0,P.atkCd)/P.atkMax)*(sd.n/sd.fps)); } }
+  if(!(psk&&drawSprite(psk,0,P.h+bob,P.h*2.1*(psk==='commoner_f_walk2'||psk==='commoner_f_attack2'?1.2:1),P.face,(psk.endsWith('_m_attack2')||psk==='commoner_f_attack2'||psk==='warrior_f_attack2'||psk==='mage_f_attack2'||psk==='summoner_f_attack2'||psk==='monk_f_attack2'||psk==='tamer_f_attack2')?Math.min(psk==='mage_f_attack2'?3.99:4.99,(1-Math.max(0,P.atkCd)/P.atkMax)*(psk==='mage_f_attack2'?4:5)):pat))){
   ctx.fillStyle=c;
   ctx.fillRect(-P.w/2, 12+bob, P.w, P.h-12-bob);
   ctx.beginPath(); ctx.arc(0, 6+bob, 9, 0, 7); ctx.fill();
@@ -4434,6 +4443,7 @@ function drawClassMenu(){
   const p=uiPanel('轉職',720,440,'#ffe066');
   ctx.fillStyle=UI.txt; ctx.font='13px system-ui'; ctx.textAlign='center';
   ctx.fillText('等級返 1、能力技能減半、保留 10% 傳承',W/2,p.y+58);
+  ctx.fillText('攻速隨攻倍反比(戰士最快)、施法速度隨魔倍反比(魔法師最快、戰士最慢)',W/2,p.y+74);
   ctx.fillStyle=UI.dim;
   ctx.fillText('現在:'+CLASSES[P.cls].name+'(攻×'+clsMult().atk+' 魔×'+clsMult().mag+') Lv'+P.level+'  HP'+maxHP()+' MP'+maxMP()+' 攻'+ATK()+' 防'+DEF(),W/2,p.y+78);
   for(let i=0;i<CLASS_KEYS.length;i++){
